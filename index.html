@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="chess-1007" />
+  <meta name="theme-color" content="#0f0718" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <title>chess-1007 — Пиксельный Шахматный Шутер</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+    <div class="crt-overlay" aria-hidden="true"></div>
+    <div class="crt-vignette" aria-hidden="true"></div>
+
+    <!-- Pixel HUD Top -->
+    <div id="hudTop" class="hud hidden">
+      <div class="hud-box hud-left">
+        <div class="hp-pips" id="hpPips"></div>
+        <div class="pixel-bar-wrap">
+          <span class="bar-tag">КРН</span>
+          <div class="pixel-bar-track">
+            <div id="energyFill" class="pixel-bar-fill energy"></div>
+          </div>
+        </div>
+        <div class="pixel-bar-wrap">
+          <span class="bar-tag tag-stam">ВЫН</span>
+          <div class="pixel-bar-track">
+            <div id="staminaFill" class="pixel-bar-fill stamina"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-box hud-center">
+        <div class="score-line">
+          <span id="floorText" class="floor-tag">ЭТ.1</span>
+          <span id="scoreText" class="score-num">00000</span>
+        </div>
+        <div id="comboText" class="combo-badge hidden">x2</div>
+      </div>
+
+      <div class="hud-box hud-right">
+        <div class="cash-tag" id="cashText">$0</div>
+        <button id="upgradeBtn" class="px-btn-upgrade" title="Улучшения (U)">АПГРЕЙД [U]</button>
+        <div class="enemy-tag">
+          <span class="px-dot"></span>
+          <span id="enemiesLeftText">0</span>
+        </div>
+        <button id="muteBtn" class="px-btn-icon" title="Звук (M)">🔊</button>
+        <button id="pauseBtn" class="px-btn-icon" title="Пауза (P)">II</button>
+      </div>
+    </div>
+
+    <!-- Pixel HUD Bottom: Masks / Pieces -->
+    <div id="hudBottom" class="hud-bottom hidden">
+      <div class="ability-px">
+        <div class="ab-gauge">
+          <div id="abilityFill" class="ab-fill"></div>
+          <span class="ab-key">ПКМ</span>
+        </div>
+        <div class="ab-text">
+          <div id="abilityName" class="ab-name">ПРОРЫВ</div>
+          <div id="abilityHint" class="ab-hint">РЫВОК</div>
+        </div>
+      </div>
+      <div class="piece-bar" id="pieceBar"></div>
+      <div class="hud-hint">
+        <span>[SHIFT] БЕГ</span>
+        <span>[Q] СЛОУ-МО</span>
+        <span>[R] РЕСТАРТ</span>
+      </div>
+    </div>
+
+    <!-- Authentic Hotline Miami–Style Fullscreen Title Menu -->
+    <div id="menuOverlay" class="overlay hm-menu">
+      <div class="hm-vhs">REC ● 1989</div>
+      <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
+
+      <div class="hm-center">
+        <h1 class="hm-logo" data-text="chess-1007">chess-1007</h1>
+
+        <div class="hm-preview-row">
+          <canvas id="previewPieceCanvas" width="14" height="14"></canvas>
+          <span id="previewPieceName" class="hm-preview-label">ПЕШКА · 3 HP</span>
+        </div>
+
+        <nav class="hm-list">
+          <button id="startBtn" class="hm-item hm-play">▶ ИГРАТЬ</button>
+
+          <div class="hm-item hm-cycle">
+            <button class="hm-arr" id="prevPieceBtn" aria-label="Предыдущая фигура">◀</button>
+            <span class="hm-cycle-text">ФИГУРА: <strong id="selPieceVal">ПЕШКА</strong></span>
+            <button class="hm-arr" id="nextPieceBtn" aria-label="Следующая фигура">▶</button>
+          </div>
+
+          <div class="hm-item hm-cycle">
+            <button class="hm-arr" id="prevMapBtn" aria-label="Предыдущая карта">◀</button>
+            <span class="hm-cycle-text">КАРТА: <strong id="selMapVal">ДОМ</strong></span>
+            <button class="hm-arr" id="nextMapBtn" aria-label="Следующая карта">▶</button>
+          </div>
+
+          <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
+          <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
+        </nav>
+
+        <div class="hm-sub-info">
+          <span>ОРУЖИЕ: <strong id="selWeaponVal">УЗИ</strong></span>
+          <span>·</span>
+          <span>НАВЫК: <strong id="selAbilityVal">ПРОРЫВ</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pixel Pause -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="modal-panel">
+        <div class="modal-kicker">// ПАУЗА</div>
+        <h2>СТОП-КАДР</h2>
+        <div class="modal-btns">
+          <button id="resumeBtn" class="px-btn-primary">ДАЛЕЕ</button>
+          <button id="settingsPauseBtn" class="px-btn-sec">НАСТРОЙКИ</button>
+          <button id="restartPauseBtn" class="px-btn-sec">РЕСТАРТ [R]</button>
+          <button id="menuPauseBtn" class="px-btn-ghost">МЕНЮ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pixel Death Overlay (Hotline Miami instant R!) -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="modal-panel dead-panel">
+        <div class="modal-kicker dead-kicker">ВЫ МЕРТВЫ</div>
+        <h2 class="dead-title">МАТ</h2>
+        <div class="dead-stats">
+          <div><span>СЧЁТ</span><strong id="finalScore">0</strong></div>
+          <div><span>РЕКОРД</span><strong id="finalBest">0</strong></div>
+          <div><span>ЭТАЖ</span><strong id="finalWave">1</strong></div>
+          <div><span>СБИТО</span><strong id="finalKills">0</strong></div>
+        </div>
+        <div class="restart-flash">НАЖМИ [R] ЧТОБЫ ПОВТОРИТЬ</div>
+        <div class="modal-btns">
+          <button id="retryBtn" class="px-btn-primary">ЕЩЁ РАЗ [R]</button>
+          <button id="menuOverBtn" class="px-btn-ghost">МЕНЮ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pixel Upgrade Shop Overlay -->
+    <div id="upgradeOverlay" class="overlay hidden">
+      <div class="modal-panel upgrade-panel">
+        <button id="closeUpgradeX" class="modal-close-x" title="Закрыть (U / Esc)">✕</button>
+        <div class="modal-kicker">// АРСЕНАЛ МАЙАМИ</div>
+        <h2>УЛУЧШЕНИЯ</h2>
+        <div class="shop-cash">КЭШ: <span id="shopCashText">$0</span></div>
+        <div class="upgrade-grid" id="upgradeGrid"></div>
+        <div class="modal-btns">
+          <button id="closeUpgradeBtn" class="px-btn-primary">← ВЕРНУТЬСЯ В БОЙ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="modal-panel settings-panel">
+        <button id="closeSettingsX" class="modal-close-x" title="Закрыть">✕</button>
+        <div class="modal-kicker">// СИСТЕМА</div>
+        <h2>НАСТРОЙКИ</h2>
+        <div class="settings-list">
+          <div class="set-row">
+            <span>МУЗЫКА</span>
+            <button id="setMusicBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>ЗВУКИ (SFX)</span>
+            <button id="setSfxBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>ТРЯСКА И КРОВЬ</span>
+            <button id="setFxBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>CRT-СКАНЛАЙНЫ</span>
+            <button id="setCrtBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>СЛАБЫЙ ТЕЛЕФОН</span>
+            <button id="setLiteBtn" class="set-toggle">ВЫКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>СЛОЖНОСТЬ</span>
+            <button id="setDiffBtn" class="set-toggle diff">НОРМА</button>
+          </div>
+          <div class="set-row">
+            <span>РЕКОРД</span>
+            <button id="resetBestBtn" class="px-btn-ghost px-btn-xs">СБРОСИТЬ</button>
+          </div>
+        </div>
+        <div class="modal-btns">
+          <button id="closeSettingsBtn" class="px-btn-primary">ГОТОВО</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dream Story Cutscene: Magnus Carlsen & Chess -1000 -->
+    <div id="cutsceneOverlay" class="overlay cutscene-overlay hidden">
+      <div class="dream-box">
+        <div class="dream-tag" id="dreamTag">СОН · 03:33</div>
+        <div class="portrait-frame">
+          <canvas id="magnusCanvas" width="24" height="24"></canvas>
+        </div>
+        <div class="dialog-box">
+          <div class="dialog-speaker" id="dialogSpeaker">МАГНУС КАРЛСЕН</div>
+          <div class="dialog-text" id="dialogText"></div>
+          <div class="dialog-actions">
+            <button id="skipCutsceneBtn" class="px-btn-ghost">ПРОПУСТИТЬ [ESC]</button>
+            <button id="nextDialogBtn" class="px-btn-sec">ДАЛЕЕ [SPACE]</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls (auto-shown on phones/touchscreens during play) -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div id="touchJoystick" class="touch-joystick">
+        <div class="joy-base">
+          <div id="joyKnob" class="joy-knob"></div>
+        </div>
+      </div>
+      <div class="touch-buttons">
+        <div class="touch-row-top">
+          <button id="btnSlowMo" class="t-btn t-slow">СЛОУ</button>
+          <button id="btnSprint" class="t-btn t-sprint">БЕГ</button>
+        </div>
+        <div class="touch-row-bot">
+          <button id="btnAbility" class="t-btn t-ability">НАВЫК</button>
+          <button id="btnFire" class="t-btn t-fire">ОГОНЬ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Magnus Anti-Hold Warning Toast -->
+    <div id="magnusToast" class="magnus-toast hidden">
+      <canvas id="magnusToastCanvas" width="24" height="24"></canvas>
+      <div class="magnus-toast-body">
+        <div class="magnus-toast-title">МАГНУС КАРЛСЕН</div>
+        <div id="magnusToastText" class="magnus-toast-text">«Не читери! Врагам x2 HP!»</div>
+      </div>
+    </div>
+
+    <!-- Real Chess Endgame Duel vs Grandmaster (every 10th floor!) -->
+    <div id="chessDuelOverlay" class="overlay chess-duel-overlay hidden">
+      <div class="chess-duel-box">
+        <div class="cd-header">
+          <div class="cd-title" id="cdTitle">ЭТ.10 · МИХАИЛ ТАЛЬ</div>
+          <div class="cd-status" id="cdStatus">ТВОЙ ХОД (БЕЛЫЕ)</div>
+        </div>
+        <div id="chessBoardEl" class="chess-board"></div>
+        <div class="cd-footer">
+          <button id="cdRestartBtn" class="px-btn-sec px-btn-sm">ЗАНОВО</button>
+          <span class="cd-hint">МАТ = ПОБЕДА (+$650)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floor Clear Banner -->
+    <div id="stageBanner" class="stage-banner hidden">
+      <div id="stageBannerTitle" class="stage-title">ЭТАЖ 1</div>
+      <div id="stageBannerSub" class="stage-sub">ЗАЧИСТИ ВСЕХ</div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
