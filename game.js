@@ -45,139 +45,34 @@
   // ==================== CHESS MASKS / PIECES ====================
   const PIECES = [
     {
-      id: 'pawn',
-      key: '1',
-      name: 'ПЕШКА',
-      role: 'УЗИ · РЫВОК',
-      abilityName: 'ПРОРЫВ',
-      abilityHint: 'РЫВОК+ЩИТ',
-      baseHp: 3,
-      speed: 118,
-      fireRate: 0.13,
-      cooldown: 1.8,
-      energyCost: 0,
-      abilityEnergy: 0,
-      accent: '#ffe24a',
+      id: 'pawn', key: '1', name: 'ПЕШКА', role: 'УЗИ · РЫВОК',
+      abilityName: 'ПРОРЫВ', abilityHint: 'РЫВОК+ЩИТ',
+      baseHp: 3, speed: 118, fireRate: 0.13, cooldown: 1.8, energyCost: 0, abilityEnergy: 0, accent: '#ffe24a',
     },
     {
-      id: 'knight',
-      key: '2',
-      name: 'КОНЬ',
-      role: 'ДРОБОВИК · ПРЫЖОК',
-      abilityName: 'ХОД КОНЁМ',
-      abilityHint: 'УДАР СВЕРХУ',
-      baseHp: 4,
-      speed: 112,
-      fireRate: 0.48,
-      cooldown: 2.6,
-      energyCost: 0,
-      abilityEnergy: 0,
-      accent: '#19f0e8',
+      id: 'knight', key: '2', name: 'КОНЬ', role: 'ДРОБОВИК · ПРЫЖОК',
+      abilityName: 'ХОД КОНЁМ', abilityHint: 'УДАР СВЕРХУ',
+      baseHp: 4, speed: 112, fireRate: 0.48, cooldown: 2.6, energyCost: 0, abilityEnergy: 0, accent: '#19f0e8',
     },
     {
-      id: 'bishop',
-      key: '3',
-      name: 'СЛОН',
-      role: 'РИКОШЕТ · X-ЛУЧ',
-      abilityName: 'X-ЛУЧ',
-      abilityHint: '4 ЛУЧА',
-      baseHp: 4,
-      speed: 120,
-      fireRate: 0.30,
-      cooldown: 3.3,
-      energyCost: 0,
-      abilityEnergy: 10,
-      accent: '#7cb5ff',
+      id: 'bishop', key: '3', name: 'СЛОН', role: 'РИКОШЕТ · X-ЛУЧ',
+      abilityName: 'X-ЛУЧ', abilityHint: '4 ЛУЧА',
+      baseHp: 4, speed: 120, fireRate: 0.30, cooldown: 3.3, energyCost: 0, abilityEnergy: 10, accent: '#7cb5ff',
     },
     {
-      id: 'rook',
-      key: '4',
-      name: 'ЛАДЬЯ',
-      role: 'ПУШКА · ТАРАН',
-      abilityName: 'РОКИРОВКА',
-      abilityHint: 'ТАРАН',
-      baseHp: 6,
-      speed: 96,
-      fireRate: 0.54,
-      cooldown: 3.4,
-      energyCost: 0,
-      abilityEnergy: 10,
-      accent: '#ff8a47',
+      id: 'rook', key: '4', name: 'ЛАДЬЯ', role: 'ПУШКА · ТАРАН',
+      abilityName: 'РОКИРОВКА', abilityHint: 'ТАРАН',
+      baseHp: 6, speed: 96, fireRate: 0.54, cooldown: 3.4, energyCost: 0, abilityEnergy: 10, accent: '#ff8a47',
     },
     {
-      id: 'queen',
-      key: '5',
-      name: 'ФЕРЗЬ',
-      role: 'ШТОРМ · КОЛЬЦО',
-      abilityName: 'МАТ-КОЛЬЦО',
-      abilityHint: '12 КЛИНКОВ',
-      baseHp: 5,
-      speed: 116,
-      fireRate: 0.16,
-      cooldown: 4.0,
-      energyCost: 3.5,
-      abilityEnergy: 20,
-      accent: '#ff2e93',
+      id: 'queen', key: '5', name: 'ФЕРЗЬ', role: 'ШТОРМ · КОЛЬЦО',
+      abilityName: 'МАТ-КОЛЬЦО', abilityHint: '12 КЛИНКОВ',
+      baseHp: 5, speed: 116, fireRate: 0.16, cooldown: 4.0, energyCost: 3.5, abilityEnergy: 20, accent: '#ff2e93',
     },
     {
-      id: 'king',
-      key: '6',
-      name: 'КОРОЛЬ',
-      role: 'СФЕРА · ЩИТ',
-      abilityName: 'ИМПУЛЬС',
-      abilityHint: 'СТЕРЕТЬ ПУЛИ',
-      baseHp: 7,
-      speed: 100,
-      fireRate: 0.38,
-      cooldown: 4.6,
-      energyCost: 0,
-      abilityEnergy: 15,
-      accent: '#ffe24a',
-    },
-    {
-      id: 'joker',
-      key: '7',
-      name: 'ДЖОКЕР',
-      role: 'КАРТЫ · ТЕЛЕПОРТ',
-      abilityName: 'ТЕЛЕПОРТ',
-      abilityHint: 'РЫВОК+ВЗРЫВ',
-      baseHp: 3,
-      speed: 130,
-      fireRate: 0.24,
-      cooldown: 2.5,
-      energyCost: 0,
-      abilityEnergy: 8,
-      accent: '#ff47d1',
-    },
-    {
-      id: 'palach',
-      key: '8',
-      name: 'ПАЛАЧ',
-      role: 'ТОПОР · ВИХРЬ',
-      abilityName: 'ВИХРЬ',
-      abilityHint: 'КРОВАВЫЙ 360°',
-      baseHp: 6,
-      speed: 104,
-      fireRate: 0.36,
-      cooldown: 3.6,
-      energyCost: 0,
-      abilityEnergy: 12,
-      accent: '#ff3b4e',
-    },
-    {
-      id: 'cyber',
-      key: '9',
-      name: 'КИБЕР',
-      role: 'ПЛАЗМА · ЭМП',
-      abilityName: 'ЭМП-УДАР',
-      abilityHint: 'СТАН+ЩИТ',
-      baseHp: 5,
-      speed: 118,
-      fireRate: 0.19,
-      cooldown: 4.2,
-      energyCost: 0,
-      abilityEnergy: 14,
-      accent: '#19f0e8',
+      id: 'king', key: '6', name: 'КОРОЛЬ', role: 'СФЕРА · ЩИТ',
+      abilityName: 'ИМПУЛЬС', abilityHint: 'СТЕРЕТЬ ПУЛИ',
+      baseHp: 7, speed: 100, fireRate: 0.38, cooldown: 4.6, energyCost: 0, abilityEnergy: 15, accent: '#ffe24a',
     },
   ];
   const PIECE_MAP = Object.fromEntries(PIECES.map((p) => [p.id, p]));
@@ -971,9 +866,6 @@
     { id: 'rook', name: 'ПУШКА', accent: '#ff8a47' },
     { id: 'queen', name: 'ШТОРМ', accent: '#ff2e93' },
     { id: 'king', name: 'СФЕРА', accent: '#ffe24a' },
-    { id: 'joker', name: 'ВЕЕР КАРТ', accent: '#ff47d1' },
-    { id: 'palach', name: 'ТОПОР-ЗАЛП', accent: '#ff3b4e' },
-    { id: 'cyber', name: 'ПЛАЗМА', accent: '#19f0e8' },
   ];
   const ABILITIES = [
     { id: 'pawn', name: 'ПРОРЫВ', hint: 'РЫВОК+ЩИТ' },
@@ -982,9 +874,6 @@
     { id: 'rook', name: 'РОКИРОВКА', hint: 'ТАРАН' },
     { id: 'queen', name: 'МАТ-КОЛЬЦО', hint: '12 КЛИНКОВ' },
     { id: 'king', name: 'ИМПУЛЬС', hint: 'СТЕРЕТЬ ПУЛИ' },
-    { id: 'joker', name: 'ТЕЛЕПОРТ', hint: 'РЫВОК+ВЗРЫВ' },
-    { id: 'palach', name: 'ВИХРЬ', hint: 'КРОВАВЫЙ 360°' },
-    { id: 'cyber', name: 'ЭМП-УДАР', hint: 'СТАН+ЩИТ' },
   ];
   const WEAPON_MAP = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
   const ABILITY_MAP = Object.fromEntries(ABILITIES.map((a) => [a.id, a]));
@@ -1637,7 +1526,7 @@
       jump: null,
       slowMo: 0,
       slowMoCd: 0,
-      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, joker: 0, palach: 0, cyber: 0 },
+      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0 },
     };
 
     camX = px;
@@ -2931,16 +2820,39 @@
         continue;
       }
 
-      // Active flanking/strafing movement — Boss fights aggressively INSIDE the duel box!
+      // Active flanking/strafing + anti-stuck wall-sliding AI!
       if (isDuelFloor && e.isBoss) {
         const orbitX = (dx / d) * (d > 68 ? 1 : d < 38 ? -0.6 : 0.15) - (dy / d) * Math.sin(e.phase * 2.6) * 0.85;
         const orbitY = (dy / d) * (d > 68 ? 1 : d < 38 ? -0.6 : 0.15) + (dx / d) * Math.sin(e.phase * 2.6) * 0.85;
         moveWithWallCheck(e, orbitX * e.speed * dt, orbitY * e.speed * dt);
       } else {
+        const prevX = e.x;
+        const prevY = e.y;
         const strafe = Math.sin(e.phase * 2.2) * (e.type === 'bishop' ? 0.85 : e.type === 'rook' ? 0.3 : 0.45);
-        const nx = (dx / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) - (dy / d) * strafe;
-        const ny = (dy / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) + (dx / d) * strafe;
+        let nx = (dx / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) - (dy / d) * strafe;
+        let ny = (dy / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) + (dx / d) * strafe;
+        if (e.detourTimer > 0) {
+          e.detourTimer -= dt;
+          nx = Math.cos(e.detourAngle);
+          ny = Math.sin(e.detourAngle);
+        }
         moveWithWallCheck(e, nx * e.speed * dt, ny * e.speed * dt);
+        // If blocked by a wall, slide perpendicular around the corner instead of sticking!
+        const moved = Math.hypot(e.x - prevX, e.y - prevY);
+        if (moved < e.speed * dt * 0.28 && d > 28) {
+          e.stuckTime = (e.stuckTime || 0) + dt;
+          if (e.stuckTime > 0.18) {
+            const perp = Math.atan2(dy, dx) + (e.detourSign || (Math.random() < 0.5 ? 1 : -1)) * (Math.PI / 2);
+            e.detourAngle = perp;
+            e.detourTimer = 0.55;
+            e.detourSign = -(e.detourSign || 1);
+            e.stuckTime = 0;
+            // Safety push out if overlapping wall tile edge
+            resolveCircleWalls(e, e.r);
+          }
+        } else {
+          e.stuckTime = 0;
+        }
       }
 
       if (e.telegraph > 0) {
@@ -3004,9 +2916,8 @@
             }
             e.fireCd = rand(1.1, 1.7);
           } else if (e.type === 'knight' && d < 180) {
-            const tx = clamp(player.x + rand(-18, 18), 28, MAP_W - 28);
-            const ty = clamp(player.y + rand(-18, 18), 28, MAP_H - 28);
-            e.jump = { sx: e.x, sy: e.y, tx, ty, t: 0, dur: 0.62 };
+            const safe = findLandingOverWall(e, player.x + rand(-18, 18), player.y + rand(-18, 18));
+            e.jump = { sx: e.x, sy: e.y, tx: safe.x, ty: safe.y, t: 0, dur: 0.62 };
             e.fireCd = rand(1.8, 2.6);
           } else if (e.type === 'queen') {
             for (let k = 0; k < 10; k++) {
@@ -3706,9 +3617,6 @@
     else if (e.code === 'Digit4') selectPiece('rook');
     else if (e.code === 'Digit5') selectPiece('queen');
     else if (e.code === 'Digit6') selectPiece('king');
-    else if (e.code === 'Digit7') selectPiece('joker');
-    else if (e.code === 'Digit8') selectPiece('palach');
-    else if (e.code === 'Digit9') selectPiece('cyber');
   });
 
   window.addEventListener('keyup', (e) => keys.delete(e.code));
