@@ -1707,22 +1707,43 @@
 
   function addScreenBlood(intensity = 1) {
     if (!settings.fx || settings.lite) return;
-    const count = Math.round(14 * intensity);
+    const count = Math.round(6 * intensity);
     for (let i = 0; i < count; i++) {
-      const edge = randInt(0, 4);
+      // Edge-only blood (stays strictly on the sides so center view stays clean!)
+      const edge = randInt(0, 3);
       let x, y;
-      if (edge === 0) { x = rand(0, viewW); y = rand(0, viewH * 0.28); }
-      else if (edge === 1) { x = rand(0, viewW); y = rand(viewH * 0.72, viewH); }
-      else if (edge === 2) { x = rand(0, viewW * 0.24); y = rand(0, viewH); }
-      else if (edge === 3) { x = rand(viewW * 0.76, viewW); y = rand(0, viewH); }
-      else { x = rand(viewW * 0.1, viewW * 0.9); y = rand(viewH * 0.1, viewH * 0.9); }
-      const life = rand(1.6, 3.4);
+      if (edge === 0) { x = rand(0, viewW * 0.13); y = rand(0, viewH); }
+      else if (edge === 1) { x = rand(viewW * 0.87, viewW); y = rand(0, viewH); }
+      else if (edge === 2) { x = rand(0, viewW); y = rand(0, viewH * 0.12); }
+      else { x = rand(0, viewW); y = rand(viewH * 0.88, viewH); }
+      const life = rand(1.1, 2.0);
       screenBlood.push({
         x,
         y,
-        sz: Math.round(rand(12, 32) * Math.min(1.65, 0.9 + intensity * 0.28)),
-        drip: rand(18, 72) * (edge === 0 ? 1.2 : 0.45),
-        color: Math.random() < 0.22 ? '#ff2e93' : Math.random() < 0.5 ? '#b30d34' : '#d61c4e',
+        sz: Math.round(rand(8, 20) * Math.min(1.4, 0.85 + intensity * 0.2)),
+        drip: rand(12, 38) * (edge === 2 ? 1.1 : 0.35),
+        color: Math.random() < 0.2 ? '#ff2e93' : '#d61c4e',
+        life,
+        maxLife: life,
+      });
+    }
+    if (screenBlood.length > 85) screenBlood.splice(0, screenBlood.length - 85);
+  }
+
+  // Heavy center-blocking splatter when a brain-bomb piece explodes!
+  function addScreenBloodBlast() {
+    if (!settings.fx || settings.lite) return;
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      const x = rand(viewW * 0.18, viewW * 0.82);
+      const y = rand(viewH * 0.14, viewH * 0.84);
+      const life = rand(2.6, 3.8);
+      screenBlood.push({
+        x,
+        y,
+        sz: Math.round(rand(22, 54)),
+        drip: rand(36, 98),
+        color: i % 4 === 0 ? '#ff6b9d' : i % 3 === 0 ? '#9c092a' : '#d61c4e',
         life,
         maxLife: life,
       });
@@ -2146,6 +2167,12 @@
       if (num % 3 === 0 && i === 0) type = 'queen';
       if (i < maxActive) spawnEnemy(type, spot.x, spot.y);
       else pendingSpawns.push({ type, x: spot.x, y: spot.y });
+    }
+    // Tag 2-3 enemies on each floor as "brain-bomb" pieces that splatter across the center view!
+    const bombCount = Math.min(enemies.length, Math.max(1, Math.min(3, Math.floor(enemies.length / 4))));
+    for (let b = 0; b < bombCount; b++) {
+      const idx = randInt(0, enemies.length - 1);
+      if (enemies[idx]) enemies[idx].brainBomb = true;
     }
     if (num === screamTargetFloor && !screamAlreadyPlayed) {
       screamTargetEnemyIdx = randInt(1, Math.max(1, total));
@@ -3370,7 +3397,6 @@
       if (settings.fx) {
         stampSplatter(e.x, e.y, hitAngle, hitBlood, settings.lite ? 4 : 10);
         spawnPixels(e.x, e.y, hitBlood, 8, 95);
-        if (Math.random() < 0.4) addScreenBlood(0.35);
       }
     }
 
@@ -3417,7 +3443,15 @@
       addPopup(e.x + rand(-6, 6), e.y - 18, screams[randInt(0, screams.length - 1)], '#ffccd5');
 
       // Screen blood splatter effects + +1 HP heal on strikes (max x20!)
-      addScreenBlood(Math.min(2.8, 0.85 + mult * 0.12));
+      if (e.brainBomb) {
+        addScreenBloodBlast();
+        stampSplatter(e.x, e.y, hitAngle, '#ff6b9d', 42);
+        spawnPixels(e.x, e.y, '#ff6b9d', 24, 155);
+        shake = Math.max(shake, 11);
+        addPopup(e.x, e.y - 24, 'МОЗГ ВЗОРВАЛСЯ!', '#ff6b9d');
+      } else {
+        addScreenBlood(Math.min(1.8, 0.55 + mult * 0.08));
+      }
       // Unique signature passives ("изюминки") on kill for each piece!
       if (player.pieceId === 'pawn' && kills % 4 === 0) {
         player.berserkTimer = 3.0;
