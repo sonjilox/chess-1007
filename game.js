@@ -1028,14 +1028,20 @@
   let lastFlowTx = -1;
   let lastFlowTy = -1;
   const bfsQueue = new Int16Array(MAP_COLS * MAP_ROWS);
+  const wallHp = new Uint8Array(MAP_COLS * MAP_ROWS);
+  const destroyedWalls = new Uint8Array(MAP_COLS * MAP_ROWS);
+  const WALL_MAX_HP = 10;
 
   function rebuildMapCache() {
     if (!currentMap || !palette) return;
+    destroyedWalls.fill(0);
+    wallHp.fill(0);
     for (let ty = 0; ty < MAP_ROWS; ty++) {
       for (let tx = 0; tx < MAP_COLS; tx++) {
         const x = tx * TILE;
         const y = ty * TILE;
         if (currentMap[ty][tx] === '#') {
+          wallHp[ty * MAP_COLS + tx] = WALL_MAX_HP;
           mctx.fillStyle = palette.wall;
           mctx.fillRect(x, y, TILE, TILE);
           mctx.fillStyle = palette.wallTop;
@@ -1600,6 +1606,7 @@
 
   function isWallTile(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= MAP_COLS || ty >= MAP_ROWS) return true;
+    if (destroyedWalls[ty * MAP_COLS + tx]) return false;
     return currentMap[ty][tx] === '#';
   }
 
@@ -2657,6 +2664,38 @@
       }
     }
     spawnPixels(wx, wy, '#9c8ab0', strength > 1 ? 7 : 4, 72);
+
+    // Damage inner walls until they crumble into walkable floor! (Outer border stays intact)
+    const isOuter = tx === 0 || ty === 0 || tx === MAP_COLS - 1 || ty === MAP_ROWS - 1;
+    if (!isOuter) {
+      const idx = ty * MAP_COLS + tx;
+      const wDmg = strength >= 1.6 ? 3 : strength >= 1.2 ? 2 : 1;
+      if (wallHp[idx] > wDmg) {
+        wallHp[idx] -= wDmg;
+      } else {
+        wallHp[idx] = 0;
+        destroyedWalls[idx] = 1;
+        // Turn crumbled wall tile into walkable floor on mapCanvas
+        mctx.fillStyle = (tx + ty) % 2 === 0 ? palette.t1 : palette.t2;
+        mctx.fillRect(x0, y0, TILE, TILE);
+        mctx.fillStyle = 'rgba(255,255,255,0.04)';
+        mctx.fillRect(x0, y0, 2, 2);
+        // Leave broken wall rubble & dust permanently on decalCanvas
+        for (let rIdx = 0; rIdx < (settings.lite ? 6 : 14); rIdx++) {
+          const rx = x0 + randInt(1, TILE - 4);
+          const ry = y0 + randInt(1, TILE - 4);
+          dctx.fillStyle = rIdx % 3 === 0 ? '#6f5c80' : rIdx % 3 === 1 ? '#312140' : palette.wallTop;
+          dctx.fillRect(rx, ry, randInt(2, 4), randInt(2, 3));
+        }
+        // Big crumble FX + shake + slam + force BFS pathfinding update
+        spawnPixels(x0 + TILE / 2, y0 + TILE / 2, palette.wallTop, 12, 115);
+        spawnPixels(x0 + TILE / 2, y0 + TILE / 2, '#7e6c8f', 16, 130);
+        sfx.slam();
+        shake = Math.max(shake, 5);
+        lastFlowTx = -1;
+        lastFlowTy = -1;
+      }
+    }
   }
 
   function stampBloodOnWall(wx, wy, color) {
@@ -3682,15 +3721,31 @@
       const nx = b.x + b.vx * dt;
       const ny = b.y + b.vy * dt;
       if (isWallTile(Math.floor(nx / TILE), Math.floor(b.y / TILE))) {
-        deformWall(nx, b.y, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
-        if (b.bounces > 0) { b.vx *= -1; b.bounces--; }
-        else { spawnPixels(b.x, b.y, b.color, 4, 55); bullets.splice(i, 1); continue; }
+        if (b.bounces > 0) {
+          // Ricochet bullets bounce cleanly without damaging or deforming walls!
+          b.vx *= -1;
+          b.bounces--;
+          spawnPixels(b.x, b.y, '#ffe24a', 2, 40);
+        } else {
+          deformWall(nx, b.y, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
+          spawnPixels(b.x, b.y, b.color, 4, 55);
+          bullets.splice(i, 1);
+          continue;
+        }
       } else b.x = nx;
 
       if (isWallTile(Math.floor(b.x / TILE), Math.floor(ny / TILE))) {
-        deformWall(b.x, ny, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
-        if (b.bounces > 0) { b.vy *= -1; b.bounces--; }
-        else { spawnPixels(b.x, b.y, b.color, 4, 55); bullets.splice(i, 1); continue; }
+        if (b.bounces > 0) {
+          // Ricochet bullets bounce cleanly without damaging or deforming walls!
+          b.vy *= -1;
+          b.bounces--;
+          spawnPixels(b.x, b.y, '#ffe24a', 2, 40);
+        } else {
+          deformWall(b.x, ny, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
+          spawnPixels(b.x, b.y, b.color, 4, 55);
+          bullets.splice(i, 1);
+          continue;
+        }
       } else b.y = ny;
 
       if (b.team === 'player') {
