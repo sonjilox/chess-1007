@@ -787,7 +787,29 @@
       this.mp3Failed = false;
       this.bgm = null;
       this.currentTrack = -1;
+      this.screamBuffers = {};
+      this.screamsLoading = false;
+      this.screamFiles = {
+        pawn: 'audio/screams/pawn.wav',
+        knight: 'audio/screams/knight.wav',
+        bishop: 'audio/screams/bishop.wav',
+        queen: 'audio/screams/queen.wav',
+        rook: 'audio/screams/rook.wav',
+        king: 'audio/screams/king.wav',
+      };
       this.initBgm();
+    }
+
+    preloadScreams() {
+      if (this.screamsLoading || !this.ctx) return;
+      this.screamsLoading = true;
+      for (const [k, url] of Object.entries(this.screamFiles)) {
+        fetch(url)
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+          .then((buf) => { if (buf) this.screamBuffers[k] = buf; })
+          .catch(() => {});
+      }
     }
 
     initBgm() {
@@ -840,6 +862,7 @@
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      this.preloadScreams();
       this.syncMusic();
     }
 
@@ -1005,6 +1028,30 @@
     reloadDone() { this.noise(0.05, 0.09, 3400); this.tone('square', 280, 520, 0.06, 0.06, 0); this.tone('square', 520, 740, 0.07, 0.07, 0.07); }
     scream(pieceType = 'pawn', isBoss = false) {
       if (this.muted || !settings.sfx || !this.ctx) return;
+      // Map each piece (and World 2 fairy pieces) to its own real sliced scream clip!
+      let clipKey = 'pawn';
+      if (isBoss || pieceType === 'king') clipKey = 'king';
+      else if (pieceType === 'queen' || pieceType === 'rose') clipKey = 'queen';
+      else if (pieceType === 'rook' || pieceType === 'chancellor' || pieceType === 'wfa') clipKey = 'rook';
+      else if (pieceType === 'bishop' || pieceType === 'archbishop') clipKey = 'bishop';
+      else if (pieceType === 'knight' || pieceType === 'superknight') clipKey = 'knight';
+      else clipKey = 'pawn';
+
+      const buf = this.screamBuffers[clipKey];
+      if (buf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        // Subtle pitch variation per kill (boss slightly deeper & heavier)
+        src.playbackRate.value = isBoss ? 0.88 : (0.94 + Math.random() * 0.14);
+        const g = this.ctx.createGain();
+        g.gain.value = isBoss ? 0.75 : 0.55;
+        src.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(0);
+        return;
+      }
+
+      // Fallback synth scream if audio file couldn't load
       const t = this.ctx.currentTime;
       let fStart = 680;
       let fEnd = 210;
