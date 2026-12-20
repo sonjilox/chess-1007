@@ -2320,6 +2320,39 @@
     renderChessBoard();
   }
 
+  let cdLastMove = null;
+  let cdAnimating = false;
+
+  function animateChessMove(piece, fr, fc, tr, tc, isCapture, onDone) {
+    if (!chessBoardEl || !piece) { if (onDone) onDone(); return; }
+    cdAnimating = true;
+    const ghost = document.createElement('div');
+    ghost.className = 'cb-moving-piece';
+    ghost.style.left = `${fc * 12.5}%`;
+    ghost.style.top = `${fr * 12.5}%`;
+    const cv = document.createElement('canvas');
+    cv.width = 14;
+    cv.height = 14;
+    const spr = piece.c === 'w' ? WHITE_SPRITES[CD_SPRITE_KEY[piece.t]] : BLACK_SPRITES[CD_SPRITE_KEY[piece.t]];
+    if (spr) cv.getContext('2d').drawImage(spr, 0, 0);
+    ghost.appendChild(cv);
+    chessBoardEl.appendChild(ghost);
+    // Force layout then slide smoothly to destination square
+    void ghost.offsetWidth;
+    ghost.style.transform = `translate(${(tc - fc) * 100}%, ${(tr - fr) * 100}%)`;
+    if (isCapture) {
+      chessBoardEl.classList.remove('board-shake');
+      void chessBoardEl.offsetWidth;
+      chessBoardEl.classList.add('board-shake');
+      sfx.slam();
+    }
+    setTimeout(() => {
+      ghost.remove();
+      cdAnimating = false;
+      if (onDone) onDone();
+    }, 240);
+  }
+
   function renderChessBoard() {
     if (!chessBoardEl || !cdBoard) return;
     chessBoardEl.innerHTML = '';
@@ -2333,6 +2366,10 @@
         const sq = document.createElement('button');
         const isLight = (r + c) % 2 === 0;
         let cls = 'cb-sq ' + (isLight ? 'light' : 'dark');
+        if (cdLastMove && cdLastMove.fr === r && cdLastMove.fc === c) cls += ' last-from';
+        if (cdLastMove && cdLastMove.tr === r && cdLastMove.tc === c) {
+          cls += ' last-to' + (cdLastMove.cap ? ' just-captured' : '');
+        }
         if (cdSelected && cdSelected.r === r && cdSelected.c === c) cls += ' sel';
         if ((wCheck && wK && wK.r === r && wK.c === c) || (bCheck && bK && bK.r === r && bK.c === c)) cls += ' check';
         const isLeg = cdLegal.some((m) => m.r === r && m.c === c);
@@ -2420,39 +2457,48 @@
     const p = cdBoard[r][c];
 
     if (cdSelected && cdLegal.some((m) => m.r === r && m.c === c)) {
+      if (cdAnimating) return;
       const fr = cdSelected.r;
       const fc = cdSelected.c;
+      const movingPiece = cdBoard[fr][fc];
+      const isCap = !!cdBoard[r][c];
       if (cdPuzzleMode && activePuzzle) {
         const isSol = activePuzzle.solutions.some(([sr, sc, tr, tc]) => sr === fr && sc === fc && tr === r && tc === c);
         cdBoard = applyMoveOn(cdBoard, fr, fc, r, c);
+        cdLastMove = { fr, fc, tr: r, tc: c, cap: isCap };
         cdSelected = null;
         cdLegal = [];
         sfx.switch();
         renderChessBoard();
-        const bMoves = allLegalMoves(cdBoard, 'b');
-        const bCheck = isInCheck(cdBoard, 'b');
-        if (isSol || (bCheck && bMoves.length === 0)) {
-          finishChessDuel(true);
-        } else {
-          finishChessDuel(false);
-        }
+        animateChessMove(movingPiece, fr, fc, r, c, isCap, () => {
+          const bMoves = allLegalMoves(cdBoard, 'b');
+          const bCheck = isInCheck(cdBoard, 'b');
+          if (isSol || (bCheck && bMoves.length === 0)) {
+            finishChessDuel(true);
+          } else {
+            finishChessDuel(false);
+          }
+        });
         return;
       }
       cdBoard = applyMoveOn(cdBoard, fr, fc, r, c);
+      cdLastMove = { fr, fc, tr: r, tc: c, cap: isCap };
       cdSelected = null;
       cdLegal = [];
       sfx.switch();
-      const bMoves = allLegalMoves(cdBoard, 'b');
-      const bCheck = isInCheck(cdBoard, 'b');
       renderChessBoard();
-      if (bMoves.length === 0) {
-        finishChessDuel(bCheck ? true : true); // Stalemate also lets player advance or win!
-        return;
-      }
-      cdTurn = 'b';
-      cdStatus.textContent = bCheck ? 'ШАХ! ХОД БОССА...' : `ХОД ${cdGm.name}...`;
-      cdStatus.classList.toggle('check', bCheck);
-      setTimeout(runBossChessMove, 480);
+      animateChessMove(movingPiece, fr, fc, r, c, isCap, () => {
+        const bMoves = allLegalMoves(cdBoard, 'b');
+        const bCheck = isInCheck(cdBoard, 'b');
+        if (bMoves.length === 0) {
+          finishChessDuel(true);
+          return;
+        }
+        cdTurn = 'b';
+        cdStatus.textContent = bCheck ? 'ШАХ! ХОД БОССА...' : `ХОД ${cdGm.name}...`;
+        cdStatus.classList.toggle('check', bCheck);
+        setTimeout(runBossChessMove, 380);
+      });
       return;
     }
 
@@ -2484,18 +2530,24 @@
       if (allLegalMoves(nb, 'w').length === 0 && isInCheck(nb, 'w')) sc += 5000;
       if (sc > bestScore) { bestScore = sc; best = m; }
     }
+    const movingBossPiece = cdBoard[best.fr][best.fc];
+    const bossCap = !!cdBoard[best.tr][best.tc];
     cdBoard = applyMoveOn(cdBoard, best.fr, best.fc, best.tr, best.tc);
+    cdLastMove = { fr: best.fr, fc: best.fc, tr: best.tr, tc: best.tc, cap: bossCap };
     sfx.switch();
-    const wMoves = allLegalMoves(cdBoard, 'w');
-    const wCheck = isInCheck(cdBoard, 'w');
-    cdTurn = 'w';
     renderChessBoard();
-    if (wMoves.length === 0) {
-      finishChessDuel(!wCheck);
-      return;
-    }
-    cdStatus.textContent = wCheck ? 'ШАХ ТЕБЕ! СПАСАЙ КОРОЛЯ' : 'ТВОЙ ХОД (БЕЛЫЕ)';
-    cdStatus.classList.toggle('check', wCheck);
+    animateChessMove(movingBossPiece, best.fr, best.fc, best.tr, best.tc, bossCap, () => {
+      const wMoves = allLegalMoves(cdBoard, 'w');
+      const wCheck = isInCheck(cdBoard, 'w');
+      cdTurn = 'w';
+      renderChessBoard();
+      if (wMoves.length === 0) {
+        finishChessDuel(!wCheck);
+        return;
+      }
+      cdStatus.textContent = wCheck ? 'ШАХ ТЕБЕ! СПАСАЙ КОРОЛЯ' : 'ТВОЙ ХОД (БЕЛЫЕ)';
+      cdStatus.classList.toggle('check', wCheck);
+    });
   }
 
   function spawnGrandmaster(gm, x, y) {
