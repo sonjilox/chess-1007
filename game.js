@@ -2687,28 +2687,43 @@
   let interference = null;
   let nextMove = 0;
   let reactionDue = false;
-  let lastLine = 0;
   const commentatorAudio = new Audio();
-  commentatorAudio.volume = 0.85;
+  commentatorAudio.volume = 0.88;
+  let reply = null;
+  const recentLines = new Map();
+
+  // Keep the original music level on devices that allow independent media volume.
+  const restoreMusicLevel = () => { if (sfx.bgm) sfx.bgm.volume = 0.55; };
+  commentatorAudio.addEventListener('playing', () => {
+    if (sfx.bgm && !commentatorAudio.paused) sfx.bgm.volume = 0.26;
+  });
+  commentatorAudio.addEventListener('ended', restoreMusicLevel);
+  commentatorAudio.addEventListener('error', restoreMusicLevel);
 
   function silenceCommentator() {
     commentatorAudio.pause();
+    restoreMusicLevel();
+  }
+
+  function playComment(id) {
+    silenceCommentator();
+    if (!settings.voice || !settings.sfx || sfx.muted) return;
+    commentatorAudio.src = `audio/commentary/${id}.wav`;
+    commentatorAudio.play().catch(restoreMusicLevel);
   }
 
   // Each subtitle is paired with its numbered local Russian voice clip.
   function magnusSays(lines, hint = '') {
-    const choices = lines.filter(([id]) => id !== lastLine);
+    const group = lines[0][0];
+    const choices = lines.filter(([id]) => id !== recentLines.get(group));
     const [id, line] = choices.length ? choices[randInt(0, choices.length - 1)] : lines[0];
-    lastLine = id;
+    recentLines.set(group, id);
     magnusToastText.textContent = '«' + line + '»';
     magnusHint.textContent = hint;
     magnusToast.classList.remove('hidden');
     magnusToastTimer = 3;
     sfx.tone('triangle', 680, 330, 0.11, 0.085);
-    silenceCommentator();
-    if (!settings.voice || !settings.sfx || sfx.muted) return;
-    commentatorAudio.src = `audio/commentary/${id}.wav`;
-    commentatorAudio.play().catch(() => {}); // Subtitles remain when playback is blocked.
+    playComment(id);
   }
 
   function resetCommentator() {
@@ -2717,6 +2732,7 @@
     magnusCooldown = 2.2;
     nextMove = (floorNum - 1) % 3;
     reactionDue = false;
+    reply = null;
     magnusToast.classList.add('hidden');
     silenceCommentator();
   }
@@ -2738,6 +2754,7 @@
     magnusCooldown -= dt;
     const m = interference;
     if (m) {
+      if (m.kind === 'slow' && m.left > 1.8 && !inMagnusZone()) reply = 'escaped';
       m.left -= worldDt;
       if (m.left <= 0 || (m.kind === 'shield' && (m.target.hp <= 0 || !m.hits))) {
         magnusHint.textContent = '';
@@ -2746,25 +2763,32 @@
           spawnPixels(m.x, m.y, '#ff5783', 18, 110);
           sfx.slam();
           if (dist(m.x, m.y, player.x, player.y) <= m.radius) damagePlayer(1);
-          else addPopup(m.x, m.y - 5, 'МИМО!', '#4eff8b');
+          else {
+            reply = 'missed';
+            addPopup(m.x, m.y - 5, 'МИМО!', '#4eff8b');
+          }
         }
       }
       return;
     }
     if (magnusToastTimer > 0) return;
-    if (reactionDue && magnusCooldown <= 2.8) {
+    if (reactionDue && (reply || magnusCooldown <= 2.8)) {
       reactionDue = false;
-      if (combo >= 4) magnusSays([[1, 'Какая серия! Неплохо.'], [2, 'Так. Кто тебя этому научил?'], [3, 'А ведь я за тебя уже волновался.']]);
-      else if (player.hp === 1) magnusSays([[4, 'Одна жизнь. Думай на ход вперёд.'], [5, 'Теперь каждый шаг решает.']]);
-      else if (player.slowMo > 0) magnusSays([[6, 'Подкрутил часы? Хитро.']]);
-      else if (mission && mission.progress === mission.goal) magnusSays([[7, 'И приз забрал? Вот это наглость.'], [8, 'Ладно, этот ход за тобой.']]);
-      if (magnusToastTimer) magnusCooldown = 4.2;
+      if (combo >= 4) magnusSays([[1, 'Хорошая серия. Я даже сел ровнее.'], [2, 'Ja. Ещё ход, и я начну думать.'], [3, 'А ты точно играешь первый раз?']]);
+      else if (player.hp === 1) magnusSays([[4, 'Одна жизнь. Очень смелый дебют.'], [5, 'Береги последнюю. Запасных нет.']]);
+      else if (player.slowMo > 0) magnusSays([[6, 'Ты замедлил даже мои часы.']]);
+      else if (mission && mission.progress === mission.goal) magnusSays([[7, 'И приз забрал. Скромно.'], [8, 'Ладно. Этот ход я запишу.']]);
+      else if (reply === 'missed') magnusSays([[24, 'Промах? Я просто проверял.'], [25, 'На этот раз ты быстрее.']]);
+      else if (reply === 'broken') magnusSays([[26, 'Щит был почти новый.'], [27, 'Два попадания. Ты считал?']]);
+      else if (reply === 'escaped') magnusSays([[28, 'Уже вышел? А я только привык.']]);
+      reply = null;
+      if (magnusToastTimer) magnusCooldown = Math.max(magnusCooldown, 4.2);
     }
     if (magnusCooldown > 0) return;
     // Keep the bullet arena readable during boss duels.
     if (isDuelFloor) {
-      if (activeBossDef?.id === 'magnus') magnusSays([[9, 'Я уже знаю, куда ты шагнёшь.'], [10, 'Шах. Куда теперь?'], [11, 'Попробуй угнаться за мной.']]);
-      else magnusSays([[12, 'Следи за часами!'], [13, 'С края доски бежать некуда.'], [14, 'Успеешь до флага?']]);
+      if (activeBossDef?.id === 'magnus') magnusSays([[9, 'Я бы ушёл влево. Но я за чёрных.'], [10, 'Шах тебе. Подсказать?'], [11, 'Ты так и собирался сыграть?']]);
+      else magnusSays([[12, 'Тик-так. Я могу и подождать.'], [13, 'Мало места? А доска стандартная.'], [14, 'Часы идут. А ты?']]);
       magnusCooldown = 10;
       reactionDue = true;
       return;
@@ -2781,14 +2805,14 @@
       }
       interference = { kind: 'shield', target, hits: 2, left: 3.5 };
       magnusSays(fireHoldTime >= 2
-        ? [[15, 'Опять зажал? Лови защиту!'], [16, 'Вижу, патронов тебе не жалко.']]
-        : [[17, 'Эту фигуру я прикрою.'], [18, 'Сначала пробей мой щит.']], 'ЩИТ · Разбей двумя попаданиями');
+        ? [[15, 'Вот щит. Продолжай стрелять.'], [16, 'Зажал кнопку? Я тоже.']]
+        : [[17, 'Два удара, и щита нет.'], [18, 'Эту фигуру я пока оставлю.']], 'ЩИТ · Разбей двумя попаданиями');
     } else if (nextMove === 2) {
       interference = { kind: 'slow', x: player.x, y: player.y, radius: 46, left: 3.8 };
-      magnusSays([[19, 'Куда спешишь? Притормози.'], [20, 'Теперь играем в моём темпе.']], 'ЗАМЕДЛЕНИЕ · Выйди из синего круга');
+      magnusSays([[19, 'Медленнее. Мы же играем в классику.'], [20, 'Nei. Теперь в моём темпе.']], 'ЗАМЕДЛЕНИЕ · Выйди из синего круга');
     } else {
       interference = { kind: 'knight', x: player.x, y: player.y, radius: 32, left: 1.65 };
-      magnusSays([[21, 'Осторожно, конь летит!'], [22, 'Шах конём! Уйти успеешь?'], [23, 'А вот и мой конь!']], 'УДАР · Выйди из красного круга');
+      magnusSays([[21, 'Конь летит. Ты ещё здесь?'], [22, 'Шах конём. Сюрприз.'], [23, 'Конь идёт. Шаг в сторону.']], 'УДАР · Выйди из красного круга');
     }
     nextMove = (nextMove + 1) % 3;
     magnusCooldown = 8;
@@ -4430,6 +4454,7 @@
       spawnPixels(e.x, e.y, '#73eaff', 8, 70);
       sfx.tone('triangle', 720, 280, 0.12, 0.11);
       if (!interference.hits) {
+        reply = 'broken';
         magnusHint.textContent = '';
         interference = null;
         addPopup(e.x, e.y - 12, 'ЩИТ СБИТ', '#73eaff');
@@ -6021,6 +6046,7 @@
     if (settingsOverlay) settingsOverlay.classList.remove('hidden');
   };
   const closeSettings = () => {
+    silenceCommentator();
     if (settingsOverlay) settingsOverlay.classList.add('hidden');
   };
   if (settingsMenuBtn) settingsMenuBtn.addEventListener('click', openSettings);
@@ -6028,7 +6054,12 @@
   if (closeSettingsBtn) closeSettingsBtn.addEventListener('click', closeSettings);
   if (closeSettingsX) closeSettingsX.addEventListener('click', closeSettings);
   if (setMusicBtn) setMusicBtn.addEventListener('click', () => { settings.music = !settings.music; saveSettings(); applySettings(); });
-  setVoiceBtn.addEventListener('click', () => { settings.voice = !settings.voice; saveSettings(); applySettings(); });
+  setVoiceBtn.addEventListener('click', () => {
+    settings.voice = !settings.voice;
+    saveSettings();
+    applySettings();
+    if (settings.voice) playComment(22);
+  });
   if (setSfxBtn) setSfxBtn.addEventListener('click', () => { settings.sfx = !settings.sfx; saveSettings(); applySettings(); });
   if (setFxBtn) setFxBtn.addEventListener('click', () => { settings.fx = !settings.fx; saveSettings(); applySettings(); });
   if (setCrtBtn) setCrtBtn.addEventListener('click', () => { settings.crt = !settings.crt; saveSettings(); applySettings(); });
