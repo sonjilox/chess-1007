@@ -82,7 +82,7 @@
 
     <!-- Authentic Hotline Miami–Style Fullscreen Title Menu -->
     <div id="menuOverlay" class="overlay hm-menu">
-      <div class="hm-vhs">REC ● 1989</div>
+      <div class="hm-vhs">REC ● 1.12</div>
       <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
 
       <div class="hm-center">
@@ -137,20 +137,17 @@
       </div>
     </div>
 
-    <!-- Pixel Death Overlay (Hotline Miami instant R!) -->
-    <div id="gameOverOverlay" class="overlay hidden">
-      <div class="modal-panel dead-panel">
-        <div class="modal-kicker dead-kicker">ВЫ МЕРТВЫ</div>
-        <h2 class="dead-title">МАТ</h2>
+    <!-- Results appear below the canvas title. -->
+    <div id="gameOverOverlay" class="overlay hidden" role="dialog" aria-label="Мат. Результаты боя">
+      <div class="dead-panel">
         <div class="dead-stats">
           <div><span>СЧЁТ</span><strong id="finalScore">0</strong></div>
           <div><span>РЕКОРД</span><strong id="finalBest">0</strong></div>
           <div><span>ЭТАЖ</span><strong id="finalWave">1</strong></div>
           <div><span>СБИТО</span><strong id="finalKills">0</strong></div>
         </div>
-        <div class="restart-flash">НАЖМИ [R] ЧТОБЫ ПОВТОРИТЬ</div>
         <div class="modal-btns">
-          <button id="retryBtn" class="px-btn-primary">ЕЩЁ РАЗ [R]</button>
+          <button id="retryBtn" class="px-btn-primary">ЕЩЁ РАЗ <span class="retry-key">[R]</span></button>
           <button id="menuOverBtn" class="px-btn-ghost">МЕНЮ</button>
         </div>
       </div>

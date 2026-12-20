@@ -1885,8 +1885,206 @@
     }
   }
 
+  // The final combat frame stays in lowCanvas until the player restarts.
+  const defeatMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const deathDuration = 1.68;
   let deathTimer = 0;
-  let deathDuration = 1.55;
+  let defeatScene = null;
+  const mateGlyphs = [
+    ['1100011','1110111','1111111','1101011','1100011','1100011','1100011'],
+    ['0111110','1100011','1100011','1111111','1100011','1100011','1100011'],
+    ['1111111','1111111','0011100','0011100','0011100','0011100','0011100']
+  ];
+
+  function beginDefeat() {
+    state = 'dying';
+    resetCommentator();
+    syncTouchVisibility();
+    for (const el of [hudTop, hudBottom, stageBanner]) el.classList.add('hidden');
+    document.body.classList.remove('low-hp');
+    const short = defeatMotion.matches || settings.lite || !settings.fx;
+    deathTimer = short ? 0.24 : deathDuration;
+    const shards = [];
+    const sprite = WHITE_SPRITES[player.pieceId];
+    // Each fragment starts where its pixel lands when the piece falls right.
+    if (!short) SPRITES[player.pieceId].forEach((row, y) => {
+      [...row].forEach((pixel, x) => {
+        if (pixel === '.' || pixel === 'O') return;
+        shards.push({
+          x: (12 - y) * 6 - 30, y: (x - 12) * 6,
+          vx: (7 - y) * 25 + rand(-96, 96), vy: rand(55, 215),
+          color: pixel === 'A' ? '#ff4388' : pixel === 'S' ? '#39efe5' : '#ffeabf',
+          size: randInt(2, 5)
+        });
+      });
+    });
+    defeatScene = { sprite, shards, short, landed: false, stamped: false };
+    hitstop = shake = chromaticFlash = hurtFlash = 0;
+    sfx.defeat();
+  }
+
+  function updateDefeat(dt) {
+    deathTimer = Math.max(0, deathTimer - dt);
+    const elapsed = deathDuration - deathTimer;
+    if (!defeatScene.short && elapsed >= 0.78 && !defeatScene.landed) {
+      defeatScene.landed = true;
+      sfx.noise(0.14, 0.15, 2200);
+      sfx.tone('sine', 130, 32, 0.23, 0.24);
+    }
+    if (!defeatScene.short && elapsed >= 1.20 && !defeatScene.stamped) {
+      defeatScene.stamped = true;
+      sfx.tone('triangle', 330, 165, 0.28, 0.14);
+      sfx.tone('sine', 82, 41, 0.38, 0.18);
+    }
+    if (deathTimer > 0) return;
+    state = 'gameover';
+    document.body.classList.remove('no-cursor');
+    finalScore.textContent = String(score);
+    finalBest.textContent = String(bestScore);
+    finalWave.textContent = String(floorNum);
+    finalKills.textContent = String(kills);
+    gameOverOverlay.classList.toggle('still', defeatScene.short);
+    gameOverOverlay.classList.remove('hidden');
+  }
+
+  function drawDefeat() {
+    if (state === 'gameover' && defeatScene.painted) return;
+    defeatScene.painted = state === 'gameover';
+    const { sprite, shards, short } = defeatScene;
+    const t = short ? deathDuration : deathDuration - deathTimer;
+    const phase = (start, end) => clamp((t - start) / (end - start), 0, 1);
+    const g = sctx;
+    const cx = viewW / 2;
+    const unit = Math.min(viewH / 300, viewW / 302);
+    const horizon = viewH * 0.49;
+    const fade = phase(0.045, 0.39);
+    const impact = t - 0.78;
+    g.save();
+    g.fillStyle = '#0a0316';
+    g.fillRect(0, 0, viewW, viewH);
+    if (fade < 1) {
+      const scale = renderScale * (1 + 0.22 * fade);
+      g.drawImage(lowCanvas, cx - LOW_W * scale / 2, viewH / 2 - LOW_H * scale / 2, LOW_W * scale, LOW_H * scale);
+    }
+    const sky = g.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, '#080419');
+    sky.addColorStop(0.68, '#351044');
+    sky.addColorStop(1, '#9e174e');
+    g.globalAlpha = fade;
+    g.fillStyle = sky;
+    g.fillRect(0, 0, viewW, horizon);
+    g.fillStyle = '#0d041d';
+    g.fillRect(0, horizon, viewW, viewH);
+    g.translate(cx, horizon);
+    g.scale(unit, unit);
+    const half = cx / unit + 1;
+    // Striped sun and distant lights, drawn behind the title.
+    for (let i = 1; i <= 54; i++) {
+      const x = (((i * 73) % 109) / 109 * 2 - 1) * half;
+      g.fillStyle = i % 3 ? '#885493' : '#ffa9bb';
+      g.fillRect(x, -8 - (i * 47 % 139), 1.3, 1.3);
+    }
+    const sun = g.createLinearGradient(0, -112, 0, 0);
+    sun.addColorStop(0, '#ff9b52');
+    sun.addColorStop(0.6, '#f02076');
+    sun.addColorStop(1, '#90104b');
+    g.fillStyle = sun;
+    for (let y = -112; y < 0; y += 2) {
+      if (y > -74 && (y + 112) % 10 < (y > -30 ? 5 : 3)) continue;
+      const width = Math.sqrt(Math.max(0, 68 ** 2 - (y + 44) ** 2));
+      g.fillRect(-width, y, width * 2, 2.15);
+    }
+    // The checkered floor recedes towards the vanishing point.
+    const depth = (viewH - horizon) / unit;
+    for (let row = 0, y = 0; y < depth; row++) {
+      const next = (y + 7) * 1.55;
+      const a = 18 + y * 0.85, b = 18 + next * 0.85;
+      const count = Math.ceil(half / a);
+      for (let x = -count; x < count; x++) {
+        g.beginPath();
+        g.moveTo(x * a, y);
+        g.lineTo((x + 1) * a, y);
+        g.lineTo((x + 1) * b, next);
+        g.lineTo(x * b, next);
+        g.closePath();
+        g.fillStyle = (row + x) % 2 ? '#251130' : '#100820';
+        g.fill();
+        g.lineWidth = 0.65;
+        g.strokeStyle = '#612356';
+        g.stroke();
+      }
+      y = next;
+    }
+    g.fillStyle = '#ff4882';
+    g.fillRect(-half, 0, half * 2, 1.5);
+    const shade = g.createLinearGradient(0, 0, 0, depth);
+    shade.addColorStop(0, '#09021600');
+    shade.addColorStop(1, '#090216ef');
+    g.fillStyle = shade;
+    g.fillRect(-half, 0, half * 2, depth);
+
+    if (impact < 0) {
+      const focus = 1 - (1 - phase(0, 0.36)) ** 3;
+      const fall = phase(0.37, 0.78);
+      const size = 20 + focus * 64;
+      g.globalAlpha = 1;
+      g.save();
+      g.translate(-30 * fall, 30);
+      g.rotate(fall * fall * Math.PI / 2 - 0.14 * Math.sin(fall * Math.PI));
+      g.drawImage(sprite, -size / 2, -size * 12 / 14, size, size);
+      g.restore();
+    } else if (impact < 1.28 && !short) {
+      g.globalAlpha = 1 - phase(1.16, 1.68);
+      if (impact < 0.35) {
+        g.strokeStyle = '#ffca6b';
+        g.lineWidth = 3 * (1 - impact / 0.35);
+        g.beginPath();
+        g.ellipse(0, 30, 24 + 520 * impact, 4 + 105 * impact, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      for (const q of shards) {
+        const x = q.x + q.vx * impact;
+        // Ballistic flight, then one damped bounce off the tiles.
+        const hit = (q.vy + Math.sqrt(q.vy ** 2 - 1200 * q.y)) / 600;
+        const after = impact - hit;
+        const y = after < 0 ? q.y - q.vy * impact + 300 * impact ** 2
+          : Math.min(0, after * (300 * after - 0.42 * (600 * hit - q.vy)));
+        g.fillStyle = q.color;
+        g.fillRect(x, 30 + y, q.size, q.size);
+      }
+    }
+    // Hand-lettered pixel type. The letters land separately and settle together.
+    mateGlyphs.forEach((rows, index) => {
+      const start = 0.83 + index * 0.075;
+      const drop = phase(start, start + 0.22);
+      if (!drop) return;
+      g.save();
+      g.globalAlpha = Math.min(1, drop * 3);
+      const settle = phase(start + 0.22, start + 0.42);
+      g.translate((index - 1) * 68, -49 - (1 - drop * drop) * 130 - 6 * Math.sin(settle * Math.PI));
+      g.transform(1, 0, -0.13, 1, 0, 0);
+      const paint = (color, dx, dy, pad) => {
+        g.fillStyle = color;
+        rows.forEach((row, y) => {
+          for (let x = 0; x < 7; x++) if (row[x] === '1') {
+            g.fillRect((x - 3.5) * 8 + dx - pad, (y - 3.5) * 10 + dy - pad, 8 + pad * 2, 10 + pad * 2);
+          }
+        });
+      };
+      paint('#08031a', -2, 5, 3);
+      paint('#f22670', -2, 5, 0.4);
+      paint('#271235', 0, 1.5, 0.4);
+      const metal = g.createLinearGradient(0, -35, 0, 35);
+      metal.addColorStop(0, '#ffffff');
+      metal.addColorStop(0.49, '#fff2ca');
+      metal.addColorStop(0.5, '#ffbd63');
+      metal.addColorStop(1, '#ff7957');
+      paint(metal, 0, 0, 0.18);
+      g.restore();
+    });
+    g.restore();
+  }
+
   let fireHoldTime = 0;
   let magnusCooldown = 0;
   let magnusToastTimer = 0;
@@ -2444,6 +2642,7 @@
 
   // ==================== RESIZE ====================
   function resize() {
+    if (defeatScene) defeatScene.painted = false;
     const vv = window.visualViewport;
     viewW = Math.round(vv ? vv.width : window.innerWidth);
     viewH = Math.round(vv ? vv.height : window.innerHeight);
@@ -3091,6 +3290,9 @@
   }
 
   function startRealChessDuel(gm) {
+    cdLastMove = null;
+    cdAnimating = false;
+    cdHintText.textContent = 'МАТ = ПОБЕДА (+$650)';
     state = 'chessduel';
     mouse.down = false;
     document.body.classList.remove('no-cursor');
@@ -3140,6 +3342,8 @@
   function animateChessMove(piece, fr, fc, tr, tc, isCapture, onDone) {
     if (!chessBoardEl || !piece) { if (onDone) onDone(); return; }
     cdAnimating = true;
+    const arriving = chessBoardEl.children[tr * 8 + tc]?.querySelector('canvas');
+    if (arriving) arriving.style.visibility = 'hidden';
     const ghost = document.createElement('div');
     ghost.className = 'cb-moving-piece';
     ghost.style.left = `${fc * 12.5}%`;
@@ -3161,6 +3365,8 @@
       sfx.slam();
     }
     setTimeout(() => {
+      if (!ghost.isConnected) return;
+      if (arriving) arriving.style.visibility = '';
       ghost.remove();
       cdAnimating = false;
       if (onDone) onDone();
@@ -3169,6 +3375,7 @@
 
   function renderChessBoard() {
     if (!chessBoardEl || !cdBoard) return;
+    chessBoardEl.classList.remove('checkmated','quiet-mate');
     chessBoardEl.innerHTML = '';
     const wCheck = isInCheck(cdBoard, 'w');
     const bCheck = isInCheck(cdBoard, 'b');
@@ -3203,6 +3410,30 @@
         chessBoardEl.appendChild(sq);
       }
     }
+  }
+
+  function showCheckmate() {
+    const king = findKing(cdBoard, 'w');
+    if (!king) return;
+    const board = chessBoardEl;
+    const squares = board.children;
+    squares[king.r * 8 + king.c].classList.add('fallen-king');
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (cdBoard[r][c]?.c !== 'b') continue;
+        if (!pseudoMoves(cdBoard, r, c).some(m => m.r === king.r && m.c === king.c)) continue;
+        squares[r * 8 + c].classList.add('mate-attacker');
+        const ray = document.createElement('div');
+        ray.className = 'mate-ray';
+        ray.style.left = (c + 0.5) * 12.5 + '%';
+        ray.style.top = (r + 0.5) * 12.5 + '%';
+        ray.style.width = Math.hypot(king.r - r, king.c - c) * 12.5 + '%';
+        ray.style.setProperty('--angle', Math.atan2(king.r - r, king.c - c) + 'rad');
+        board.appendChild(ray);
+      }
+    }
+    board.classList.toggle('quiet-mate', defeatMotion.matches || settings.lite || !settings.fx);
+    board.classList.add('checkmated');
   }
 
   function finishChessDuel(won) {
@@ -3249,17 +3480,19 @@
       }, 1450);
     } else {
       sfx.defeat();
-      cdStatus.textContent = 'ТЕБЕ МАТ! НАЖМИ ЗАНОВО';
+      showCheckmate();
+      cdStatus.textContent = 'МАТ';
+      cdHintText.textContent = 'КОРОЛЬ ПОВЕРЖЕН';
       cdStatus.classList.add('check');
     }
   }
 
   function onChessSquareClick(r, c) {
-    if (cdOver || cdTurn !== 'w') return;
+    if (cdOver || cdAnimating || cdTurn !== 'w') return;
     const p = cdBoard[r][c];
 
     if (cdSelected && cdLegal.some((m) => m.r === r && m.c === c)) {
-      if (cdAnimating) return;
+
       const fr = cdSelected.r;
       const fc = cdSelected.c;
       const movingPiece = cdBoard[fr][fc];
@@ -3316,7 +3549,7 @@
   }
 
   function runBossChessMove() {
-    if (cdOver || state !== 'chessduel') return;
+    if (cdOver || cdTurn !== 'b' || state !== 'chessduel') return;
     const moves = allLegalMoves(cdBoard, 'b');
     if (moves.length === 0) {
       finishChessDuel(true);
@@ -3594,13 +3827,15 @@
     sfx.restart();
     state = 'playing';
     deathTimer = 0;
+    defeatScene = null;
     document.body.classList.add('no-cursor');
     pauseOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
     hudTop.classList.remove('hidden');
     hudBottom.classList.remove('hidden');
     syncTouchVisibility();
-    loadFloor(floorNum, true);
+    if (bossRushMode && activeBossDef) startBossBoxBattle(activeBossDef, bossFromFloor);
+    else loadFloor(floorNum, true);
   }
 
   function togglePause() {
@@ -3619,6 +3854,7 @@
   }
 
   function goToMenu() {
+    defeatScene = null;
     resetCommentator();
     bossRushMode = false;
     bossFromFloor = false;
@@ -4323,25 +4559,10 @@
     if (dmg > 1) addPopup(player.x, player.y - 12, `-${dmg} HP`, '#ff3b4e');
 
     if (player.hp <= 0) {
-      // Launch dramatic Hotline Miami death animation before game-over card!
-      state = 'dying';
-      resetCommentator();
-      deathTimer = deathDuration;
-      mouse.down = false;
-      hitstop = 0.09;
-      shake = 14;
-      chromaticFlash = 0.5;
-      hurtFlash = 0.65;
-      sfx.defeat();
-      stampSplatter(player.x, player.y, rand(0, 6.28), '#ff2e93', 34);
-      stampSplatter(player.x, player.y, rand(0, 6.28), '#d61c4e', 26);
-      spawnPixels(player.x, player.y, '#fff6ea', 26, 150);
-      spawnPixels(player.x, player.y, '#ffe24a', 14, 120);
-      spawnPixels(player.x, player.y, '#ff2e93', 28, 165);
-      addScreenBlood(2.6);
+      beginDefeat();
       if (score > bestScore) {
         bestScore = score;
-        localStorage.setItem(BEST_KEY, String(bestScore));
+        try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch {}
         bestScoreMenu.textContent = String(bestScore).padStart(5, '0');
       }
     }
@@ -4391,25 +4612,7 @@
     }
 
     if (state === 'dying') {
-      if (hitstop > 0) { hitstop -= dt; return; }
-      deathTimer -= dt;
-      if (shake > 0) shake = Math.max(0, shake - dt * 18);
-      if (chromaticFlash > 0) chromaticFlash = Math.max(0, chromaticFlash - dt * 0.8);
-      if (hurtFlash > 0) hurtFlash = Math.max(0, hurtFlash - dt * 0.7);
-      // Slow-motion aftermath of enemies/bullets/particles
-      updateEnemies(dt * 0.2);
-      updateBullets(dt * 0.2);
-      updateFX(dt * 0.45);
-      if (deathTimer <= 0) {
-        state = 'gameover';
-        document.body.classList.remove('no-cursor');
-        syncTouchVisibility();
-        finalScore.textContent = String(score);
-        finalBest.textContent = String(bestScore);
-        finalWave.textContent = String(floorNum);
-        finalKills.textContent = String(kills);
-        gameOverOverlay.classList.remove('hidden');
-      }
+      updateDefeat(dt);
       return;
     }
 
@@ -5172,6 +5375,10 @@
   }
 
   function render() {
+    if (state === 'dying' || state === 'gameover') {
+      drawDefeat();
+      return;
+    }
     if (state === 'menu' || state === 'archive' || state === 'cutscene') {
       drawHotlineMenuBackdrop();
       sctx.fillStyle = '#0b0412';
@@ -5337,7 +5544,7 @@
           ctx.fillText(boss.gm.quote, bx + 5, by + 11);
         }
       }
-    } else if (state === 'playing' || state === 'dying') {
+    } else if (state === 'playing') {
       const sh = settings.fx ? shake : 0;
       const shx = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
       const shy = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
@@ -5425,7 +5632,7 @@
       }
 
       // Player (hidden once shattered during death animation)
-      if (player && state !== 'dying' && state !== 'gameover') {
+      if (player) {
         const walkHop = player.isMoving && !player.jump ? Math.abs(Math.sin(player.walkCycle)) * (player.isSprinting ? 4.2 : 2.6) : 0;
         const walkTilt = player.isMoving && !player.jump ? Math.sin(player.walkCycle) * (player.isSprinting ? 0.22 : 0.13) : Math.sin(time * 3.5) * 0.03;
         const breath = player.isMoving ? 0 : Math.sin(time * 5.2) * 0.05;
@@ -5561,11 +5768,6 @@
       const hbZoom = 1 + lowHpPulse * 0.022;
       sctx.rotate(sway);
       sctx.scale(hbZoom, hbZoom);
-    } else if (state === 'dying') {
-      const p = clamp(1 - deathTimer / deathDuration, 0, 1);
-      const ease = 1 - Math.pow(1 - p, 3);
-      sctx.rotate(-0.11 * ease);
-      sctx.scale(1 + 0.42 * ease, 1 + 0.42 * ease);
     }
     sctx.drawImage(
       lowCanvas,
@@ -5575,40 +5777,6 @@
       LOW_H * renderScale
     );
     sctx.restore();
-
-    // Dramatic death sequence overlay: crimson fade, VHS static, and МАТ slam!
-    if (state === 'dying') {
-      const p = clamp(1 - deathTimer / deathDuration, 0, 1);
-      sctx.fillStyle = `rgba(120, 0, 28, ${0.18 + p * 0.48})`;
-      sctx.fillRect(0, 0, viewW, viewH);
-
-      // Horizontal VHS static bars
-      for (let i = 0; i < 6; i++) {
-        const gy = Math.round(rand(0, viewH));
-        sctx.fillStyle = i % 2 === 0 ? 'rgba(255, 46, 147, 0.25)' : 'rgba(255, 255, 255, 0.14)';
-        sctx.fillRect(0, gy, viewW, randInt(2, 10));
-      }
-
-      // Slamming giant МАТ title
-      if (p > 0.28) {
-        const sp = clamp((p - 0.28) / 0.22, 0, 1);
-        const scale = 2.2 - sp * 1.2;
-        sctx.save();
-        sctx.translate(viewW / 2, viewH / 2);
-        sctx.scale(scale, scale);
-        sctx.rotate(-0.08);
-        sctx.font = `900 ${Math.round(Math.min(viewW, viewH) * 0.18)}px "Courier New", monospace`;
-        sctx.textAlign = 'center';
-        sctx.textBaseline = 'middle';
-        sctx.fillStyle = '#07020d';
-        sctx.fillText('МАТ', 8, 8);
-        sctx.fillStyle = '#ff2e93';
-        sctx.fillText('МАТ', 3, 3);
-        sctx.fillStyle = '#fff6ea';
-        sctx.fillText('МАТ', 0, 0);
-        sctx.restore();
-      }
-    }
 
     // Impact chromatic tint flash
     if (chromaticFlash > 0) {
@@ -5744,6 +5912,10 @@
       quickRestart();
       return;
     }
+    if (state === 'chessduel' && cdOver && !cdPuzzleMode && !pendingTape && e.code === 'KeyR') {
+      cdRestartBtn.click();
+      return;
+    }
     if (state === 'archive' && e.code === 'Escape') { closeArchive(); return; }
     if (state === 'cutscene') {
       if (['Space', 'Enter', 'Escape'].includes(e.code)) e.preventDefault();
@@ -5808,6 +5980,12 @@
   document.getElementById('resumeBtn').addEventListener('click', togglePause);
   document.getElementById('restartPauseBtn').addEventListener('click', quickRestart);
   document.getElementById('menuPauseBtn').addEventListener('click', goToMenu);
+  screenCanvas.addEventListener('pointerdown', () => {
+    if (state === 'dying') {
+      defeatScene.short = true;
+      updateDefeat(deathTimer);
+    }
+  });
   document.getElementById('retryBtn').addEventListener('click', quickRestart);
   document.getElementById('menuOverBtn').addEventListener('click', goToMenu);
   document.getElementById('pauseBtn').addEventListener('click', togglePause);
@@ -6202,6 +6380,8 @@
   }
 
   function startPuzzle(pz) {
+    cdLastMove = null;
+    cdAnimating = false;
     cdPuzzleMode = true;
     activePuzzle = pz;
     cdOver = false;
