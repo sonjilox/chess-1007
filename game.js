@@ -2556,11 +2556,11 @@
       ? Math.max(24, player ? player.maxHp * 5 : 24)
       : Math.round(420 * (1 + (floorNum - 1) * 0.1) * gm.hpMul * diffMult);
     const bossDmg = settings.diff === 'hard' ? 1 : Math.min(12, Math.max(1, Math.round((1 + Math.floor(floorNum / 6)) * diffMult)));
-    // Scale enemies by +25% / +50% / +75% / +100% when player owns 25/50/75/100% of upgrades!
-    const enemySynMul = 1 + getUpgradeSynergyBonus();
-    eHp = Math.max(1, Math.round(eHp * enemySynMul));
+    // Enemies scale gently by +15% / +30% / +45% / +60% and are slightly softer overall!
+    const enemySynMul = 1 + getUpgradeSynergyBonus() * 0.6;
+    eHp = Math.max(1, Math.round(eHp * 0.82 * enemySynMul));
     eDmg = Math.max(1, Math.round(eDmg * enemySynMul));
-    eSpd = Math.round(eSpd * (1 + getUpgradeSynergyBonus() * 0.25));
+    eSpd = Math.round(eSpd * 0.92 * (1 + getUpgradeSynergyBonus() * 0.12));
 
     enemies.push({
       type: gm.style === 'magnus' ? 'king' : gm.style === 'kasparov' ? 'rook' : 'queen',
@@ -2625,11 +2625,11 @@
       eSpd = baseSpd;
     }
 
-    // Scale enemies by +25% / +50% / +75% / +100% when player owns 25/50/75/100% of upgrades!
-    const enemySynMul = 1 + getUpgradeSynergyBonus();
-    eHp = Math.max(1, Math.round(eHp * enemySynMul));
+    // Enemies scale gently by +15% / +30% / +45% / +60% and are slightly softer overall!
+    const enemySynMul = 1 + getUpgradeSynergyBonus() * 0.6;
+    eHp = Math.max(1, Math.round(eHp * 0.82 * enemySynMul));
     eDmg = Math.max(1, Math.round(eDmg * enemySynMul));
-    eSpd = Math.round(eSpd * (1 + getUpgradeSynergyBonus() * 0.25));
+    eSpd = Math.round(eSpd * 0.92 * (1 + getUpgradeSynergyBonus() * 0.12));
 
     enemies.push({
       type,
@@ -2723,7 +2723,7 @@
 
   function renderUpgradeShop() {
     const pct = getUpgradeCompletionPct();
-    const synBonus = Math.round(getUpgradeSynergyBonus() * 100);
+    const synBonus = Math.round(getUpgradeSynergyBonus() * 60);
     shopCashText.textContent = synBonus > 0
       ? `$${cash}  ·  АПГР: ${pct}%  (ВРАГИ +${synBonus}%)`
       : `$${cash}  ·  АПГР: ${pct}%`;
@@ -2755,8 +2755,8 @@
         sfx.switch();
         const newSyn = getUpgradeSynergyBonus();
         if (newSyn > prevSyn && player) {
-          const bonusPct = Math.round(newSyn * 100);
-          const ratio = (1 + newSyn) / (1 + prevSyn);
+          const bonusPct = Math.round(newSyn * 60);
+          const ratio = (1 + newSyn * 0.6) / (1 + prevSyn * 0.6);
           for (const e of enemies) {
             e.maxHp = Math.max(1, Math.round(e.maxHp * ratio));
             e.hp = Math.max(1, Math.round(e.hp * ratio));
@@ -2764,7 +2764,7 @@
           }
           sfx.hurt();
           addPopup(player.x, player.y - 22, `ВРАГИ +${bonusPct}%!`, '#ff3b4e');
-          showBanner(`ПОРОГ ${bonusPct}%!`, `ВРАГИ СТАЛИ СИЛЬНЕЕ НА +${bonusPct}%`);
+          showBanner(`ПОРОГ ${Math.round(newSyn * 100)}%!`, `ВРАГИ СТАЛИ СИЛЬНЕЕ НА +${bonusPct}%`);
         }
         if (u.id === 'armor' && player) {
           player.maxHp = PIECE_MAP[player.pieceId].baseHp + upgrades.armor;
