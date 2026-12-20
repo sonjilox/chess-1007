@@ -93,32 +93,32 @@
   const FAIRY_PIECES = [
     {
       id: 'archbishop', key: '7', name: 'АРХИЕПИСКОП', role: 'NB · ПРИНЦЕССА (1)', world: 2,
-      abilityName: 'СЛОН+КОНЬ', abilityHint: 'ПРЫЖОК+ЛУЧ',
+      abilityName: 'КРЕСТ АРХИЕПИСКОПА', abilityHint: '4 ЛУЧА ПРИ ПОСАДКЕ',
       baseHp: 5, speed: 120, fireRate: 0.28, cooldown: 2.5, energyCost: 0, abilityEnergy: 8, accent: '#5cc8ff',
     },
     {
       id: 'chancellor', key: '8', name: 'КАНЦЛЕР', role: 'RN · ИМПЕРАТРИЦА (1)', world: 2,
-      abilityName: 'ЛАДЬЯ+КОНЬ', abilityHint: 'ТАРАН+УДАР',
+      abilityName: 'ТАРАН КАНЦЛЕРА', abilityHint: 'ПРОБИВАЕТ ЩИТЫ',
       baseHp: 6, speed: 106, fireRate: 0.42, cooldown: 2.7, energyCost: 0, abilityEnergy: 10, accent: '#ff8a47',
     },
     {
       id: 'superknight', key: '9', name: 'СУПЕРКОНЬ', role: 'NLJ · БУЙВОЛ (1)', world: 2,
-      abilityName: 'МЕГА-ПРЫЖОК', abilityHint: '2x1/3x1/3x2',
+      abilityName: 'МЕГА-ПРЫЖОК', abilityHint: 'ЧЕРЕЗ ДВЕ СТЕНЫ',
       baseHp: 5, speed: 118, fireRate: 0.36, cooldown: 2.2, energyCost: 0, abilityEnergy: 0, accent: '#19f0e8',
     },
     {
       id: 'rose', key: '0', name: 'РОЗА', role: 'qN · ЦЕПЬ ПРЫЖКОВ (1)', world: 2,
-      abilityName: 'ВОСЬМИУГОЛЬНИК', abilityHint: 'СЕРИЯ РЫВКОВ',
+      abilityName: 'КОЛЬЦО КЛИНКОВ', abilityHint: 'ОСТАЁТСЯ НА МЕСТЕ',
       baseHp: 4, speed: 126, fireRate: 0.22, cooldown: 3.1, energyCost: 0, abilityEnergy: 12, accent: '#ff2e93',
     },
     {
       id: 'unicorn', key: '-', name: 'ЕДИНОРОГ', role: 'FD · ПРЫГУН (2)', world: 2,
-      abilityName: 'ФАЗОВЫЙ ШАГ', abilityHint: 'ДИАГ/ПРЯМОЙ',
+      abilityName: 'ФАЗОВЫЙ ШАГ', abilityHint: 'ТЕЛЕПОРТ И ОГЛУШЕНИЕ',
       baseHp: 4, speed: 124, fireRate: 0.26, cooldown: 2.4, energyCost: 0, abilityEnergy: 8, accent: '#d46bff',
     },
     {
       id: 'wfa', key: '=', name: 'WFA', role: 'СЛОН / СОЛДАТ (2)', world: 2,
-      abilityName: 'СКАЧОК x2', abilityHint: 'КОРОЛЬ+ПРЫЖОК',
+      abilityName: 'ДВОЙНОЙ СКАЧОК', abilityHint: 'ДВА УДАРА ПОДРЯД',
       baseHp: 5, speed: 112, fireRate: 0.30, cooldown: 2.5, energyCost: 0, abilityEnergy: 6, accent: '#4eff8b',
     },
   ];
@@ -388,17 +388,119 @@
     return c;
   }
 
+  const PIECE_COLORS = [
+    { id: 'classic', name: 'КЛАССИКА', cost: 0,   B: '#f2e8d5', H: '#ffffff', S: '#baa8c9', A: null },
+    { id: 'gold',    name: 'ЗОЛОТО',   cost: 150, B: '#ffd452', H: '#fff6b0', S: '#b87414', A: '#ff2e93' },
+    { id: 'neon',    name: 'НЕОН',     cost: 200, B: '#19f0e8', H: '#b8fffb', S: '#0f7f8c', A: '#ffe24a' },
+    { id: 'crimson', name: 'ОГОНЬ',    cost: 250, B: '#ff5268', H: '#ffb8c2', S: '#8f1b32', A: '#ffe24a' },
+    { id: 'emerald', name: 'ИЗУМРУД',  cost: 300, B: '#4eff8b', H: '#c9ffdc', S: '#1a8244', A: '#19f0e8' },
+    { id: 'violet',  name: 'ФИОЛЕТ',   cost: 350, B: '#b97aff', H: '#ebd4ff', S: '#55298a', A: '#ff2e93' },
+  ];
+  const PIECE_HATS = [
+    { id: 'none',   name: 'НЕТ',    cost: 0 },
+    { id: 'cap',    name: 'КЕПКА',  cost: 100 },
+    { id: 'shades', name: 'ОЧКИ',   cost: 150 },
+    { id: 'crown',  name: 'КОРОНА', cost: 300 },
+    { id: 'halo',   name: 'НИМБ',   cost: 500 },
+  ];
+  const CUSTOM_KEY = 'chess_1007_custom_v1';
+  let customColorIdx = 0;
+  let customHatIdx = 0;
+  let equippedColorIdx = 0;
+  let equippedHatIdx = 0;
+  let unlockedColors = new Set(['classic']);
+  let unlockedHats = new Set(['none']);
+  let bankCoins = 0;
+  try {
+    const sc = JSON.parse(localStorage.getItem(CUSTOM_KEY) || 'null');
+    if (sc) {
+      if (Array.isArray(sc.unlockedColors)) sc.unlockedColors.forEach(id => unlockedColors.add(id));
+      if (Array.isArray(sc.unlockedHats)) sc.unlockedHats.forEach(id => unlockedHats.add(id));
+      if (typeof sc.coins === 'number' && sc.coins >= 0) bankCoins = Math.floor(sc.coins);
+      if (typeof sc.colorIdx === 'number') {
+        customColorIdx = equippedColorIdx = unlockedColors.has(PIECE_COLORS[sc.colorIdx % PIECE_COLORS.length].id)
+          ? sc.colorIdx % PIECE_COLORS.length : 0;
+      }
+      if (typeof sc.hatIdx === 'number') {
+        customHatIdx = equippedHatIdx = unlockedHats.has(PIECE_HATS[sc.hatIdx % PIECE_HATS.length].id)
+          ? sc.hatIdx % PIECE_HATS.length : 0;
+      }
+    }
+  } catch {}
+  function saveCustom() {
+    try {
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify({
+        colorIdx: equippedColorIdx,
+        hatIdx: equippedHatIdx,
+        unlockedColors: [...unlockedColors],
+        unlockedHats: [...unlockedHats],
+        coins: bankCoins,
+        mask: selectedMask,
+        weapon: selectedWeapon,
+        ability: selectedAbility,
+        startLocation,
+      }));
+    } catch {}
+  }
+  function addCoins(n) {
+    if (!n || n <= 0) return;
+    bankCoins += Math.round(n);
+    saveCustom();
+  }
+
+  function rebuildWhiteSprites() {
+    const skin = PIECE_COLORS[customColorIdx] || PIECE_COLORS[0];
+    for (const p of PIECES) {
+      WHITE_SPRITES[p.id] = createSpriteCanvas(p.id, {
+        O: '#09030f',
+        B: skin.B,
+        H: skin.H,
+        S: skin.S,
+        A: skin.A || p.accent,
+      });
+    }
+  }
+
+  function drawPieceHat(g, x, y, size) {
+    const hat = PIECE_HATS[customHatIdx]?.id || 'none';
+    if (hat === 'none') return;
+    const s = size / 14;
+    g.save();
+    if (hat === 'crown') {
+      g.fillStyle = '#09030f';
+      g.fillRect(Math.round(x + 2 * s), Math.round(y - 2 * s), Math.round(10 * s), Math.round(4 * s));
+      g.fillStyle = '#ffe24a';
+      g.fillRect(Math.round(x + 3 * s), Math.round(y - 1 * s), Math.round(8 * s), Math.round(2 * s));
+      g.fillRect(Math.round(x + 3 * s), Math.round(y - 3 * s), Math.round(2 * s), Math.round(2 * s));
+      g.fillRect(Math.round(x + 6 * s), Math.round(y - 3 * s), Math.round(2 * s), Math.round(2 * s));
+      g.fillRect(Math.round(x + 9 * s), Math.round(y - 3 * s), Math.round(2 * s), Math.round(2 * s));
+    } else if (hat === 'cap') {
+      g.fillStyle = '#09030f';
+      g.fillRect(Math.round(x + 2 * s), Math.round(y - 1 * s), Math.round(11 * s), Math.round(3 * s));
+      g.fillStyle = '#ff2e93';
+      g.fillRect(Math.round(x + 3 * s), Math.round(y - 2 * s), Math.round(7 * s), Math.round(3 * s));
+      g.fillRect(Math.round(x + 8 * s), Math.round(y), Math.round(5 * s), Math.round(2 * s));
+    } else if (hat === 'shades') {
+      g.fillStyle = '#09030f';
+      g.fillRect(Math.round(x + 3 * s), Math.round(y + 4 * s), Math.round(8 * s), Math.round(3 * s));
+      g.fillStyle = '#19f0e8';
+      g.fillRect(Math.round(x + 4 * s), Math.round(y + 5 * s), Math.round(2 * s), Math.round(1 * s));
+      g.fillRect(Math.round(x + 8 * s), Math.round(y + 5 * s), Math.round(2 * s), Math.round(1 * s));
+    } else if (hat === 'halo') {
+      g.strokeStyle = '#ffe24a';
+      g.lineWidth = Math.max(1, s * 0.9);
+      g.beginPath();
+      g.ellipse(x + 7 * s, y - 1 * s, 5 * s, 1.8 * s, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+
   const WHITE_SPRITES = {};
   const BLACK_SPRITES = {};
   const FLASH_SPRITES = {};
+  rebuildWhiteSprites();
   for (const p of PIECES) {
-    WHITE_SPRITES[p.id] = createSpriteCanvas(p.id, {
-      O: '#09030f',
-      B: '#f2e8d5',
-      H: '#ffffff',
-      S: '#baa8c9',
-      A: p.accent,
-    });
     BLACK_SPRITES[p.id] = createSpriteCanvas(p.id, {
       O: '#07020c',
       B: '#2d1c3d',
@@ -1457,7 +1559,10 @@
     { id: 'king', name: 'ИМПУЛЬС', hint: 'СТЕРЕТЬ ПУЛИ' },
   ];
   const WEAPON_MAP = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
-  const ABILITY_MAP = Object.fromEntries(ABILITIES.map((a) => [a.id, a]));
+  const ABILITY_MAP = Object.fromEntries(PIECES.map((piece) => [
+    piece.id, { name: piece.abilityName, hint: piece.abilityHint },
+  ]));
+  for (const ability of ABILITIES) ABILITY_MAP[ability.id] = ability;
 
   const menuPiecesGrid = document.getElementById('menuPiecesGrid');
   const previewPieceCanvas = document.getElementById('previewPieceCanvas');
@@ -1541,8 +1646,8 @@
     [1, 100, "Мат", "gate", "ФЕРЗЬ", "Первым делом я поднял ворота. Впервые за эту долгую ночь я услышал смех.", 6.4],
     [2, 0, "За стеной", "road", "ФЕРЗЬ", "На рассвете пришла весть. За рекой ещё стояли заставы Магнуса. Там ждали своей очереди домой.", 8.1],
     [2, 50, "Мост", "bridge", "ФЕРЗЬ", "Мы отвоевали мост. Теперь я шёл впереди, а за мной шёл целый город.", 5.9],
-    [2, 100, "Первый ход", "dawn", "ФЕРЗЬ", "Когда вернулась последняя семья, я велел поставить на площади шахматный стол.", 5.7],
-    [2, 100, "Первый ход", "end", "ФЕРЗЬ", "Девочка спросила, какой фигурой лучше начать. Я протянул ей белую пешку.", 6.4],
+    [2, 200, "Первый ход", "dawn", "ФЕРЗЬ", "Когда вернулась последняя семья, я велел поставить на площади шахматный стол.", 5.7],
+    [2, 200, "Первый ход", "end", "ФЕРЗЬ", "Девочка спросила, какой фигурой лучше начать. Я протянул ей белую пешку.", 6.4],
   ];
   const tapes = {1:{}, 2:{}};
   let scoreOffset = 0;
@@ -1932,7 +2037,8 @@
     saveGame();
     playTape(world, floorNum, () => {
       pendingTape = false;
-      if (floorNum < 100) {
+      const maxFloor = world === 2 ? 200 : 100;
+      if (floorNum < maxFloor) {
         resumeFloor(floorNum + 1);
       } else if (world === 1) {
         world2Unlocked = true;
@@ -2213,6 +2319,16 @@
   let selectedWeapon = 'pawn';
   let selectedAbility = 'pawn';
   let selectedLocation = 'house';
+  let startLocation = 'house';
+  let campaignStartLocation = 'house';
+
+  function restoreLoadout(mask, weapon, ability) {
+    const pool = getActivePieces();
+    const valid = id => pool.some(piece => piece.id === id);
+    selectedMask = valid(mask) ? mask : 'pawn';
+    selectedWeapon = valid(weapon) ? weapon : selectedMask;
+    selectedAbility = valid(ability) ? ability : selectedMask;
+  }
   let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
   bestScoreMenu.textContent = String(bestScore).padStart(5, '0');
 
@@ -2252,9 +2368,14 @@
     dmg: 0, spd: 0, multi: 0, pierce: 0, armor: 0,
     moveSpd: 0, stamina: 0, bounce: 0, vamp: 0, crit: 0, cooldown: 0,
     greed: 0, bonusCash: 0, shield: 0, fastBullet: 0, splash: 0, regen: 0, execute: 0,
+    weaponDmg: 0, weaponMag: 0, skillPow: 0, skillCd: 0,
   };
 
   const UPGRADE_DEFS = [
+    { id: 'weaponDmg', name: 'ОРУЖИЕ: УРОН +', desc: '+25% урон выбранного оружия', max: 5, baseCost: 130, step: 95 },
+    { id: 'weaponMag', name: 'ОРУЖИЕ: МАГАЗИН', desc: '+4 патрона и быстрее перезарядка', max: 5, baseCost: 120, step: 90 },
+    { id: 'skillPow', name: 'НАВЫК: МОЩЬ +', desc: '+25% сила и урон навыка', max: 5, baseCost: 160, step: 120 },
+    { id: 'skillCd', name: 'НАВЫК: ОТКАТ -', desc: '-16% перезарядка навыка', max: 4, baseCost: 170, step: 130 },
     { id: 'dmg', name: 'КАЛИБР +', desc: '+28% урона, крупнее пули', max: 5, baseCost: 120, step: 90 },
     { id: 'spd', name: 'ТЕМП ОГНЯ', desc: '+18% скорострельности', max: 5, baseCost: 140, step: 100 },
     { id: 'multi', name: 'МУЛЬТИ-СТВОЛ', desc: '+1 доп. пуля в залпе', max: 4, baseCost: 220, step: 180 },
@@ -2290,6 +2411,16 @@
   };
   let isDuelFloor = false;
   let bossRushMode = false;
+  let training = null;
+  const trainingHud = document.getElementById('trainingHud');
+  const trainingTargets = [[6, 6], [13, 8], [8, 10], [15, 10]];
+  const trainingMap = Array.from({ length: MAP_ROWS }, (_, y) =>
+    Array.from({ length: MAP_COLS }, (_, x) => {
+      if (!x || !y || x === MAP_COLS - 1 || y === MAP_ROWS - 1) return '#';
+      if (x === 8 && y === 8) return 'P';
+      if ((x === 9 || x === 11) && y >= 7 && y <= 9) return '#';
+      return '.';
+    }).join(''));
   let bossFromFloor = false;
   let activeBossDef = null;
   let bossClock = 60;
@@ -2356,6 +2487,7 @@
   } catch {}
 
   function saveGame() {
+    if (training) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         floorNum,
@@ -2363,7 +2495,10 @@
         cash,
         kills,
         selectedMask,
+        selectedWeapon,
+        selectedAbility,
         selectedLocation,
+        campaignStartLocation,
         upgrades,
         world,
         world2Unlocked,
@@ -2400,7 +2535,7 @@
     if (worldBtn) {
       if (world2Unlocked) {
         worldBtn.classList.remove('hidden');
-        worldBtn.textContent = world === 2 ? 'МИР 2: БОЛЬШИЕ ✓' : 'МИР 2: БОЛЬШИЕ';
+        worldBtn.textContent = world === 2 ? 'МИР 2: 200 ЭТ. ✓' : 'МИР 2: 200 ЭТ.';
       } else {
         worldBtn.classList.add('hidden');
       }
@@ -2415,13 +2550,11 @@
     score = data.score || 0;
     cash = data.cash || 0;
     kills = data.kills || 0;
-    selectedMask = PIECE_MAP[data.selectedMask] ? data.selectedMask : 'pawn';
-    selectedWeapon = selectedMask;
-    selectedAbility = selectedMask;
-    if (data.selectedLocation && LOCATION_MAP[data.selectedLocation]) selectedLocation = data.selectedLocation;
+    campaignStartLocation = LOCATIONS.some(loc => loc.id === data.campaignStartLocation) ? data.campaignStartLocation : 'house';
     for (const id of Object.keys(upgrades)) upgrades[id] = data.upgrades?.[id] ?? 0;
-    world = data.world || 1;
-    world2Unlocked = world2Unlocked || !!data.world2Unlocked;
+    world = data.world === 2 ? 2 : 1;
+    world2Unlocked = world2Unlocked || !!data.world2Unlocked || world === 2;
+    restoreLoadout(data.selectedMask, data.selectedWeapon, data.selectedAbility);
     pendingTape = !!data.pendingTape;
     storyComplete = false;
     magnusElo = data.magnusElo || 2500;
@@ -2454,7 +2587,7 @@
   function getMaxComboMult() { return 20; }
   function getComboMultiplier(c) { return c < 2 ? 1 : Math.min(20, c); }
 
-  const getUpgradeCost = (u) => u.baseCost + upgrades[u.id] * u.step;
+  const getUpgradeCost = (u, levels = upgrades) => u.baseCost + (levels[u.id] ?? 0) * u.step;
   const canAffordAnyUpgrade = () =>
     UPGRADE_DEFS.some((u) => upgrades[u.id] < u.max && cash >= getUpgradeCost(u));
 
@@ -2648,12 +2781,68 @@
     const g = previewPieceCanvas.getContext('2d');
     g.clearRect(0, 0, 14, 14);
     g.drawImage(WHITE_SPRITES[selectedMask], 0, 0);
+    drawPieceHat(g, 0, 0, 14);
+    const pw = document.getElementById('previewWeaponCanvas');
+    if (pw) {
+      const wg = pw.getContext('2d');
+      wg.imageSmoothingEnabled = false;
+      wg.clearRect(0, 0, pw.width, pw.height);
+      const wSpr = WEAPON_SPRITES[selectedWeapon] || WEAPON_SPRITES.pawn;
+      if (wSpr) {
+        const dx = Math.round((pw.width - wSpr.width) / 2);
+        const dy = Math.round((pw.height - wSpr.height) / 2);
+        wg.drawImage(wSpr, dx, dy);
+      }
+    }
     const pSpec = PIECE_MAP[selectedMask];
-    previewPieceName.textContent = `${pSpec.name} · ${pSpec.baseHp} HP`;
-    selPieceVal.textContent = `${pSpec.name} (${pSpec.baseHp} HP)`;
-    selWeaponVal.textContent = WEAPON_MAP[selectedMask].name;
-    selAbilityVal.textContent = ABILITY_MAP[selectedMask].name;
-    if (selMapVal) selMapVal.textContent = LOCATION_MAP[selectedLocation].name;
+    previewPieceName.textContent = `${pSpec.baseHp} HP`;
+    selPieceVal.textContent = pSpec.name;
+    selWeaponVal.textContent = (WEAPON_MAP[selectedWeapon] || WEAPON_MAP.pawn).name;
+    selAbilityVal.textContent = (ABILITY_MAP[selectedAbility] || ABILITY_MAP.pawn).name;
+    const wLvlEl = document.getElementById('previewWeaponLvl');
+    if (wLvlEl) {
+      const levels = loadSaveData()?.upgrades || {};
+      const wl = (levels.weaponDmg || 0) + (levels.weaponMag || 0);
+      wLvlEl.textContent = `УР. ${wl}`;
+    }
+    const curCol = PIECE_COLORS[customColorIdx] || PIECE_COLORS[0];
+    const colOwned = unlockedColors.has(curCol.id);
+    const scEl = document.getElementById('selColorVal');
+    if (scEl) scEl.textContent = colOwned ? curCol.name : `🔒 ${curCol.name}`;
+    const buyColBtn = document.getElementById('buyColorBtn');
+    if (buyColBtn) {
+      buyColBtn.classList.toggle('hidden', colOwned);
+      if (!colOwned) {
+        buyColBtn.textContent = `КУПИТЬ · 🪙 ${curCol.cost}`;
+        buyColBtn.classList.toggle('locked', bankCoins < curCol.cost);
+      }
+    }
+    const curHat = PIECE_HATS[customHatIdx] || PIECE_HATS[0];
+    const hatOwned = unlockedHats.has(curHat.id);
+    const shEl = document.getElementById('selHatVal');
+    if (shEl) shEl.textContent = hatOwned ? curHat.name : `🔒 ${curHat.name}`;
+    const buyHatBtn = document.getElementById('buyHatBtn');
+    if (buyHatBtn) {
+      buyHatBtn.classList.toggle('hidden', hatOwned);
+      if (!hatOwned) {
+        buyHatBtn.textContent = `КУПИТЬ · 🪙 ${curHat.cost}`;
+        buyHatBtn.classList.toggle('locked', bankCoins < curHat.cost);
+      }
+    }
+    const coinsEl = document.getElementById('armoryCoinsVal');
+    if (coinsEl) coinsEl.textContent = `🪙 ${bankCoins}`;
+    if (selMapVal) selMapVal.textContent = LOCATION_MAP[startLocation].name;
+    const miniC = document.getElementById('menuMiniPieceCanvas');
+    if (miniC) {
+      const mg = miniC.getContext('2d');
+      mg.clearRect(0, 0, 14, 14);
+      mg.drawImage(WHITE_SPRITES[selectedMask], 0, 0);
+      drawPieceHat(mg, 0, 0, 14);
+    }
+    const miniS = document.getElementById('menuMiniSummary');
+    if (miniS) {
+      miniS.textContent = `${pSpec.name} · ${(WEAPON_MAP[selectedWeapon] || WEAPON_MAP.pawn).name} · ${(ABILITY_MAP[selectedAbility] || ABILITY_MAP.pawn).name}`;
+    }
   }
 
   function renderLoadoutChips() {
@@ -2727,7 +2916,7 @@
     updatePieceBarUI();
   }
 
-  const getActivePieces = () => (world === 2 && world2Unlocked) ? PIECES : CLASSIC_PIECES;
+  const getActivePieces = () => (training || (world === 2 && world2Unlocked)) ? PIECES : CLASSIC_PIECES;
 
   function buildUI() {
     pieceBar.innerHTML = '';
@@ -2762,12 +2951,15 @@
   function updatePieceBarUI() {
     const id = player ? player.pieceId : selectedMask;
     const abId = player ? player.abilityId : selectedAbility;
-    const abSpec = ABILITY_MAP[abId];
+    const abSpec = ABILITY_MAP[abId] || ABILITY_MAP.pawn;
     for (const el of pieceBar.children) {
       el.classList.toggle('active', el.dataset.piece === id);
     }
     abilityName.textContent = abSpec.name;
     abilityHint.textContent = abSpec.hint;
+    if (training) {
+      document.getElementById('trainingAbility').textContent = abSpec.name + ' · ' + abSpec.hint;
+    }
   }
 
   // ==================== RESIZE ====================
@@ -2826,7 +3018,8 @@
   function initAmbientMotes(color) {
     ambientMotes = [];
     if (settings.lite) return;
-    for (let i = 0; i < 28; i++) {
+    const count = isTouchDevice ? 12 : 28;
+    for (let i = 0; i < count; i++) {
       ambientMotes.push({
         x: rand(0, MAP_W),
         y: rand(0, MAP_H),
@@ -3186,7 +3379,7 @@
           cash += 180;
           addPopup(secretChest.x, secretChest.y - 14, 'СУНДУК 1007: +$180!', '#ffe24a');
         } else if (r === 1) {
-          const avail = UPGRADES.filter(u => (upgrades[u.id] || 0) < u.max);
+          const avail = UPGRADE_DEFS.filter(u => (upgrades[u.id] || 0) < u.max);
           if (avail.length) {
             const pickU = avail[randInt(0, avail.length - 1)];
             upgrades[pickU.id] = (upgrades[pickU.id] || 0) + 1;
@@ -3434,7 +3627,11 @@
       const blocked = !hasLineOfSight(player.x, player.y, x, y);
       if (blocked) {
         let cell = Math.floor(p.y / TILE) * MAP_COLS + Math.floor(p.x / TILE);
-        while (flowDist[cell] > 1 && flowDist[cell] < 32000) cell = pathParent[cell];
+        while (flowDist[cell] > 1 && flowDist[cell] < 32000) {
+          const parent = pathParent[cell];
+          if (flowDist[parent] !== flowDist[cell] - 1) break;
+          cell = parent;
+        }
         if (flowDist[cell] === 1) {
           dx = (cell % MAP_COLS + 0.5) * TILE - player.x;
           dy = (Math.floor(cell / MAP_COLS) + 0.5) * TILE - player.y;
@@ -3463,12 +3660,15 @@
         if (l.floors[f]) allFloors.push({ loc: l, floorDef: l.floors[f] });
       }
     }
-    const picked = allFloors[(num - 1) % allFloors.length];
-    const loc = picked.loc;
-    const floorDef = picked.floorDef;
+    const offset = LOCATIONS.findIndex(loc => loc.id === campaignStartLocation);
+    const picked = allFloors[(num - 1 + Math.max(0, offset)) % allFloors.length];
+    const loc = training ? LOCATION_MAP.club : picked.loc;
+    const floorDef = training ? loc.floors[0] : picked.floorDef;
     selectedLocation = loc.id;
-    palette = floorDef.palette;
-    currentMap = floorDef.map;
+    palette = world === 2
+      ? { ...floorDef.palette, bg: '#0c1622', t1: '#1c3547', t2: '#132636', wallTop: '#ffe24a' }
+      : floorDef.palette;
+    currentMap = training ? trainingMap : floorDef.map;
     rebuildMapCache();
     dctx.clearRect(0, 0, MAP_W, MAP_H);
 
@@ -3508,6 +3708,9 @@
       }
     }
 
+    const mask = training?.pieceId || selectedMask;
+    const weapon = training?.weaponId || selectedWeapon;
+    const magazine = magazineSize(weapon);
     player = {
       x: px,
       y: py,
@@ -3515,11 +3718,11 @@
       vy: 0,
       r: 7,
       angle: 0,
-      pieceId: selectedMask,
-      weaponId: selectedWeapon,
-      abilityId: selectedAbility,
-      hp: PIECE_MAP[selectedMask].baseHp + upgrades.armor,
-      maxHp: PIECE_MAP[selectedMask].baseHp + upgrades.armor,
+      pieceId: mask,
+      weaponId: weapon,
+      abilityId: training ? mask : selectedAbility,
+      hp: PIECE_MAP[mask].baseHp + upgrades.armor,
+      maxHp: PIECE_MAP[mask].baseHp + upgrades.armor,
       energy: 100,
       maxEnergy: 100,
       stamina: 100,
@@ -3537,21 +3740,42 @@
       jump: null,
       slowMo: 0,
       slowMoCd: 0,
-      ammo: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).mag,
-      maxAmmo: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).mag,
+      ammo: magazine,
+      maxAmmo: magazine,
       reloading: 0,
-      reloadDur: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).time,
+      reloadDur: (AMMO_CFG[weapon] || AMMO_CFG.pawn).time,
       cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, archbishop: 0, chancellor: 0, superknight: 0, rose: 0, unicorn: 0, wfa: 0 },
     };
 
     camX = px;
     camY = py;
 
-    // Performance-friendly wave queue (prevents lag past floor 20 on weak phones!)
-    const valid = floorTiles.filter((t) => dist(t.x, t.y, px, py) > 105);
+    if (training) {
+      isDuelFloor = false;
+      training.damage = 0;
+      trainingHud.textContent = 'УРОН 0';
+      trainingTargets.forEach(([x, y], i) => {
+        spawnEnemy('rook', (x + .5) * TILE, (y + .5) * TILE);
+        const target = enemies[enemies.length - 1];
+        target.trainingTarget = true;
+        target.hp = target.maxHp = 180;
+        target.hasTrainingShield = i === 2;
+        target.trainingShield = i === 2 ? 2 : 0;
+      });
+      resize();
+      updatePieceBarUI();
+      updateHUD(true);
+      showBanner('ТРЕНИРОВКА', 'ВЫБЕРИ ФИГУРУ · МИШЕНИ ВОССТАНАВЛИВАЮТСЯ');
+      return;
+    }
+
+    // Performance-friendly wave queue (prevents lag past floor 20 on Android phones!)
+    let valid = floorTiles.filter((t) => dist(t.x, t.y, px, py) > 105);
+    if (!valid.length) valid = floorTiles.slice();
+    if (!valid.length) valid = [{ x: MAP_W - 60, y: 60 }, { x: 60, y: MAP_H - 60 }, { x: MAP_W - 60, y: MAP_H - 60 }];
     const desiredTotal = Math.min(48, Math.round(10 + Math.min(num, 20) * 1.4 + Math.max(0, num - 20) * 0.45));
     const total = Math.min(Math.max(valid.length, 6), desiredTotal);
-    const maxActive = settings.lite ? 9 : 14;
+    const maxActive = settings.lite ? 8 : (isTouchDevice ? 11 : 14);
     const types = ['pawn', 'pawn', 'rook', 'bishop', 'knight'];
     if (num >= 2) types.push('rook', 'bishop', 'knight');
     if (num >= 3) types.push('king');
@@ -3565,17 +3789,18 @@
       [valid[i], valid[j]] = [valid[j], valid[i]];
     }
 
-    // Floor 100: Magnus Carlsen ELO Selector duel!
+    // Final boss floor: 100 in World 1, 200 in World 2!
+    const maxFloor = world === 2 ? 200 : 100;
     isDuelFloor = (num % 10 === 0);
     resize();
-    if (num === 100 && !isRetry) {
+    if (num === maxFloor && !isRetry) {
       saveGame();
       openEloSelector();
       return;
     }
     if (isDuelFloor) {
       if (!isRetry) saveGame();
-      if (num === 100) {
+      if (num === maxFloor) {
         startRealChessDuel({ name: `МАГНУС КАРЛСЕН (${magnusElo} ELO)`, style: 'magnus', elo: magnusElo });
       } else {
         const bossDef = BOSS_LIST[(Math.floor(num / 10) - 1) % BOSS_LIST.length];
@@ -3606,12 +3831,13 @@
     }
     computeFlowField(Math.floor(px / TILE), Math.floor(py / TILE));
     startEvents(num, floorTiles);
-    if (num > 1 && !isRetry) saveGame();
+    if (!isRetry) saveGame();
 
     updatePieceBarUI();
     updateHUD(true);
     const subBanner = floorMutator ? `${floorMutator.name}: ${floorMutator.desc}` : `${floorDef.name} · ${total} ВРАГОВ`;
-    showBanner(`${loc.name} · ЭТ.${num}`, isRetry ? 'ДУБЛЬ ДВА' : subBanner);
+    const worldTag = world === 2 ? `МИР 2 · ЭТ.${num}/200` : `${loc.name} · ЭТ.${num}/100`;
+    showBanner(worldTag, isRetry ? 'ДУБЛЬ ДВА' : subBanner);
   }
 
   // ==================== REAL CHESS ENDGAME DUEL (every 10th floor!) ====================
@@ -3719,7 +3945,7 @@
   function legalMovesFor(b, r, c) {
     const p = b[r][c];
     if (!p) return [];
-    return pseudoMoves(b, r, c).filter((m) => !isInCheck(applyMoveOn(b, r, c, m.r, m.c), p.c));
+    return pseudoMoves(b, r, c).filter(m => b[m.r][m.c]?.t !== 'k' && !isInCheck(applyMoveOn(b, r, c, m.r, m.c), p.c));
   }
 
   function allLegalMoves(b, color) {
@@ -3735,6 +3961,12 @@
   }
 
   function startRealChessDuel(gm) {
+    cdPuzzleMode = false;
+    activePuzzle = null;
+    cdCloseBtn.classList.remove('hidden');
+    cdNextBtn.classList.add('hidden');
+    cdNote.classList.add('hidden');
+    cdBadge.classList.add('hidden');
     cdLastMove = null;
     cdAnimating = false;
     cdHintText.textContent = 'МАТ = ПОБЕДА (+$650)';
@@ -3883,6 +4115,12 @@
 
   function finishChessDuel(won) {
     cdOver = true;
+    if (won === null) {
+      cdStatus.textContent = 'ПАТ · НИЧЬЯ';
+      cdStatus.classList.remove('check');
+      cdHintText.textContent = 'НАЧНИ ПАРТИЮ ЗАНОВО';
+      return;
+    }
     if (cdPuzzleMode && activePuzzle) {
       if (won) {
         sfx.clear();
@@ -3920,6 +4158,7 @@
       pendingTape = true;
       saveGame();
       setTimeout(() => {
+        if (state !== 'chessduel' || !pendingTape) return;
         chessDuelOverlay.classList.add('hidden');
         advanceCampaign();
       }, 1450);
@@ -3971,7 +4210,7 @@
         const bMoves = allLegalMoves(cdBoard, 'b');
         const bCheck = isInCheck(cdBoard, 'b');
         if (bMoves.length === 0) {
-          finishChessDuel(true);
+          finishChessDuel(bCheck ? true : null);
           return;
         }
         cdTurn = 'b';
@@ -3997,7 +4236,7 @@
     if (cdOver || cdTurn !== 'b' || state !== 'chessduel') return;
     const moves = allLegalMoves(cdBoard, 'b');
     if (moves.length === 0) {
-      finishChessDuel(true);
+      finishChessDuel(isInCheck(cdBoard, 'b') ? true : null);
       return;
     }
     let best = moves[0];
@@ -4022,7 +4261,7 @@
       cdTurn = 'w';
       renderChessBoard();
       if (wMoves.length === 0) {
-        finishChessDuel(!wCheck);
+        finishChessDuel(wCheck ? false : null);
         return;
       }
       cdStatus.textContent = wCheck ? 'ШАХ ТЕБЕ! СПАСАЙ КОРОЛЯ' : 'ТВОЙ ХОД (БЕЛЫЕ)';
@@ -4142,8 +4381,44 @@
     });
   }
 
+  function startTraining() {
+    if (state !== 'menu') return;
+    sfx.unlock();
+    training = {
+      restore: { floorNum, selectedLocation, upgrades, cash, score, kills, combo, comboTimer },
+      pieceId: selectedMask, weaponId: selectedWeapon, damage: 0,
+    };
+    upgrades = Object.fromEntries(Object.keys(upgrades).map(id => [id, 0]));
+    cash = score = kills = 0;
+    state = 'playing';
+    releaseControls();
+    document.body.classList.add('training-mode', 'no-cursor');
+    menuOverlay.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    buildUI();
+    loadFloor(1, true);
+    syncTouchVisibility();
+  }
+
+  function cycleTrainingWeapon() {
+    if (!training || state !== 'playing') return;
+    const index = PIECES.findIndex(piece => piece.id === player.weaponId);
+    equipTrainingWeapon(PIECES[(index + 1) % PIECES.length].id);
+    sfx.switch();
+  }
+
+  function equipTrainingWeapon(id) {
+    training.weaponId = player.weaponId = id;
+    player.ammo = player.maxAmmo = AMMO_CFG[id].mag;
+    player.reloading = player.fireCd = 0;
+    fireLatched = false;
+    updateHUD(true);
+  }
+
   function startGame() {
     sfx.unlock();
+    campaignStartLocation = startLocation;
     pendingTape = storyComplete = false;
     playTape(world, 0, beginPlayingNow);
   }
@@ -4159,6 +4434,7 @@
       dmg: 0, spd: 0, multi: 0, pierce: 0, armor: 0,
       moveSpd: 0, stamina: 0, bounce: 0, vamp: 0, crit: 0, cooldown: 0,
       greed: 0, bonusCash: 0, shield: 0, fastBullet: 0, splash: 0, regen: 0, execute: 0,
+      weaponDmg: 0, weaponMag: 0, skillPow: 0, skillCd: 0,
     };
     menuOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
@@ -4171,14 +4447,19 @@
     loadFloor(1, false);
   }
 
-  function openUpgradeShop() {
-    if (bossRushMode) {
+  let upgradeReturnState = 'playing';
+  function openUpgradeShop(fromMenu = false) {
+    if (training) return;
+    if (!fromMenu && bossRushMode) {
       if (player) addPopup(player.x, player.y - 16, 'БЕЗ АПГРЕЙДОВ!', '#ff3b4e');
       return;
     }
-    if (state !== 'playing') return;
+    if (!fromMenu && state !== 'playing') return;
+    if (fromMenu && state !== 'menu') return;
+    upgradeReturnState = fromMenu ? 'menu' : 'playing';
+    closeUpgradeBtn.textContent = fromMenu ? '← К БОЙЦУ' : '← ВЕРНУТЬСЯ В БОЙ';
     state = 'upgrade';
-    mouse.down = false;
+    releaseControls();
     document.body.classList.remove('no-cursor');
     renderUpgradeShop();
     upgradeOverlay.classList.remove('hidden');
@@ -4187,24 +4468,25 @@
 
   function closeUpgradeShop() {
     if (state !== 'upgrade') return;
-    state = 'playing';
-    document.body.classList.add('no-cursor');
+    state = upgradeReturnState || 'playing';
+    if (state === 'playing') document.body.classList.add('no-cursor');
     upgradeOverlay.classList.add('hidden');
+    if (state === 'menu') renderMenuPreview();
     syncTouchVisibility();
   }
 
-  function getUpgradeCompletionPct() {
+  function getUpgradeCompletionPct(levels = upgrades) {
     let bought = 0;
     let total = 0;
     for (const u of UPGRADE_DEFS) {
-      bought += upgrades[u.id] || 0;
+      bought += levels[u.id] || 0;
       total += u.max;
     }
     return total > 0 ? Math.floor((bought / total) * 100) : 0;
   }
 
-  function getUpgradeSynergyBonus() {
-    const pct = getUpgradeCompletionPct();
+  function getUpgradeSynergyBonus(levels = upgrades) {
+    const pct = getUpgradeCompletionPct(levels);
     if (pct >= 100) return 1.00;
     if (pct >= 75) return 0.75;
     if (pct >= 50) return 0.50;
@@ -4213,15 +4495,19 @@
   }
 
   function renderUpgradeShop() {
-    const pct = getUpgradeCompletionPct();
-    const synBonus = Math.round(getUpgradeSynergyBonus() * 60);
+    const fromMenu = upgradeReturnState === 'menu';
+    const saved = fromMenu ? loadSaveData() : null;
+    const levels = fromMenu ? (saved?.upgrades || {}) : upgrades;
+    const funds = fromMenu ? (saved?.cash || 0) : cash;
+    const pct = getUpgradeCompletionPct(levels);
+    const synBonus = Math.round(getUpgradeSynergyBonus(levels) * 60);
     shopCashText.textContent = synBonus > 0
-      ? `$${cash}  ·  АПГР: ${pct}%  (ВРАГИ +${synBonus}%)`
-      : `$${cash}  ·  АПГР: ${pct}%`;
+      ? `$${funds}  ·  АПГР: ${pct}%  (ВРАГИ +${synBonus}%)`
+      : `$${funds}  ·  АПГР: ${pct}%`;
     upgradeGrid.innerHTML = '';
     for (const u of UPGRADE_DEFS) {
-      const lvl = upgrades[u.id];
-      const cost = getUpgradeCost(u);
+      const lvl = levels[u.id] ?? 0;
+      const cost = getUpgradeCost(u, levels);
       const isMax = lvl >= u.max;
       const row = document.createElement('div');
       row.className = 'upg-row' + (u.legendary ? ' legendary' : '');
@@ -4237,9 +4523,23 @@
       const btn = document.createElement('button');
       btn.className = 'upg-buy';
       btn.textContent = isMax ? 'МАКС' : `$${cost}`;
-      btn.disabled = isMax || cash < cost;
+      btn.disabled = isMax || funds < cost;
       btn.addEventListener('click', () => {
-        if (isMax || cash < cost) return;
+        if (isMax || funds < cost) return;
+        if (fromMenu) {
+          if (!saved) return;
+          saved.cash = funds - cost;
+          saved.upgrades = { ...levels, [u.id]: lvl + 1 };
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+          } catch {
+            shopCashText.textContent = 'НЕ УДАЛОСЬ СОХРАНИТЬ ПОКУПКУ';
+            return;
+          }
+          sfx.switch();
+          renderUpgradeShop();
+          return;
+        }
         const prevSyn = getUpgradeSynergyBonus();
         cash -= cost;
         upgrades[u.id]++;
@@ -4249,6 +4549,7 @@
           const bonusPct = Math.round(newSyn * 60);
           const ratio = (1 + newSyn * 0.6) / (1 + prevSyn * 0.6);
           for (const e of enemies) {
+            if (e.hp <= 0) continue;
             e.maxHp = Math.max(1, Math.round(e.maxHp * ratio));
             e.hp = Math.max(1, Math.round(e.hp * ratio));
             e.dmg = Math.max(1, Math.round((e.dmg || 1) * ratio));
@@ -4261,8 +4562,9 @@
           player.maxHp = PIECE_MAP[player.pieceId].baseHp + upgrades.armor;
           player.hp = player.maxHp;
         }
+        saveGame();
         renderUpgradeShop();
-        updateHUD();
+        updateHUD(true);
       });
       row.appendChild(btn);
       upgradeGrid.appendChild(row);
@@ -4290,7 +4592,7 @@
     if (state === 'playing') {
       state = 'paused';
       document.body.classList.remove('no-cursor');
-      mouse.down = false;
+      releaseControls();
       pauseOverlay.classList.remove('hidden');
     } else if (state === 'paused') {
       sfx.unlock();
@@ -4302,6 +4604,14 @@
   }
 
   function goToMenu() {
+    if (training) {
+      ({ floorNum, selectedLocation, upgrades, cash, score, kills, combo, comboTimer } = training.restore);
+      training = null;
+      player = null;
+      document.body.classList.remove('training-mode');
+      buildUI();
+    }
+    releaseControls();
     defeatScene = null;
     resetCommentator();
     bossRushMode = false;
@@ -4326,11 +4636,16 @@
   function selectPiece(id) {
     if (!player || player.pieceId === id || !PIECE_MAP[id]) return;
     player.pieceId = id;
-    player.weaponId = id;
     player.abilityId = id;
-    selectedMask = id;
-    selectedWeapon = id;
-    selectedAbility = id;
+    if (training) {
+      training.pieceId = id;
+      equipTrainingWeapon(id);
+    } else {
+      equipCampaignWeapon(id);
+      selectedMask = id;
+      selectedWeapon = id;
+      selectedAbility = id;
+    }
     syncPlayerMaxHp();
     sfx.switch();
     spawnPixels(player.x, player.y, PIECE_MAP[id].accent, 7, 52);
@@ -4490,8 +4805,9 @@
   }
 
   function spawnPixels(x, y, color, count = 8, speed = 75) {
-    const n = settings.lite ? Math.min(3, Math.ceil(count * 0.3)) : count;
-    if (particles.length > (settings.lite ? 28 : 160)) return;
+    const cap = settings.lite ? 28 : (isTouchDevice ? 95 : 160);
+    const n = settings.lite ? Math.min(3, Math.ceil(count * 0.3)) : (isTouchDevice ? Math.max(2, Math.ceil(count * 0.6)) : count);
+    if (particles.length > cap) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = speed * rand(0.35, 1.2);
@@ -4574,13 +4890,29 @@
     });
   }
 
+  function magazineSize(id) {
+    return bossRushMode ? 18 : AMMO_CFG[id].mag + (upgrades.weaponMag || 0) * 4;
+  }
+
+  function equipCampaignWeapon(id) {
+    const p = player;
+    if (id === p.weaponId || bossRushMode) return;
+    p.spareAmmo ||= {};
+    p.spareAmmo[p.weaponId] = p.ammo;
+    p.weaponId = id;
+    p.maxAmmo = magazineSize(id);
+    p.ammo = Math.min(p.spareAmmo[id] ?? p.maxAmmo, p.maxAmmo);
+    p.reloading = 0;
+  }
+
   function startReload() {
     if (!player || player.reloading > 0) return;
     const wId = player.weaponId || player.pieceId;
     const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
-    if (player.ammo >= cfg.mag) return;
-    player.maxAmmo = cfg.mag;
-    player.reloadDur = cfg.time * Math.pow(0.88, upgrades.spd);
+    const maxMag = magazineSize(wId);
+    if (player.ammo >= maxMag) return;
+    player.maxAmmo = maxMag;
+    player.reloadDur = bossRushMode ? .85 : cfg.time * Math.pow(.88, upgrades.spd) * Math.pow(.88, upgrades.weaponMag || 0);
     player.reloading = player.reloadDur;
     sfx.reloadStart();
     // Drop empty magazine!
@@ -4592,11 +4924,8 @@
     const p = player;
     const wId = p.weaponId || p.pieceId;
     const spec = PIECE_MAP[wId];
-    const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
-    if (p.maxAmmo !== cfg.mag) {
-      p.maxAmmo = cfg.mag;
-      p.ammo = Math.min(p.ammo || cfg.mag, cfg.mag);
-    }
+    p.maxAmmo = magazineSize(wId);
+    p.ammo = Math.min(p.ammo, p.maxAmmo);
     if (p.reloading > 0) return;
     if (p.ammo <= 0) { startReload(); return; }
     const ang = p.angle;
@@ -4624,7 +4953,7 @@
       return;
     }
 
-    const dmgMult = 1 + upgrades.dmg * 0.28;
+    const dmgMult = (1 + upgrades.dmg * 0.28) * (1 + (upgrades.weaponDmg || 0) * 0.25);
     const spdMult = Math.pow(0.84, upgrades.spd);
     const extraShots = upgrades.multi;
     const extraPierce = upgrades.pierce;
@@ -4765,14 +5094,58 @@
     shake = Math.max(shake, 4);
   }
 
+  function jumpForward(p, angle, range, kind, remaining = 1) {
+    const target = findLandingOverWall(p, p.x + Math.cos(angle) * range, p.y + Math.sin(angle) * range);
+    const duration = kind === 'superknight' ? .36 : .28;
+    p.jump = { sx: p.x, sy: p.y, tx: target.x, ty: target.y, t: 0, dur: duration, kind, angle, range, remaining };
+    p.invuln = Math.max(p.invuln, duration + .06);
+  }
+
+  function fireDiagonalBeams(x, y, length, damage, color, stopAtWalls = false) {
+    for (let k = 0; k < 4; k++) {
+      const angle = Math.PI / 4 + k * Math.PI / 2;
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      let reach = length;
+      if (stopAtWalls && !isDuelFloor) {
+        for (let d = 4; d < length; d += 4) {
+          if (isWallTile(Math.floor((x + dx * d) / TILE), Math.floor((y + dy * d) / TILE))) {
+            reach = d;
+            break;
+          }
+        }
+      }
+      beams.push({ x, y, angle, len: reach, color, life: .18 });
+      for (const e of enemies) {
+        const project = (e.x - x) * dx + (e.y - y) * dy;
+        const offset = Math.abs((e.y - y) * dx - (e.x - x) * dy);
+        if (project > -8 && project < reach && offset < 12) damageEnemy(e, damage, angle);
+      }
+    }
+  }
+
+  const ROSE_RING_LIFE = 1.25;
+  function updateRoseRing(p, dt) {
+    const ring = p.roseRing;
+    if (!ring) return;
+    ring.life -= dt;
+    if (ring.life <= 0) { p.roseRing = null; return; }
+    for (const e of enemies) {
+      const radius = dist(ring.x, ring.y, e.x, e.y);
+      if (Math.abs(radius - 32) > 10 || ring.hits.has(e)) continue;
+      if (!isDuelFloor && !hasLineOfSight(ring.x, ring.y, e.x, e.y)) continue;
+      ring.hits.add(e);
+      damageEnemy(e, ring.damage, Math.atan2(e.y - ring.y, e.x - ring.x));
+    }
+  }
+
   function triggerAbility() {
-    if (!player || state !== 'playing' || player.jump) return;
+    if (!player || state !== 'playing' || player.jump || player.dash) return;
     const p = player;
     const abId = p.abilityId || p.pieceId;
     const spec = PIECE_MAP[abId];
     if (p.cooldowns[abId] > 0 || p.energy < spec.abilityEnergy) return;
     p.energy -= spec.abilityEnergy;
-    p.cooldowns[abId] = spec.cooldown * Math.pow(0.85, upgrades.cooldown);
+    p.cooldowns[abId] = spec.cooldown * Math.pow(0.85, upgrades.cooldown) * Math.pow(0.84, upgrades.skillCd || 0);
     sfx.ability();
 
     const dx = Math.cos(p.angle);
@@ -4781,26 +5154,21 @@
     if (abId === 'pawn') {
       p.dash = { vx: dx * 290, vy: dy * 290, t: 0.16, dmg: 0 };
       p.invuln = Math.max(p.invuln, 0.25);
-    } else if (abId === 'knight') {
-      const target = findLandingOverWall(p, p.x + dx * 68, p.y + dy * 68);
-      p.jump = { sx: p.x, sy: p.y, tx: target.x, ty: target.y, t: 0, dur: 0.28 };
-      p.invuln = Math.max(p.invuln, 0.34);
+    } else if (abId === 'knight' || abId === 'archbishop') {
+      jumpForward(p, p.angle, 68, abId);
+    } else if (abId === 'superknight') {
+      jumpForward(p, p.angle, 120, abId);
+    } else if (abId === 'wfa') {
+      jumpForward(p, p.angle, 48, abId, 2);
     } else if (abId === 'bishop') {
-      for (let k = 0; k < 4; k++) {
-        const a = Math.PI / 4 + k * (Math.PI / 2);
-        beams.push({ x: p.x, y: p.y, angle: a, len: 240, color: '#7cb5ff', life: 0.18 });
-        for (const e of enemies) {
-          const px = e.x - p.x;
-          const py = e.y - p.y;
-          const proj = px * Math.cos(a) + py * Math.sin(a);
-          const perp = Math.abs(px * -Math.sin(a) + py * Math.cos(a));
-          if (proj > -8 && proj < 240 && perp < 12) damageEnemy(e, 46, a);
-        }
-      }
+      fireDiagonalBeams(p.x, p.y, 240, 46, '#7cb5ff');
       shake = Math.max(shake, 7);
-    } else if (abId === 'rook') {
-      p.dash = { vx: dx * 300, vy: dy * 300, t: 0.24, dmg: 52, hits: new Set() };
-      p.invuln = Math.max(p.invuln, 0.32);
+    } else if (abId === 'rook' || abId === 'chancellor') {
+      p.dash = { vx: dx * 300, vy: dy * 300, t: .24, dmg: 52, hits: new Set(), breaksShield: abId === 'chancellor' };
+      p.invuln = Math.max(p.invuln, .32);
+    } else if (abId === 'rose') {
+      p.roseRing = { x: p.x, y: p.y, life: ROSE_RING_LIFE, hits: new Set(), damage: 48 };
+      addShockwave(p.x, p.y, spec.accent, 32);
     } else if (abId === 'queen') {
       for (let k = 0; k < 12; k++) {
         const a = p.angle + (k / 12) * Math.PI * 2;
@@ -4824,13 +5192,26 @@
       }
       if (cleared > 0) addPopup(p.x, p.y - 10, `-${cleared}`, '#19f0e8');
       shake = Math.max(shake, 5.5);
+    } else if (abId === 'unicorn') {
+      const target = findLandingOverWall(p, p.x + dx * 86, p.y + dy * 86);
+      spawnPixels(p.x, p.y, spec.accent, 8, 65);
+      Object.assign(p, target);
+      for (const e of enemies) {
+        if (dist(p.x, p.y, e.x, e.y) < 34 && (isDuelFloor || hasLineOfSight(p.x, p.y, e.x, e.y))) {
+          e.stun = Math.max(e.stun, .85);
+          damageEnemy(e, 25, Math.atan2(e.y - p.y, e.x - p.x));
+        }
+      }
+      p.invuln = Math.max(p.invuln, 0.35);
+      spawnPixels(p.x, p.y, spec.accent, 8, 65);
     } else if (abId === 'joker') {
       // Blink teleport + leave explosive decoy burst behind!
+      const sPow = 1 + (upgrades.skillPow || 0) * 0.25;
       const ox = p.x;
       const oy = p.y;
       spawnPixels(ox, oy, '#ff47d1', 16, 110);
       for (const e of enemies) {
-        if (dist(ox, oy, e.x, e.y) < 54) damageEnemy(e, 36, Math.atan2(e.y - oy, e.x - ox));
+        if (dist(ox, oy, e.x, e.y) < 54 * Math.min(1.8, 1 + (upgrades.skillPow || 0) * 0.12)) damageEnemy(e, Math.round(36 * sPow), Math.atan2(e.y - oy, e.x - ox));
       }
       const safe = findLandingOverWall(p, p.x + dx * 82, p.y + dy * 82);
       p.x = safe.x;
@@ -4842,27 +5223,31 @@
       shake = Math.max(shake, 6);
     } else if (abId === 'palach') {
       // 360° crimson blade whirl shredding nearby foes!
-      for (let k = 0; k < 14; k++) {
-        const a = (k / 14) * Math.PI * 2;
-        addBullet({ team: 'player', x: p.x, y: p.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 4, dmg: 30, color: '#ff3b4e', pierce: 2, life: 0.42 });
+      const sPow = 1 + (upgrades.skillPow || 0) * 0.25;
+      const blades = 14 + (upgrades.skillPow || 0) * 2;
+      for (let k = 0; k < blades; k++) {
+        const a = (k / blades) * Math.PI * 2;
+        addBullet({ team: 'player', x: p.x, y: p.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 4, dmg: Math.round(30 * sPow), color: '#ff3b4e', pierce: 2, life: 0.42 });
       }
       stampSplatter(p.x, p.y, 0, '#d61c4e', 20);
       addPopup(p.x, p.y - 10, 'ВИХРЬ!', '#ff3b4e');
       shake = Math.max(shake, 8);
     } else if (abId === 'cyber') {
       // EMP shockwave: wipes enemy bullets + stuns everyone nearby!
+      const sPow = 1 + (upgrades.skillPow || 0) * 0.25;
+      const empR = 110 + (upgrades.skillPow || 0) * 16;
       let cleared = 0;
       for (let i = bullets.length - 1; i >= 0; i--) {
-        if (bullets[i].team === 'enemy' && dist(p.x, p.y, bullets[i].x, bullets[i].y) < 110) {
+        if (bullets[i].team === 'enemy' && dist(p.x, p.y, bullets[i].x, bullets[i].y) < empR) {
           spawnPixels(bullets[i].x, bullets[i].y, '#19f0e8', 3, 45);
           bullets.splice(i, 1);
           cleared++;
         }
       }
       for (const e of enemies) {
-        if (dist(p.x, p.y, e.x, e.y) < 110) {
-          e.stun = 1.6;
-          damageEnemy(e, 28, Math.atan2(e.y - p.y, e.x - p.x));
+        if (dist(p.x, p.y, e.x, e.y) < empR) {
+          e.stun = 1.6 + (upgrades.skillPow || 0) * 0.25;
+          damageEnemy(e, Math.round(28 * sPow), Math.atan2(e.y - p.y, e.x - p.x));
         }
       }
       spawnPixels(p.x, p.y, '#19f0e8', 22, 130);
@@ -4871,10 +5256,26 @@
     }
   }
 
-  function damageEnemy(e, dmg, hitAngle) {
+  function damageEnemy(e, dmg, hitAngle, breaksShield = false) {
     if (e.hp <= 0) return;
+    if (e.trainingTarget) {
+      if (e.trainingShield > 0) {
+        e.trainingShield = breaksShield ? 0 : e.trainingShield - 1;
+        spawnPixels(e.x, e.y, '#73eaff', 6, 65);
+        if (!e.trainingShield) addPopup(e.x, e.y - 16, 'ЩИТ СБИТ', '#73eaff');
+        if (!breaksShield) return;
+      }
+      const applied = Math.min(e.hp, dmg);
+      e.hp -= applied;
+      e.flash = .12;
+      training.damage += applied;
+      trainingHud.textContent = 'УРОН ' + training.damage;
+      addPopup(e.x, e.y - 16, String(applied), '#8bfff4');
+      sfx.hit();
+      return;
+    }
     if (interference?.target === e && interference.hits > 0) {
-      interference.hits--;
+      interference.hits = breaksShield ? 0 : interference.hits - 1;
       spawnPixels(e.x, e.y, '#73eaff', 8, 70);
       sfx.tone('triangle', 720, 280, 0.12, 0.11);
       if (!interference.hits) {
@@ -4883,7 +5284,7 @@
         interference = null;
         addPopup(e.x, e.y - 12, 'ЩИТ СБИТ', '#73eaff');
       }
-      return;
+      if (!breaksShield) return;
     }
     const mutDmg = (floorMutator && floorMutator.id === 'gambit') ? dmg * 2.5
       : (floorMutator && floorMutator.id === 'armageddon') ? dmg * 2 : dmg;
@@ -4921,6 +5322,7 @@
         : floorMutator.id === 'rapid' ? 1.4 : 1;
       const earnedCash = Math.round((baseCash + upgrades.bonusCash * 8) * (1 + upgrades.greed * 0.25) * mutCashMul * Math.min(2.5, 1 + (mult - 1) * 0.06));
       cash += earnedCash;
+      addCoins(earnedCash);
       if ((e.upgradeLvl || 0) >= 1) spawnLootDrop(e.x, e.y);
       if (e.isBoss || e.type === 'queen' || (e.upgradeLvl || 0) >= 2) {
         addShockwave(e.x, e.y, e.isBoss ? '#ffe24a' : '#ff2e93', e.isBoss ? 72 : 42);
@@ -5005,6 +5407,7 @@
   }
 
   function damagePlayer(amount = 1) {
+    if (training) return;
     if (!player || player.invuln > 0 || state !== 'playing') return;
     const mutIn = (floorMutator && floorMutator.id === 'gambit') ? 2 : 1;
     const dmg = Math.max(1, Math.round(amount * mutIn));
@@ -5144,7 +5547,7 @@
     updatePlayer(dt);
     updateEnemies(worldDt);
     updateBullets(worldDt);
-    if (state === 'playing') updateCommentator(dt, worldDt);
+    if (state === 'playing' && !training) updateCommentator(dt, worldDt);
     if (state !== 'playing') return;
     if (mission && !stageClearTimer) {
       updateMission(dt);
@@ -5182,6 +5585,8 @@
       camX += (targetCamX - camX) * Math.min(1, dt * 7);
       camY += (targetCamY - camY) * Math.min(1, dt * 7);
     }
+
+    if (training) { updateHUD(); return; }
 
     // Replenish from reinforcement queue (keeps floor 20-100+ silky smooth on phones!)
     const maxActive = settings.lite ? 9 : 14;
@@ -5255,9 +5660,8 @@
       if (p.reloading <= 0) {
         p.reloading = 0;
         const wId = p.weaponId || p.pieceId;
-        const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
-        p.maxAmmo = cfg.mag;
-        p.ammo = cfg.mag;
+        p.maxAmmo = magazineSize(wId);
+        p.ammo = p.maxAmmo;
         sfx.reloadDone();
         addPopup(p.x, p.y - 16, 'ГОТОВО!', '#4eff8b');
       }
@@ -5270,8 +5674,15 @@
       if (p.cooldowns[k] > 0) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
     }
 
-    // Cursor-free smart auto-aim (locks onto nearest visible enemy)
-    p.angle = getAutoAimAngle(p);
+    if (training) {
+      const aimX = touchState.x + Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
+      const aimY = touchState.y + Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
+      if (training.pointerAim && !isTouchDevice) p.angle = Math.atan2(mouse.wy - p.y, mouse.wx - p.x);
+      else if (Math.hypot(aimX, aimY) > .15) p.angle = Math.atan2(aimY, aimX);
+    } else {
+      p.angle = getAutoAimAngle(p);
+    }
+    updateRoseRing(p, dt);
 
     if (p.jump) {
       p.jump.t += dt / p.jump.dur;
@@ -5279,17 +5690,26 @@
       p.x = p.jump.sx + (p.jump.tx - p.jump.sx) * t;
       p.y = p.jump.sy + (p.jump.ty - p.jump.sy) * t;
       if (t >= 1) {
+        const { kind, angle, range, remaining } = p.jump;
         p.jump = null;
-        resolveCircleWalls(p, p.r);
+        if (!isDuelFloor) resolveCircleWalls(p, p.r);
         sfx.slam();
         shake = Math.max(shake, 8);
         spawnPixels(p.x, p.y, '#19f0e8', 16, 110);
-        for (const e of enemies) {
-          if (dist(p.x, p.y, e.x, e.y) < 42) {
-            e.stun = 0.85;
-            damageEnemy(e, 44, Math.atan2(e.y - p.y, e.x - p.x));
+        if (kind === 'archbishop') {
+          fireDiagonalBeams(p.x, p.y, 128, 38, '#5cc8ff', true);
+        } else {
+          const radius = kind === 'superknight' ? 52 : kind === 'wfa' ? 34 : 42;
+          const damage = kind === 'wfa' ? 28 : 44;
+          addShockwave(p.x, p.y, '#19f0e8', radius);
+          for (const e of enemies) {
+            if (dist(p.x, p.y, e.x, e.y) < radius) {
+              e.stun = Math.max(e.stun, .85);
+              damageEnemy(e, damage, Math.atan2(e.y - p.y, e.x - p.x));
+            }
           }
         }
+        if (remaining > 1) jumpForward(p, angle, range, kind, remaining - 1);
       }
       return;
     }
@@ -5302,7 +5722,7 @@
           if (p.dash.hits.has(e)) continue;
           if (dist(p.x, p.y, e.x, e.y) < 16) {
             p.dash.hits.add(e);
-            damageEnemy(e, p.dash.dmg, p.angle);
+            damageEnemy(e, p.dash.dmg, Math.atan2(p.dash.vy, p.dash.vx), p.dash.breaksShield);
           }
         }
       }
@@ -5369,11 +5789,23 @@
 
   function updateEnemies(dt) {
     // Refresh BFS flow-field only when player changes tile (near-zero CPU cost!)
-    if (player && !isDuelFloor) {
+    if (player && !isDuelFloor && !training) {
       computeFlowField(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
     }
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
+      if (e.trainingTarget) {
+        e.flash = Math.max(0, e.flash - dt);
+        if (e.hp <= 0) {
+          e.respawn = (e.respawn ?? .8) - dt;
+          if (e.respawn <= 0) {
+            e.hp = e.maxHp;
+            e.trainingShield = e.hasTrainingShield ? 2 : 0;
+            e.respawn = null;
+          }
+        }
+        continue;
+      }
       if (e.hp <= 0) { enemies.splice(i, 1); continue; }
       if (e.flash > 0) e.flash -= dt;
       if (e.stun > 0) { e.stun -= dt; continue; }
@@ -5799,7 +6231,8 @@
     if (force || floorNum !== _lastFloor) {
       _lastFloor = floorNum;
       const loc = LOCATION_MAP[selectedLocation] || LOCATIONS[0];
-      floorText.textContent = `${loc.name}·${floorNum}`;
+      const maxF = world === 2 ? 200 : 100;
+      floorText.textContent = training ? 'ТРЕНИРОВКА' : world === 2 ? `М2·${floorNum}/${maxF}` : `${loc.name}·${floorNum}`;
     }
     if (force || score !== _lastScore) {
       _lastScore = score;
@@ -5812,10 +6245,11 @@
     }
     if (ammoBtn) {
       if (player.reloading > 0) {
-        ammoBtn.textContent = 'ПЕРЕЗАР...';
+        if (ammoBtn.textContent !== 'ПЕРЕЗАР...') ammoBtn.textContent = 'ПЕРЕЗАР...';
         ammoBtn.classList.add('reloading');
       } else {
-        ammoBtn.textContent = `${player.ammo}/${player.maxAmmo}`;
+        const ammoLabel = `${player.ammo}/${player.maxAmmo}`;
+        if (ammoBtn.textContent !== ammoLabel) ammoBtn.textContent = ammoLabel;
         ammoBtn.classList.remove('reloading');
       }
     }
@@ -5832,6 +6266,10 @@
       } else {
         comboText.classList.add('hidden');
       }
+    }
+    if (force && training) {
+      const name = WEAPON_MAP[player.weaponId]?.name || PIECE_MAP[player.weaponId].name;
+      document.getElementById('trainingWeaponBtn').textContent = 'Оружие · ' + name;
     }
     const abId = player.abilityId || player.pieceId;
     const spec = PIECE_MAP[abId];
@@ -6229,6 +6667,14 @@
           }
           ctx.restore();
         }
+        if (e.trainingTarget) {
+          ctx.strokeStyle = e.trainingShield > 0 ? '#73eaff' : '#7da69d77';
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#7dfff0';
+          ctx.fillRect(e.x - 9, e.y - 15, 18 * e.hp / e.maxHp, 2);
+        }
         const hop = e.jump ? 0 : Math.abs(Math.sin(e.phase * 7.5)) * 2.6;
         const wobble = e.jump ? 0 : Math.sin(e.phase * 7.5) * 0.14;
         const lift = (e.jump ? Math.sin(clamp(e.jump.t, 0, 1) * Math.PI) * 16 : 0) + hop;
@@ -6252,6 +6698,25 @@
         ctx.restore();
       }
 
+      const ring = player?.roseRing;
+      if (ring) {
+        ctx.save();
+        ctx.strokeStyle = '#ff2e9399';
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, 32, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ff91cb';
+        for (let i = 0; i < 8; i++) {
+          const a = ring.life * 3 + i * Math.PI / 4;
+          ctx.save();
+          ctx.translate(ring.x + 32 * Math.cos(a), ring.y + 32 * Math.sin(a));
+          ctx.rotate(a);
+          ctx.fillRect(-1, -5, 3, 10);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
       // Player (hidden once shattered during death animation)
       if (player) {
         const walkHop = player.isMoving && !player.jump ? Math.abs(Math.sin(player.walkCycle)) * (player.isSprinting ? 4.2 : 2.6) : 0;
@@ -6271,6 +6736,7 @@
           ctx.rotate(walkTilt);
           ctx.scale(1 - breath, 1 + breath);
           ctx.drawImage(spr, -8, -8, 16, 16);
+          drawPieceHat(ctx, -8, -8, 16);
           ctx.restore();
 
           // Detailed handcrafted pixel-art weapon sprite rotating toward target!
@@ -6539,6 +7005,10 @@
       return;
     }
     if (state === 'archive' && e.code === 'Escape') { closeArchive(); return; }
+    if (e.code === 'Escape') {
+      if (state === 'chessduel' || cdPuzzleMode) { cdCloseBtn.click(); return; }
+      if (!eloOverlay.classList.contains('hidden')) { closeEloSelector(); return; }
+    }
     if (state === 'cutscene') {
       if (['Space', 'Enter', 'Escape'].includes(e.code)) e.preventDefault();
       if (e.repeat) return;
@@ -6547,13 +7017,16 @@
       if (e.code === 'Escape') { finishCutscene(); return; }
       return;
     }
-    if (e.code === 'KeyU' || e.code === 'Tab') {
+    if ((e.code === 'KeyU' || e.code === 'Tab') && state === 'playing') {
       e.preventDefault();
-      if (state === 'playing') openUpgradeShop();
-      else if (state === 'upgrade') closeUpgradeShop();
+      openUpgradeShop();
       return;
     }
-    if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.code === 'Escape' && state === 'menu' && !armoryOverlay.classList.contains('hidden')) {
+      closeArmory();
+      return;
+    }
+    if (['KeyP', 'Escape', 'KeyU'].includes(e.code)) {
       if (state === 'upgrade') closeUpgradeShop();
       else if (state === 'playing' || state === 'paused') togglePause();
       return;
@@ -6568,17 +7041,18 @@
     else if (e.code === 'Digit4') selectPiece('rook');
     else if (e.code === 'Digit5') selectPiece('queen');
     else if (e.code === 'Digit6') selectPiece('king');
-    else if (world === 2 && world2Unlocked && e.code === 'Digit7') selectPiece('archbishop');
-    else if (world === 2 && world2Unlocked && e.code === 'Digit8') selectPiece('chancellor');
-    else if (world === 2 && world2Unlocked && e.code === 'Digit9') selectPiece('superknight');
-    else if (world === 2 && world2Unlocked && e.code === 'Digit0') selectPiece('rose');
-    else if (world === 2 && world2Unlocked && e.code === 'Minus') selectPiece('unicorn');
-    else if (world === 2 && world2Unlocked && e.code === 'Equal') selectPiece('wfa');
+    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit7') selectPiece('archbishop');
+    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit8') selectPiece('chancellor');
+    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit9') selectPiece('superknight');
+    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit0') selectPiece('rose');
+    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Minus') selectPiece('unicorn');
+    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Equal') selectPiece('wfa');
   });
 
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 
   screenCanvas.addEventListener('mousemove', (e) => {
+    if (training && !isTouchDevice) training.pointerAim = true;
     mouse.sx = e.clientX;
     mouse.sy = e.clientY;
   });
@@ -6596,6 +7070,8 @@
   }, { passive: true });
 
   document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('trainingBtn').addEventListener('click', startTraining);
+  document.getElementById('trainingWeaponBtn').addEventListener('click', cycleTrainingWeapon);
   if (storyBtn) storyBtn.addEventListener('click', () => { sfx.unlock(); openArchive(); });
   document.getElementById('closeArchive').addEventListener('click', closeArchive);
   if (nextDialogBtn) nextDialogBtn.addEventListener('click', advanceCutscene);
@@ -6612,7 +7088,7 @@
   document.getElementById('retryBtn').addEventListener('click', quickRestart);
   document.getElementById('menuOverBtn').addEventListener('click', goToMenu);
   document.getElementById('pauseBtn').addEventListener('click', togglePause);
-  upgradeBtn.addEventListener('click', openUpgradeShop);
+  upgradeBtn.addEventListener('click', () => openUpgradeShop());
   closeUpgradeBtn.addEventListener('click', closeUpgradeShop);
   if (closeUpgradeX) closeUpgradeX.addEventListener('click', closeUpgradeShop);
   if (cdRestartBtn) cdRestartBtn.addEventListener('click', () => {
@@ -6673,18 +7149,115 @@
   const cycleSel = (arr, cur, dir) => arr[(arr.findIndex((x) => x.id === cur) + dir + arr.length) % arr.length].id;
   document.getElementById('prevPieceBtn').addEventListener('click', () => {
     sfx.unlock(); sfx.switch();
-    selectedMask = cycleSel(PIECES, selectedMask, -1);
-    selectedWeapon = selectedMask; selectedAbility = selectedMask;
+    selectedMask = cycleSel(getActivePieces(), selectedMask, -1);
+    saveCustom();
     renderMenuPreview();
   });
   document.getElementById('nextPieceBtn').addEventListener('click', () => {
     sfx.unlock(); sfx.switch();
-    selectedMask = cycleSel(PIECES, selectedMask, 1);
-    selectedWeapon = selectedMask; selectedAbility = selectedMask;
+    selectedMask = cycleSel(getActivePieces(), selectedMask, 1);
+    saveCustom();
     renderMenuPreview();
   });
-  document.getElementById('prevMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); selectedLocation = cycleSel(LOCATIONS, selectedLocation, -1); renderMenuPreview(); });
-  document.getElementById('nextMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); selectedLocation = cycleSel(LOCATIONS, selectedLocation, 1); renderMenuPreview(); });
+  document.getElementById('prevWeaponBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedWeapon = cycleSel(WEAPONS, selectedWeapon, -1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('nextWeaponBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedWeapon = cycleSel(WEAPONS, selectedWeapon, 1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('prevAbilityBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedAbility = cycleSel(ABILITIES, selectedAbility, -1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('nextAbilityBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedAbility = cycleSel(ABILITIES, selectedAbility, 1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('prevColorBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customColorIdx = (customColorIdx - 1 + PIECE_COLORS.length) % PIECE_COLORS.length;
+    if (unlockedColors.has(PIECE_COLORS[customColorIdx].id)) { equippedColorIdx = customColorIdx; saveCustom(); }
+    rebuildWhiteSprites();
+    renderMenuPreview();
+  });
+  document.getElementById('nextColorBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customColorIdx = (customColorIdx + 1) % PIECE_COLORS.length;
+    if (unlockedColors.has(PIECE_COLORS[customColorIdx].id)) { equippedColorIdx = customColorIdx; saveCustom(); }
+    rebuildWhiteSprites();
+    renderMenuPreview();
+  });
+  document.getElementById('buyColorBtn')?.addEventListener('click', () => {
+    sfx.unlock();
+    const cur = PIECE_COLORS[customColorIdx];
+    if (!cur || unlockedColors.has(cur.id)) return;
+    if (bankCoins < cur.cost) { sfx.tone('sawtooth', 160, 90, 0.14, 0.08); return; }
+    bankCoins -= cur.cost;
+    unlockedColors.add(cur.id);
+    equippedColorIdx = customColorIdx;
+    saveCustom();
+    rebuildWhiteSprites();
+    sfx.tone('triangle', 520, 1040, 0.18, 0.1);
+    renderMenuPreview();
+  });
+  document.getElementById('prevHatBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customHatIdx = (customHatIdx - 1 + PIECE_HATS.length) % PIECE_HATS.length;
+    if (unlockedHats.has(PIECE_HATS[customHatIdx].id)) { equippedHatIdx = customHatIdx; saveCustom(); }
+    renderMenuPreview();
+  });
+  document.getElementById('nextHatBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customHatIdx = (customHatIdx + 1) % PIECE_HATS.length;
+    if (unlockedHats.has(PIECE_HATS[customHatIdx].id)) { equippedHatIdx = customHatIdx; saveCustom(); }
+    renderMenuPreview();
+  });
+  document.getElementById('buyHatBtn')?.addEventListener('click', () => {
+    sfx.unlock();
+    const cur = PIECE_HATS[customHatIdx];
+    if (!cur || unlockedHats.has(cur.id)) return;
+    if (bankCoins < cur.cost) { sfx.tone('sawtooth', 160, 90, 0.14, 0.08); return; }
+    bankCoins -= cur.cost;
+    unlockedHats.add(cur.id);
+    equippedHatIdx = customHatIdx;
+    saveCustom();
+    sfx.tone('triangle', 520, 1040, 0.18, 0.1);
+    renderMenuPreview();
+  });
+  const armoryOverlay = document.getElementById('armoryOverlay');
+  const openArmory = () => {
+    sfx.unlock();
+    sfx.switch();
+    renderMenuPreview();
+    if (armoryOverlay) armoryOverlay.classList.remove('hidden');
+  };
+  const closeArmory = () => {
+    sfx.switch();
+    customColorIdx = equippedColorIdx;
+    customHatIdx = equippedHatIdx;
+    rebuildWhiteSprites();
+    renderMenuPreview();
+    if (armoryOverlay) armoryOverlay.classList.add('hidden');
+  };
+  document.getElementById('openArmoryBtn')?.addEventListener('click', openArmory);
+  document.getElementById('closeArmoryBtn')?.addEventListener('click', closeArmory);
+  document.getElementById('closeArmoryX')?.addEventListener('click', closeArmory);
+  document.getElementById('menuUpgradeBtn')?.addEventListener('click', () => {
+    sfx.unlock();
+    openUpgradeShop(true);
+  });
+  document.getElementById('prevMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); startLocation = cycleSel(LOCATIONS, startLocation, -1); saveCustom(); renderMenuPreview(); });
+  document.getElementById('nextMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); startLocation = cycleSel(LOCATIONS, startLocation, 1); saveCustom(); renderMenuPreview(); });
   muteBtn.addEventListener('click', () => {
     const m = sfx.toggleMute();
     muteBtn.textContent = m ? '🔇' : '🔊';
@@ -6692,6 +7265,7 @@
 
   function releaseControls() {
     mouse.down = false;
+    fireLatched = false;
     keys.clear();
     Object.assign(touchState, { x: 0, y: 0, fire: false, sprint: false, joyId: null });
     if (joyKnob) joyKnob.style.transform = '';
@@ -6720,19 +7294,43 @@
   window.addEventListener('gameforeground', foregroundGame);
   document.addEventListener('visibilitychange', () => document.hidden ? backgroundGame() : foregroundGame());
   window.addEventListener('androidback', event => {
-    if (state === 'menu' && settingsOverlay.classList.contains('hidden') && puzzlesOverlay.classList.contains('hidden')) return;
+    if (state === 'menu' && armoryOverlay.classList.contains('hidden') && settingsOverlay.classList.contains('hidden') && puzzlesOverlay.classList.contains('hidden')) return;
     event.preventDefault();
     if (!settingsOverlay.classList.contains('hidden')) closeSettings();
+    else if (state === 'menu' && !armoryOverlay.classList.contains('hidden')) closeArmory();
     else if (state === 'archive') closeArchive();
     else if (state === 'upgrade') closeUpgradeShop();
     else if (state === 'playing' || state === 'paused') togglePause();
     else if (!puzzlesOverlay.classList.contains('hidden')) closePuzzlesMenu();
     else if (state === 'cutscene') finishCutscene();
     else if (state === 'gameover') goToMenu();
-    else if (state === 'chessduel' && cdPuzzleMode) cdCloseBtn.click();
+    else if (state === 'chessduel' || cdPuzzleMode) cdCloseBtn.click();
+    else if (!eloOverlay.classList.contains('hidden')) closeEloSelector();
   });
+  const fullscreenBtn = document.getElementById('menuFullscreenBtn');
+  const app = document.getElementById('app');
+  if (isTouchDevice && document.fullscreenEnabled && app.requestFullscreen &&
+      !window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches &&
+      !navigator.standalone && location.protocol !== 'file:') {
+    fullscreenBtn.classList.remove('hidden');
+    fullscreenBtn.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await app.requestFullscreen();
+      } catch {
+        fullscreenBtn.textContent = 'Полный экран недоступен';
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const full = document.fullscreenElement === app;
+      fullscreenBtn.setAttribute('aria-pressed', String(full));
+      fullscreenBtn.textContent = full ? 'Выйти из полного экрана' : 'На весь экран';
+      resize();
+    });
+  }
+
   if (isTouchDevice) {
-    upgradeBtn.textContent = 'АПГРЕЙД';
+    upgradeBtn.textContent = '↑ АПГРЕЙД';
     document.body.classList.add('touch-mode');
   }
 
@@ -7045,9 +7643,16 @@
     { elo: 3500, name: 'STOCKFISH-БОГ', desc: '+120% урон · x2.2 прыжок · +3 рикошета · +2 HP', buffs: { dmgMul: 2.2, jumpMul: 2.2, extraBounce: 3, bonusHp: 2, fireMul: 1.35 } },
   ];
 
+  function closeEloSelector() {
+    eloOverlay.classList.add('hidden');
+    goToMenu();
+  }
+
+  document.getElementById('eloBackBtn').addEventListener('click', closeEloSelector);
   function openEloSelector() {
     if (!eloOverlay || !eloGrid) return;
     state = 'duel';
+    document.getElementById('eloFloor').textContent = 'ЭТАЖ ' + floorNum;
     document.body.classList.remove('no-cursor');
     syncTouchVisibility();
     eloGrid.innerHTML = '';
@@ -7097,6 +7702,7 @@
     if (cdNote) cdNote.classList.add('hidden');
     if (cdNextBtn) cdNextBtn.classList.add('hidden');
     cdCloseBtn.classList.add('hidden');
+    chessBoardEl.replaceChildren();
     goToMenu();
   });
   if (cdNextBtn) cdNextBtn.addEventListener('click', () => {
@@ -7105,6 +7711,11 @@
     const next = CHESS_PUZZLES[(idx + 1) % CHESS_PUZZLES.length];
     startPuzzle(next);
   });
+  const savedLoadout = loadSaveData(CUSTOM_KEY);
+  if (savedLoadout) {
+    restoreLoadout(savedLoadout.mask, savedLoadout.weapon, savedLoadout.ability);
+    if (LOCATIONS.some(loc => loc.id === savedLoadout.startLocation)) startLocation = savedLoadout.startLocation;
+  }
   syncContinueBtn();
   buildUI();
   resize();
