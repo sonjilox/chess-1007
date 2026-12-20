@@ -2332,3 +2332,42 @@ body.lite-mode * {
 .chess-board {
   position: relative;
 }
+
+/* ==================== 2D MAGNUS ANGER SCENE (REPLACES 3D CUBE) ==================== */
+.rev-3d-scene {
+  perspective: none !important;
+}
+.rev-cube {
+  transform-style: flat !important;
+  animation: magnus2dRage 0.9s steps(4) infinite !important;
+}
+.rev-cube.angry-slam {
+  animation: magnus2dSlam 0.42s ease-out 2 !important;
+}
+.rev-face.f-back,
+.rev-face.f-right,
+.rev-face.f-left,
+.rev-face.f-top,
+.rev-face.f-bottom {
+  display: none !important;
+}
+.rev-face.f-front {
+  transform: none !important;
+  border-width: 4px;
+  background: #140308;
+}
+.rev-table {
+  transform: none !important;
+  margin-top: 12px;
+}
+@keyframes magnus2dRage {
+  0%, 100% { transform: translate(0, 0) scale(1.06); }
+  25% { transform: translate(-3px, -2px) scale(1.1); }
+  50% { transform: translate(3px, 2px) scale(1.08); }
+  75% { transform: translate(-2px, 3px) scale(1.12); }
+}
+@keyframes magnus2dSlam {
+  0% { transform: translateY(-10px) scale(1.12); }
+  45% { transform: translateY(24px) scale(1.24); }
+  100% { transform: translateY(0) scale(1.08); }
+}

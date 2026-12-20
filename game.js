@@ -2182,10 +2182,12 @@
     }
     selectedMagnusEloPending = false;
     if (isDuelFloor) {
-      const bossDef = num === 100
-        ? { id: 'magnus', name: `МАГНУС КАРЛСЕН`, elo: magnusElo, style: 'magnus', color: '#ffe24a', hp: 820, quote: 'Один на один.' }
-        : BOSS_LIST[(Math.floor(num / 10) - 1) % BOSS_LIST.length];
-      startBossBoxBattle(bossDef, true);
+      if (num === 100) {
+        startRealChessDuel({ name: `МАГНУС КАРЛСЕН (${magnusElo} ELO)`, style: 'magnus', elo: magnusElo });
+      } else {
+        const bossDef = BOSS_LIST[(Math.floor(num / 10) - 1) % BOSS_LIST.length];
+        startBossBoxBattle(bossDef, true);
+      }
       return;
     }
 
@@ -4499,8 +4501,21 @@
         const gmImg = GM_IMAGES[activeBossDef.id];
         if (gmImg && gmImg.complete && gmImg.naturalWidth > 0) {
           ctx.drawImage(gmImg, 13, camY + 3, 68, 62);
+          // Heavy dramatic shadow over the face so it stays hidden!
+          const sg = ctx.createLinearGradient(0, camY + 3, 0, camY + 65);
+          sg.addColorStop(0, 'rgba(0,0,0,0.92)');
+          sg.addColorStop(0.55, 'rgba(0,0,0,0.82)');
+          sg.addColorStop(1, 'rgba(0,0,0,0.52)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(13, camY + 3, 68, 62);
+          // Faint menacing silhouette eye glints
+          ctx.fillStyle = activeBossDef.color;
+          ctx.fillRect(36, camY + 28, 3, 2);
+          ctx.fillRect(51, camY + 28, 3, 2);
         } else {
           ctx.drawImage(getBossCamCanvas(), 18, camY + 8, 58, 58);
+          ctx.fillStyle = 'rgba(0,0,0,0.72)';
+          ctx.fillRect(13, camY + 3, 68, 62);
         }
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 6px monospace';
@@ -5268,7 +5283,11 @@
       card.className = 'puzzle-card' + (done ? ' solved' : '');
       card.innerHTML = `
         <div class="puzzle-top" style="align-items:center;gap:8px;">
-          <img src="img/gm/${b.id}.jpg" alt="${b.name}" style="width:36px;height:36px;object-fit:cover;border:2px solid ${b.color};flex-shrink:0;" />
+          <div style="position:relative;width:36px;height:36px;flex-shrink:0;border:2px solid ${b.color};overflow:hidden;background:#07020c;">
+            <img src="img/gm/${b.id}.jpg" alt="${b.name}" style="width:100%;height:100%;object-fit:cover;filter:brightness(0.22) contrast(1.6);" />
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.68) 65%,rgba(0,0,0,0.35) 100%);"></div>
+            <span style="position:absolute;top:14px;left:11px;width:3px;height:2px;background:${b.color};box-shadow:10px 0 0 ${b.color};"></span>
+          </div>
           <span style="flex:1;min-width:0;">${done ? '✓ ' : ''}${b.name}</span>
           <span class="puzzle-badge">${b.elo}</span>
         </div>
@@ -5418,7 +5437,7 @@
         selectedMagnusEloPending = true;
         eloOverlay.classList.add('hidden');
         saveGame();
-        startBossBoxBattle({ id: 'magnus', name: 'МАГНУС КАРЛСЕН', elo: t.elo, style: 'magnus', color: '#ffe24a', hp: 820, quote: 'Один на один.' }, true);
+        startRealChessDuel({ name: `МАГНУС КАРЛСЕН (${t.elo} ELO)`, style: 'magnus', elo: t.elo });
       });
       eloGrid.appendChild(btn);
     }
@@ -5428,8 +5447,8 @@
   // ==================== 3D MAGNUS ANGER & PAWN REVENGE CUTSCENE ====================
   let revStep = 0;
   const REV_STEPS = [
-    { tag: 'ЭТАЖ 100 · 3D ЯРОСТЬ', speaker: 'МАГНУС КАРЛСЕН [3D]', text: 'КАК?! ТЫ ПОСТАВИЛ МНЕ МАТ?! ЭТО НЕВОЗМОЖНО!', mode: '3d' },
-    { tag: 'УДАР ПО СТОЛУ', speaker: 'МАГНУС КАРЛСЕН [3D]', text: '*БАААМ!* ОН В ЯРОСТИ БЬЁТ ПО ШАХМАТНОМУ СТОЛУ!', mode: 'slam' },
+    { tag: 'ЭТАЖ 100 · ЯРОСТЬ', speaker: 'МАГНУС КАРЛСЕН [2D]', text: 'КАК?! ТЫ ПОСТАВИЛ МНЕ МАТ?! ЭТО НЕВОЗМОЖНО!', mode: '3d' },
+    { tag: 'УДАР ПО СТОЛУ', speaker: 'МАГНУС КАРЛСЕН [2D]', text: '*БАААМ!* ОН В ЯРОСТИ БЬЁТ ПО ШАХМАТНОМУ СТОЛУ!', mode: 'slam' },
     { tag: 'ПРОБУЖДЕНИЕ', speaker: '...', text: 'Ты резко открываешь глаза в тёмной комнате. Весь в холодном поту…', mode: 'wake' },
     { tag: 'КУХНЯ · 04:12', speaker: 'ТЫ', text: 'Ты пьёшь воду после этого безумного сна. Вроде бы всё закончилось…', mode: 'water' },
     { tag: 'ФЛЕШБЭК', speaker: 'ГОЛОСА ФИГУР', text: 'Но резко ты вспоминаешь, как ты их убил. И КАК ОНИ КРИЧАЛИ…', mode: 'flashback' },
