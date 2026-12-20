@@ -1518,7 +1518,10 @@
   let heartbeatTimer = 0;
   let breathTimer = 0;
   let breathStress = 0;
-  let floorScreamTriggered = false;
+  let screamTargetFloor = 25 + Math.floor(Math.random() * 76); // 1 random floor between 25 and 100
+  let screamTargetEnemyIdx = 1;
+  let floorKillCount = 0;
+  let screamAlreadyPlayed = false;
   let lowHpEmbers = [];
   let floorNum = 1;
   let palette = LOCATIONS[0].floors[0].palette;
@@ -1603,6 +1606,8 @@
         revengeMode,
         magnusElo,
         pieceBuffs,
+        screamAlreadyPlayed,
+        screamTargetFloor,
         ts: Date.now(),
       }));
     } catch {}
@@ -1656,6 +1661,10 @@
     revengeMode = !!data.revengeMode;
     magnusElo = data.magnusElo || 2500;
     if (data.pieceBuffs) pieceBuffs = { ...pieceBuffs, ...data.pieceBuffs };
+    if (typeof data.screamAlreadyPlayed === 'boolean') screamAlreadyPlayed = data.screamAlreadyPlayed;
+    if (typeof data.screamTargetFloor === 'number' && data.screamTargetFloor >= 25 && data.screamTargetFloor <= 100) {
+      screamTargetFloor = data.screamTargetFloor;
+    }
     storySeen = true;
     menuOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
@@ -2014,7 +2023,7 @@
     shells = [];
     strikeBanner = null;
     pendingSpawns = [];
-    floorScreamTriggered = false;
+    floorKillCount = 0;
     fireHoldTime = 0;
     magnusCooldown = 0;
     magnusToastTimer = 0;
@@ -2125,6 +2134,9 @@
       if (num % 3 === 0 && i === 0) type = 'queen';
       if (i < maxActive) spawnEnemy(type, spot.x, spot.y);
       else pendingSpawns.push({ type, x: spot.x, y: spot.y });
+    }
+    if (num === screamTargetFloor && !screamAlreadyPlayed) {
+      screamTargetEnemyIdx = randInt(1, Math.max(1, total));
     }
     computeFlowField(Math.floor(px / TILE), Math.floor(py / TILE));
     if (num > 1 && !isRetry) saveGame();
@@ -3255,9 +3267,11 @@
       shake = Math.max(shake, 6.5);
       chromaticFlash = 0.14;
       sfx.kill(mult);
-      if (floorNum >= 25 && floorNum <= 100 && !floorScreamTriggered) {
-        floorScreamTriggered = true;
+      floorKillCount++;
+      if (!screamAlreadyPlayed && floorNum === screamTargetFloor && floorKillCount >= screamTargetEnemyIdx) {
+        screamAlreadyPlayed = true;
         sfx.playFullScream();
+        saveGame();
       }
       // Raise player's adrenaline / heavy breathing stress on kill!
       breathStress = Math.min(1.0, breathStress + (e.isBoss ? 0.8 : 0.38));
