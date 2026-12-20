@@ -1707,25 +1707,27 @@
 
   function addScreenBlood(intensity = 1) {
     if (!settings.fx || settings.lite) return;
-    const count = Math.round(7 * intensity);
+    const count = Math.round(14 * intensity);
     for (let i = 0; i < count; i++) {
-      const edge = randInt(0, 3);
+      const edge = randInt(0, 4);
       let x, y;
-      if (edge === 0) { x = rand(0, viewW); y = rand(0, viewH * 0.16); }
-      else if (edge === 1) { x = rand(0, viewW); y = rand(viewH * 0.84, viewH); }
-      else if (edge === 2) { x = rand(0, viewW * 0.14); y = rand(0, viewH); }
-      else { x = rand(viewW * 0.86, viewW); y = rand(0, viewH); }
+      if (edge === 0) { x = rand(0, viewW); y = rand(0, viewH * 0.28); }
+      else if (edge === 1) { x = rand(0, viewW); y = rand(viewH * 0.72, viewH); }
+      else if (edge === 2) { x = rand(0, viewW * 0.24); y = rand(0, viewH); }
+      else if (edge === 3) { x = rand(viewW * 0.76, viewW); y = rand(0, viewH); }
+      else { x = rand(viewW * 0.1, viewW * 0.9); y = rand(viewH * 0.1, viewH * 0.9); }
+      const life = rand(1.6, 3.4);
       screenBlood.push({
         x,
         y,
-        sz: Math.round(rand(8, 22) * Math.min(1.5, 0.85 + intensity * 0.25)),
-        drip: rand(8, 34) * (edge === 0 ? 1 : 0.25),
-        color: Math.random() < 0.3 ? '#ff2e93' : '#d61c4e',
-        life: rand(0.9, 1.8),
-        maxLife: 1.8,
+        sz: Math.round(rand(12, 32) * Math.min(1.65, 0.9 + intensity * 0.28)),
+        drip: rand(18, 72) * (edge === 0 ? 1.2 : 0.45),
+        color: Math.random() < 0.22 ? '#ff2e93' : Math.random() < 0.5 ? '#b30d34' : '#d61c4e',
+        life,
+        maxLife: life,
       });
     }
-    if (screenBlood.length > 60) screenBlood.splice(0, screenBlood.length - 60);
+    if (screenBlood.length > 120) screenBlood.splice(0, screenBlood.length - 120);
   }
 
   // ==================== HELPERS ====================
@@ -3368,6 +3370,7 @@
       if (settings.fx) {
         stampSplatter(e.x, e.y, hitAngle, hitBlood, settings.lite ? 4 : 10);
         spawnPixels(e.x, e.y, hitBlood, 8, 95);
+        if (Math.random() < 0.4) addScreenBlood(0.35);
       }
     }
 
@@ -3414,7 +3417,7 @@
       addPopup(e.x + rand(-6, 6), e.y - 18, screams[randInt(0, screams.length - 1)], '#ffccd5');
 
       // Screen blood splatter effects + +1 HP heal on strikes (max x20!)
-      addScreenBlood(Math.min(2.2, 0.45 + mult * 0.1));
+      addScreenBlood(Math.min(2.8, 0.85 + mult * 0.12));
       // Unique signature passives ("изюминки") on kill for each piece!
       if (player.pieceId === 'pawn' && kills % 4 === 0) {
         player.berserkTimer = 3.0;
