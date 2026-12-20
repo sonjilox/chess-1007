@@ -1573,6 +1573,31 @@
     h: 224,
   };
   let isDuelFloor = false;
+  let bossRushMode = false;
+  let activeBossDef = null;
+  let bossClock = 60;
+  let playerClock = 60;
+  let defeatedBosses = new Set();
+  const BOSS_LIST = [
+    { id: 'tal', name: 'МИХАИЛ ТАЛЬ', elo: 2705, style: 'tal', color: '#ff3b4e', hp: 520, quote: 'Жертвую всё!' },
+    { id: 'hikaru', name: 'ХИКАРУ НАКАМУРА', elo: 2802, style: 'kasparov', color: '#19f0e8', hp: 580, quote: 'Слишком медленно.' },
+    { id: 'sindarov', name: 'ЖАВОХИР СИНДАРОВ', elo: 2682, style: 'tal', color: '#5cc8ff', hp: 540, quote: 'Поехали!' },
+    { id: 'kasparov', name: 'ГАРРИ КАСПАРОВ', elo: 2851, style: 'kasparov', color: '#ff8a47', hp: 640, quote: 'Позиция безнадёжна.' },
+    { id: 'karpov', name: 'АНАТОЛИЙ КАРПОВ', elo: 2780, style: 'kasparov', color: '#4eff8b', hp: 610, quote: 'Ты в цугцванге.' },
+    { id: 'gukesh', name: 'ГУКЕШ (GUKESH D)', elo: 2794, style: 'tal', color: '#ffe24a', hp: 630, quote: 'Чемпионский темп!' },
+    { id: 'fischer', name: 'БОББИ ФИШЕР', elo: 2785, style: 'magnus', color: '#d46bff', hp: 660, quote: 'Я верю в истину.' },
+    { id: 'magnus', name: 'МАГНУС КАРЛСЕН', elo: 2882, style: 'magnus', color: '#ffe24a', hp: 780, quote: 'Один на один.' },
+  ];
+  let _bossCamCanvas = null;
+  function getBossCamCanvas() {
+    if (!_bossCamCanvas) {
+      _bossCamCanvas = document.createElement('canvas');
+      _bossCamCanvas.width = 24;
+      _bossCamCanvas.height = 24;
+      drawMagnusPortrait(false, _bossCamCanvas);
+    }
+    return _bossCamCanvas;
+  }
   let pendingSpawns = [];
   let world = 1;
   let world2Unlocked = false;
@@ -2714,6 +2739,10 @@
   }
 
   function openUpgradeShop() {
+    if (bossRushMode) {
+      if (player) addPopup(player.x, player.y - 16, 'БЕЗ АПГРЕЙДОВ!', '#ff3b4e');
+      return;
+    }
     if (state !== 'playing') return;
     state = 'upgrade';
     mouse.down = false;
@@ -2837,6 +2866,9 @@
   }
 
   function goToMenu() {
+    bossRushMode = false;
+    activeBossDef = null;
+    isDuelFloor = false;
     state = 'menu';
     document.body.classList.remove('no-cursor');
     document.body.classList.remove('low-hp');
@@ -3133,6 +3165,28 @@
     const ang = p.angle;
     const mx = p.x + Math.cos(ang) * 9;
     const my = p.y + Math.sin(ang) * 9;
+    // Special Boss Rush weapon (NO upgrades allowed — pure 1v1 twin-burst DUEL weapon!)
+    if (bossRushMode) {
+      for (const off of [-0.08, 0.08]) {
+        const a = ang + off;
+        addBullet({
+          team: 'player', x: mx, y: my,
+          vx: Math.cos(a) * 295, vy: Math.sin(a) * 295,
+          r: 3.1, dmg: 22, color: '#4eff8b', life: 1.4, bounces: 0, pierce: 0, splash: 0,
+        });
+      }
+      p.ammo = Math.max(0, p.ammo - 1);
+      p.fireCd = 0.21;
+      p.recoil = 1.0;
+      p.muzzleFlash = 0.085;
+      p.swingDir = -(p.swingDir || 1);
+      sfx.shoot('bishop');
+      spawnPixels(mx, my, '#4eff8b', 4, 60);
+      spawnShell(p.x + Math.cos(ang) * 3, p.y + Math.sin(ang) * 3, ang, wId, false);
+      if (p.ammo <= 0) startReload();
+      return;
+    }
+
     const dmgMult = 1 + upgrades.dmg * 0.28;
     const spdMult = Math.pow(0.84, upgrades.spd);
     const extraShots = upgrades.multi;
@@ -3679,8 +3733,35 @@
       spawnPixels(nxt.x, nxt.y, '#ff2e93', 6, 65);
     }
 
+    // Live Speed Chess clocks during Boss Rush
+    if (bossRushMode) {
+      bossClock = Math.max(0, bossClock - dt * 0.65);
+      playerClock = Math.max(0, playerClock - dt);
+      if (playerClock <= 0 && player && player.hp > 0) {
+        damagePlayer(99);
+      }
+    }
+
     // Floor clear check
     if (enemies.length === 0 && pendingSpawns.length === 0) {
+      if (bossRushMode && activeBossDef) {
+        if (stageClearTimer === 0) {
+          defeatedBosses.add(activeBossDef.id);
+          cash += 400;
+          score += 2500;
+          sfx.clear();
+          saveGame();
+          showBanner(`${activeBossDef.name} ПОВЕРЖЕН!`, '+$400 · SPEED CHESS 1v1');
+        }
+        stageClearTimer += dt;
+        if (stageClearTimer > 1.8) {
+          bossRushMode = false;
+          activeBossDef = null;
+          isDuelFloor = false;
+          goToMenu();
+        }
+        return;
+      }
       if (stageClearTimer === 0) {
         sfx.clear();
         saveGame();
@@ -4367,33 +4448,127 @@
     // Subtle pulsing neon outer border
     ctx.save();
     if (isDuelFloor) {
-      // Classic Undertale black void + crisp white battle box!
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, LOW_W, LOW_H);
-      ctx.save();
-      const sh = settings.fx ? shake : 0;
-      const shx = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
-      const shy = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
-      ctx.translate(Math.round(LOW_W / 2 - camX + shx), Math.round(LOW_H / 2 - camY + shy));
+      if (bossRushMode && activeBossDef) {
+        // Speed Chess Championship 1v1 broadcast frame (Boss cam LEFT | Battle Box CENTER | Player cam RIGHT | Clocks BOTTOM)
+        const grad = ctx.createLinearGradient(0, 0, LOW_W, LOW_H);
+        grad.addColorStop(0, '#0f3f4a');
+        grad.addColorStop(0.5, '#196452');
+        grad.addColorStop(1, '#13314f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, LOW_W, LOW_H);
 
-      // Crisp Undertale white bordered box
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+        // Diagonal yellow broadcast accent stripe
+        ctx.fillStyle = 'rgba(255, 226, 74, 0.16)';
+        ctx.fillRect(0, 0, LOW_W, 24);
+        ctx.fillStyle = '#09030f';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SPEED CHESS CHAMPIONSHIP · 1v1', LOW_W / 2, 15);
+        ctx.fillStyle = '#ffe24a';
+        ctx.fillText('SPEED CHESS CHAMPIONSHIP · 1v1', LOW_W / 2, 14);
 
-      // Subtle speech bubble next to Grandmaster
-      const boss = enemies.find((en) => en.isBoss);
-      if (boss && boss.gm) {
-        const bx = Math.round(boss.x + 22);
-        const by = Math.round(boss.y - 18);
+        // Left Boss Webcam Panel
+        const camW = 74;
+        const camH = 86;
+        const camY = 58;
+        ctx.fillStyle = '#11161d';
+        ctx.fillRect(10, camY, camW, camH);
+        ctx.strokeStyle = activeBossDef.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(10, camY, camW, camH);
+        ctx.drawImage(getBossCamCanvas(), 18, camY + 8, 58, 58);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 6px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(activeBossDef.name.split(' ')[0], 10 + camW / 2, camY + 75);
+        ctx.fillStyle = activeBossDef.color;
+        ctx.fillText(`ELO ${activeBossDef.elo}`, 10 + camW / 2, camY + 83);
+
+        // Right Player Webcam Panel
+        const rCamX = LOW_W - camW - 10;
+        ctx.fillStyle = '#11161d';
+        ctx.fillRect(rCamX, camY, camW, camH);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rCamX, camY, camW, camH);
+        if (player) {
+          ctx.drawImage(WHITE_SPRITES[player.pieceId] || WHITE_SPRITES.pawn, rCamX + 18, camY + 12, 40, 40);
+        }
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 6px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ТЫ · БЕЗ АПГР.', rCamX + camW / 2, camY + 75);
+        ctx.fillStyle = '#4eff8b';
+        ctx.fillText('ДУЭЛЬ-БЛАСТЕР', rCamX + camW / 2, camY + 83);
+
+        // Bottom Speed Chess Clock Bar
+        const fmtClk = (sec) => {
+          const s = Math.max(0, sec);
+          const m = Math.floor(s / 60);
+          const r = (s % 60).toFixed(1).padStart(4, '0');
+          return `${m}:${r}`;
+        };
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(bx, by, 108, 18);
+        ctx.fillRect(142, LOW_H - 22, 92, 16);
+        ctx.fillStyle = '#191919';
+        ctx.fillRect(246, LOW_H - 22, 92, 16);
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#09030f';
+        ctx.fillText(fmtClk(bossClock), 188, LOW_H - 10);
+        ctx.fillStyle = '#ffe24a';
+        ctx.fillText(fmtClk(playerClock), 292, LOW_H - 10);
+
+        ctx.save();
+        const sh = settings.fx ? shake : 0;
+        const shx = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        const shy = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        const boxW = 280;
+        const boxH = 198;
+        const boxX = Math.round((LOW_W - boxW) / 2);
+        const boxY = 30;
+        // Scale DUEL_BOX coordinates cleanly into the center Speed Chess box!
+        const sx = boxW / DUEL_BOX.w;
+        const sy = boxH / DUEL_BOX.h;
+        ctx.translate(boxX + shx, boxY + shy);
+        ctx.scale(sx, sy);
+        ctx.translate(-DUEL_BOX.x, -DUEL_BOX.y);
+
+        // Green & white Speed Chess battle box!
+        ctx.fillStyle = '#13211a';
+        ctx.fillRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+        ctx.strokeStyle = '#9cd16f';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+      } else {
+        // Classic Undertale black void + crisp white battle box!
         ctx.fillStyle = '#000000';
-        ctx.font = 'bold 7px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(boss.gm.quote, bx + 5, by + 11);
+        ctx.fillRect(0, 0, LOW_W, LOW_H);
+        ctx.save();
+        const sh = settings.fx ? shake : 0;
+        const shx = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        const shy = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        ctx.translate(Math.round(LOW_W / 2 - camX + shx), Math.round(LOW_H / 2 - camY + shy));
+
+        // Crisp Undertale white bordered box
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+
+        // Subtle speech bubble next to Grandmaster
+        const boss = enemies.find((en) => en.isBoss);
+        if (boss && boss.gm) {
+          const bx = Math.round(boss.x + 22);
+          const by = Math.round(boss.y - 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, by, 108, 18);
+          ctx.fillStyle = '#000000';
+          ctx.font = 'bold 7px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(boss.gm.quote, bx + 5, by + 11);
+        }
       }
     } else if (state === 'playing' || state === 'dying') {
       const sh = settings.fx ? shake : 0;
@@ -5062,21 +5237,95 @@
   function renderPuzzlesMenu() {
     if (!puzzlesGrid) return;
     puzzlesGrid.innerHTML = '';
-    for (const p of CHESS_PUZZLES) {
-      const done = solvedPuzzles.has(p.id);
+    for (const b of BOSS_LIST) {
+      const done = defeatedBosses.has(b.id);
       const card = document.createElement('button');
       card.className = 'puzzle-card' + (done ? ' solved' : '');
-      const bCls = p.badgeType === 'blunder' ? 'blunder' : p.badgeType === 'mistake' ? 'mistake' : p.badgeType === 'forced' ? 'forced' : p.badgeType === 'best' ? 'best' : p.badgeType === 'great' ? 'great' : '';
       card.innerHTML = `
         <div class="puzzle-top">
-          <span>${done ? '✓ ' : ''}${p.title}</span>
-          <span class="puzzle-badge ${bCls}">${p.badgeText.split(' ')[0]}</span>
+          <span>${done ? '✓ ' : ''}${b.name}</span>
+          <span class="puzzle-badge">${b.elo}</span>
         </div>
-        <div class="puzzle-sub">${p.oppLast}</div>
+        <div class="puzzle-sub">1v1 КОРОБКА · ${b.hp} HP · БЕЗ АПГРЕЙДОВ · «${b.quote}»</div>
       `;
-      card.addEventListener('click', () => startPuzzle(p));
+      card.addEventListener('click', () => startBossBoxBattle(b));
       puzzlesGrid.appendChild(card);
     }
+  }
+
+  function startBossBoxBattle(bossDef) {
+    sfx.unlock();
+    bossRushMode = true;
+    activeBossDef = bossDef;
+    isDuelFloor = true;
+    bossClock = 60;
+    playerClock = 60;
+    pendingSpawns = [];
+    bullets = [];
+    beams = [];
+    particles = [];
+    popups = [];
+    screenBlood = [];
+    shells = [];
+    enemies = [];
+    combo = 0;
+    comboTimer = 0;
+    stageClearTimer = 0;
+
+    if (puzzlesOverlay) puzzlesOverlay.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    state = 'playing';
+    document.body.classList.add('no-cursor');
+    syncTouchVisibility();
+
+    const cx = DUEL_BOX.x + DUEL_BOX.w / 2;
+    const cy = DUEL_BOX.y + DUEL_BOX.h / 2;
+    player = {
+      x: cx,
+      y: DUEL_BOX.y + DUEL_BOX.h - 36,
+      vx: 0, vy: 0, r: 7, angle: -Math.PI / 2,
+      pieceId: selectedMask,
+      weaponId: selectedWeapon,
+      abilityId: selectedAbility,
+      hp: 6,
+      maxHp: 6,
+      energy: 100, maxEnergy: 100,
+      stamina: 100, maxStamina: 100,
+      exhausted: false, isMoving: false, isSprinting: false,
+      walkCycle: 0, recoil: 0, fireCd: 0, shotCount: 0,
+      invuln: 0.6, flash: 0, dash: null, jump: null,
+      slowMo: 0, slowMoCd: 0,
+      ammo: 18, maxAmmo: 18, reloading: 0, reloadDur: 0.85,
+      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, archbishop: 0, chancellor: 0, superknight: 0, rose: 0, unicorn: 0, wfa: 0 },
+    };
+    camX = cx;
+    camY = cy;
+    enemies.push({
+      type: bossDef.style === 'magnus' ? 'king' : bossDef.style === 'kasparov' ? 'rook' : 'queen',
+      gm: bossDef,
+      gmName: bossDef.name,
+      gmColor: bossDef.color,
+      gmStyle: bossDef.style,
+      isBoss: true,
+      x: cx,
+      y: DUEL_BOX.y + 40,
+      vx: 0, vy: 0, r: 12,
+      hp: bossDef.hp,
+      maxHp: bossDef.hp,
+      dmg: 1,
+      speed: 78,
+      fireCd: 0.7,
+      telegraph: 0, telegraphAngle: 0, flash: 0, stun: 0, jump: null,
+      phase: 0,
+      score: 2500,
+    });
+    updatePieceBarUI();
+    updateHUD(true);
+    showBanner(`${bossDef.name}`, '1v1 · ДУЭЛЬ-БЛАСТЕР · БЕЗ АПГРЕЙДОВ');
   }
 
   function openPuzzlesMenu() {
