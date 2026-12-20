@@ -1001,6 +1001,8 @@
     }
     ability() { this.tone('sawtooth', 260, 880, 0.16, 0.07); }
     slam() { this.noise(0.18, 0.14, 480); this.tone('sine', 120, 34, 0.2, 0.12); }
+    reloadStart() { this.noise(0.06, 0.08, 2600); this.tone('triangle', 420, 180, 0.07, 0.07); }
+    reloadDone() { this.noise(0.05, 0.09, 3400); this.tone('square', 280, 520, 0.06, 0.06, 0); this.tone('square', 520, 740, 0.07, 0.07, 0.07); }
   }
 
   // ==================== DOM & CANVASES ====================
@@ -1129,6 +1131,7 @@
   const comboText = document.getElementById('comboText');
   const enemiesLeftText = document.getElementById('enemiesLeftText');
   const cashText = document.getElementById('cashText');
+  const ammoBtn = document.getElementById('ammoBtn');
   const upgradeBtn = document.getElementById('upgradeBtn');
   const upgradeOverlay = document.getElementById('upgradeOverlay');
   const upgradeGrid = document.getElementById('upgradeGrid');
@@ -1888,6 +1891,7 @@
     particles = [];
     popups = [];
     screenBlood = [];
+    shells = [];
     strikeBanner = null;
     pendingSpawns = [];
     fireHoldTime = 0;
@@ -1950,6 +1954,10 @@
       jump: null,
       slowMo: 0,
       slowMoCd: 0,
+      ammo: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).mag,
+      maxAmmo: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).mag,
+      reloading: 0,
+      reloadDur: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).time,
       cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, archbishop: 0, chancellor: 0, superknight: 0, rose: 0, unicorn: 0, wfa: 0 },
     };
 
@@ -2753,10 +2761,69 @@
   }
 
   // ==================== COMBAT ====================
+  // ==================== MAGAZINE / RELOAD & SHELL CASINGS ====================
+  const AMMO_CFG = {
+    pawn: { mag: 26, time: 0.9, shell: '#ffd147', magColor: '#3a3047' },
+    knight: { mag: 6, time: 1.15, shell: '#e03131', magColor: '#5c1919' },
+    bishop: { mag: 10, time: 0.98, shell: '#e8c45a', magColor: '#2d3f66' },
+    rook: { mag: 5, time: 1.25, shell: '#ff922b', magColor: '#4f3322' },
+    queen: { mag: 20, time: 1.05, shell: '#ffe24a', magColor: '#542147' },
+    king: { mag: 8, time: 1.08, shell: '#ffd43b', magColor: '#473d1c' },
+    archbishop: { mag: 12, time: 0.95, shell: '#e8c45a', magColor: '#2d3f66' },
+    chancellor: { mag: 8, time: 1.1, shell: '#ff922b', magColor: '#4f3322' },
+    superknight: { mag: 8, time: 1.0, shell: '#e03131', magColor: '#5c1919' },
+    rose: { mag: 16, time: 0.95, shell: '#ffd147', magColor: '#542147' },
+    unicorn: { mag: 14, time: 0.9, shell: '#e8c45a', magColor: '#3b2459' },
+    wfa: { mag: 10, time: 1.0, shell: '#ffd147', magColor: '#214d31' },
+  };
+  let shells = [];
+
+  function spawnShell(x, y, ang, wId, isMag = false) {
+    const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+    if (shells.length > (settings.lite ? 16 : 60)) shells.shift();
+    const side = ang + (Math.PI / 2) * (Math.random() < 0.5 ? 1 : -1) + rand(-0.35, 0.35);
+    const spd = isMag ? rand(26, 44) : rand(42, 78);
+    shells.push({
+      x, y,
+      z: isMag ? 5 : 7,
+      vx: Math.cos(side) * spd,
+      vy: Math.sin(side) * spd,
+      vz: isMag ? rand(28, 45) : rand(58, 92),
+      rot: Math.random() * Math.PI * 2,
+      vrot: rand(-16, 16),
+      color: isMag ? cfg.magColor : cfg.shell,
+      w: isMag ? 4 : (wId === 'rook' ? 4 : 3),
+      h: isMag ? 2 : (wId === 'knight' || wId === 'rook' ? 2 : 1),
+      life: 0.65,
+      isMag,
+    });
+  }
+
+  function startReload() {
+    if (!player || player.reloading > 0) return;
+    const wId = player.weaponId || player.pieceId;
+    const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+    if (player.ammo >= cfg.mag) return;
+    player.maxAmmo = cfg.mag;
+    player.reloadDur = cfg.time * Math.pow(0.88, upgrades.spd);
+    player.reloading = player.reloadDur;
+    sfx.reloadStart();
+    // Drop empty magazine!
+    spawnShell(player.x, player.y + 2, player.angle, wId, true);
+    addPopup(player.x, player.y - 16, 'ПЕРЕЗАРЯДКА', '#ffe24a');
+  }
+
   function fireWeapon() {
     const p = player;
     const wId = p.weaponId || p.pieceId;
     const spec = PIECE_MAP[wId];
+    const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+    if (p.maxAmmo !== cfg.mag) {
+      p.maxAmmo = cfg.mag;
+      p.ammo = Math.min(p.ammo || cfg.mag, cfg.mag);
+    }
+    if (p.reloading > 0) return;
+    if (p.ammo <= 0) { startReload(); return; }
     const ang = p.angle;
     const mx = p.x + Math.cos(ang) * 9;
     const my = p.y + Math.sin(ang) * 9;
@@ -2798,7 +2865,7 @@
       const half = 2 + Math.floor(extraShots / 2);
       for (let i = -half; i <= half; i++) {
         const a = ang + i * 0.12 + rand(-0.03, 0.03);
-        shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * rand(210, 240), vy: Math.sin(a) * rand(210, 240), dmg: 12, color: '#19f0e8', life: 0.55 });
+        shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * rand(215, 248), vy: Math.sin(a) * rand(215, 248), r: 2.3, dmg: 12, color: '#ffb74d', life: 0.55 });
       }
       shake = Math.max(shake, 4.5);
     } else if (wId === 'bishop') {
@@ -2860,27 +2927,24 @@
           shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * 310, vy: Math.sin(a) * 310, r: 2.8, dmg: 16, color: '#19f0e8', pierce: 1 });
         }
       }
+    } else {
+      // World 2 fairy-chess pieces fire realistic heavy brass/copper tracers
+      for (const off of fanAngles) {
+        const a = ang + off + rand(-0.04, 0.04);
+        shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, r: 2.6, dmg: 20, color: '#ffd147' });
+      }
     }
 
+    p.ammo = Math.max(0, p.ammo - 1);
     p.fireCd = cd;
     p.recoil = 1.0;
     p.muzzleFlash = 0.085;
     p.swingDir = -(p.swingDir || 1);
     sfx.shoot(wId);
-    spawnPixels(mx, my, spec.accent, 4, 52);
-    // Eject tiny spinning pixel brass casing for kinetic guns
-    if (wId === 'pawn' || wId === 'knight' || wId === 'rook' || wId === 'queen') {
-      const side = ang + Math.PI / 2 * (Math.random() < 0.5 ? 1 : -1);
-      particles.push({
-        x: p.x + Math.cos(ang) * 4,
-        y: p.y + Math.sin(ang) * 4,
-        vx: Math.cos(side) * rand(28, 48),
-        vy: Math.sin(side) * rand(28, 48),
-        color: '#ffe24a',
-        sz: 2,
-        life: 0.28,
-      });
-    }
+    spawnPixels(mx, my, '#ffd147', 4, 58);
+    // Eject spinning brass/shotgun shell casing that lands on the floor!
+    spawnShell(p.x + Math.cos(ang) * 3, p.y + Math.sin(ang) * 3, ang, wId, false);
+    if (p.ammo <= 0) startReload();
   }
 
   function triggerSlowMo() {
@@ -3268,6 +3332,18 @@
     if (p.invuln > 0) p.invuln -= dt;
     if (p.flash > 0) p.flash -= dt;
     if (p.fireCd > 0) p.fireCd -= dt;
+    if (p.reloading > 0) {
+      p.reloading -= dt;
+      if (p.reloading <= 0) {
+        p.reloading = 0;
+        const wId = p.weaponId || p.pieceId;
+        const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+        p.maxAmmo = cfg.mag;
+        p.ammo = cfg.mag;
+        sfx.reloadDone();
+        addPopup(p.x, p.y - 16, 'ГОТОВО!', '#4eff8b');
+      }
+    }
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 8);
     if (p.muzzleFlash > 0) p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
     if (p.slowMo > 0) p.slowMo = Math.max(0, p.slowMo - dt);
@@ -3643,6 +3719,40 @@
   }
 
   function updateFX(dt) {
+    // Spinning ejected brass shell casings & dropped magazines
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i];
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vz -= 260 * dt;
+      s.z += s.vz * dt;
+      s.rot += s.vrot * dt;
+      if (s.z <= 0) {
+        s.z = 0;
+        if (Math.abs(s.vz) > 22) {
+          s.vz = -s.vz * 0.42;
+          s.vx *= 0.6;
+          s.vy *= 0.6;
+          s.vrot *= 0.6;
+        } else {
+          // Stamp resting shell casing / mag permanently on floor decal layer!
+          if (!settings.lite && !isWallTile(Math.floor(s.x / TILE), Math.floor(s.y / TILE))) {
+            dctx.save();
+            dctx.translate(Math.round(s.x), Math.round(s.y));
+            dctx.rotate(s.rot);
+            dctx.fillStyle = '#09030f';
+            dctx.fillRect(-s.w / 2 - 0.5, -s.h / 2 - 0.5, s.w + 1, s.h + 1);
+            dctx.fillStyle = s.color;
+            dctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+            dctx.restore();
+          }
+          shells.splice(i, 1);
+          continue;
+        }
+      }
+      if (s.life <= 0) shells.splice(i, 1);
+    }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -3705,6 +3815,15 @@
       _lastCash = cash;
       cashText.textContent = `$${cash}`;
       upgradeBtn.classList.toggle('ready', canAffordAnyUpgrade());
+    }
+    if (ammoBtn) {
+      if (player.reloading > 0) {
+        ammoBtn.textContent = 'ПЕРЕЗАР...';
+        ammoBtn.classList.add('reloading');
+      } else {
+        ammoBtn.textContent = `${player.ammo}/${player.maxAmmo}`;
+        ammoBtn.classList.remove('reloading');
+      }
     }
     const leftCount = enemies.length + pendingSpawns.length;
     if (force || leftCount !== _lastEnemies) {
@@ -4015,12 +4134,57 @@
         }
       }
 
-      // Bullets
+      // Airborne spinning shell casings & dropped magazines
+      for (const s of shells) {
+        const sy = Math.round(s.y - s.z);
+        ctx.save();
+        ctx.translate(Math.round(s.x), sy);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = '#09030f';
+        ctx.fillRect(-s.w / 2 - 1, -s.h / 2 - 1, s.w + 2, s.h + 2);
+        ctx.fillStyle = s.color;
+        ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+        ctx.restore();
+      }
+
+      // Reload progress bar above player when reloading
+      if (player && player.reloading > 0 && player.reloadDur > 0) {
+        const pct = clamp(1 - player.reloading / player.reloadDur, 0, 1);
+        const bw = 18;
+        const bx = Math.round(player.x - bw / 2);
+        const by = Math.round(player.y - 16);
+        ctx.fillStyle = '#09030f';
+        ctx.fillRect(bx - 1, by - 1, bw + 2, 4);
+        ctx.fillStyle = '#331d47';
+        ctx.fillRect(bx, by, bw, 2);
+        ctx.fillStyle = '#ffe24a';
+        ctx.fillRect(bx, by, Math.round(bw * pct), 2);
+      }
+
+      // Real oriented pixel bullets (brass/copper/tracer slugs instead of flat squares!)
       for (const b of bullets) {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(Math.round(b.x - b.r - 1), Math.round(b.y - b.r - 1), Math.round(b.r * 2 + 2), Math.round(b.r * 2 + 2));
-        ctx.fillStyle = b.color;
-        ctx.fillRect(Math.round(b.x - b.r), Math.round(b.y - b.r), Math.round(b.r * 2), Math.round(b.r * 2));
+        const ang = Math.atan2(b.vy, b.vx);
+        const isEnemy = b.team === 'enemy';
+        const len = Math.max(5, Math.min(9, Math.round(b.r * 2.4)));
+        const wid = Math.max(2, Math.min(4, Math.round(b.r * 1.15)));
+        ctx.save();
+        ctx.translate(Math.round(b.x), Math.round(b.y));
+        ctx.rotate(ang);
+        // Subtle tracer streak behind bullet
+        if (!settings.lite) {
+          ctx.fillStyle = isEnemy ? 'rgba(255,59,78,0.45)' : 'rgba(255,215,90,0.45)';
+          ctx.fillRect(-len - 4, -Math.floor(wid / 2), 5, Math.max(1, wid - 1));
+        }
+        // Crisp dark outline
+        ctx.fillStyle = '#09030f';
+        ctx.fillRect(-Math.round(len / 2) - 1, -Math.round(wid / 2) - 1, len + 2, wid + 2);
+        // Main metallic body (copper/brass for player, glowing crimson/orange for enemy)
+        ctx.fillStyle = isEnemy ? (b.color || '#ff3b4e') : (b.color === '#ff2e93' || b.color === '#7cb5ff' || b.color === '#ff8a47' ? b.color : '#e0a938');
+        ctx.fillRect(-Math.round(len / 2), -Math.round(wid / 2), len, wid);
+        // Bright white-hot bullet tip
+        ctx.fillStyle = isEnemy ? '#ffd6dc' : '#fff8dc';
+        ctx.fillRect(Math.round(len / 2) - 2, -Math.floor(wid / 2), 2, wid);
+        ctx.restore();
       }
 
       // Particles
@@ -4228,6 +4392,9 @@
       const m = sfx.toggleMute();
       muteBtn.textContent = m ? '🔇' : '🔊';
       return;
+    }
+    if (e.code === 'KeyC' && state === 'playing') {
+      startReload();
     }
     if (e.code === 'KeyR' && (state === 'playing' || state === 'dying' || state === 'gameover' || state === 'paused')) {
       quickRestart();
@@ -4686,6 +4853,7 @@
   }
 
   // Bind new buttons safely
+  if (ammoBtn) ammoBtn.addEventListener('click', () => { sfx.unlock(); startReload(); });
   if (continueBtn) continueBtn.addEventListener('click', continueGame);
   if (worldBtn) worldBtn.addEventListener('click', () => {
     world = world === 2 ? 1 : 2;
