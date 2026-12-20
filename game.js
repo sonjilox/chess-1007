@@ -1003,6 +1003,91 @@
     slam() { this.noise(0.18, 0.14, 480); this.tone('sine', 120, 34, 0.2, 0.12); }
     reloadStart() { this.noise(0.06, 0.08, 2600); this.tone('triangle', 420, 180, 0.07, 0.07); }
     reloadDone() { this.noise(0.05, 0.09, 3400); this.tone('square', 280, 520, 0.06, 0.06, 0); this.tone('square', 520, 740, 0.07, 0.07, 0.07); }
+    scream(pieceType = 'pawn', isBoss = false) {
+      if (this.muted || !settings.sfx || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      let fStart = 680;
+      let fEnd = 210;
+      let dur = 0.30;
+      if (isBoss) { fStart = 720; fEnd = 105; dur = 0.68; }
+      else if (pieceType === 'queen' || pieceType === 'rose') { fStart = 940; fEnd = 290; dur = 0.45; }
+      else if (pieceType === 'rook' || pieceType === 'king' || pieceType === 'chancellor') { fStart = 360; fEnd = 92; dur = 0.42; }
+      else if (pieceType === 'knight' || pieceType === 'bishop' || pieceType === 'superknight' || pieceType === 'archbishop') { fStart = 590; fEnd = 155; dur = 0.36; }
+      fStart *= (0.9 + Math.random() * 0.22);
+
+      // Vocal cord sawtooth + harmonic + breathy bandpass noise scream
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoG = this.ctx.createGain();
+      const filt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+
+      o1.type = 'sawtooth';
+      o2.type = 'triangle';
+      o1.frequency.setValueAtTime(fStart, t);
+      o1.frequency.exponentialRampToValueAtTime(Math.max(45, fEnd), t + dur);
+      o2.frequency.setValueAtTime(fStart * 1.48, t);
+      o2.frequency.exponentialRampToValueAtTime(Math.max(55, fEnd * 1.32), t + dur);
+
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(14 + Math.random() * 6, t);
+      lfoG.gain.setValueAtTime(isBoss ? 36 : 24, t);
+      lfo.connect(lfoG);
+      lfoG.connect(o1.frequency);
+
+      filt.type = 'bandpass';
+      filt.Q.setValueAtTime(2.6, t);
+      filt.frequency.setValueAtTime(fStart * 1.6, t);
+      filt.frequency.exponentialRampToValueAtTime(Math.max(240, fEnd * 1.9), t + dur);
+
+      const peak = isBoss ? 0.13 : 0.082;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.02);
+      g.gain.setValueAtTime(peak * 0.85, t + dur * 0.38);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      o1.connect(filt);
+      o2.connect(filt);
+      filt.connect(g);
+      g.connect(this.ctx.destination);
+
+      o1.start(t); o2.start(t); lfo.start(t);
+      o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+      // Breathy throat rasp layer
+      this.noise(dur * 0.72, isBoss ? 0.095 : 0.055, isBoss ? 1400 : 1950);
+    }
+    breath(intensity = 0.7) {
+      if (this.muted || !settings.sfx || !this.ctx) return;
+      const lvl = clamp(intensity, 0.25, 1.0);
+      const t = this.ctx.currentTime;
+      const makePhase = (offset, dur, f1, f2, peak) => {
+        const len = Math.max(64, Math.floor(this.ctx.sampleRate * dur));
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.Q.setValueAtTime(1.8, t + offset);
+        filt.frequency.setValueAtTime(f1, t + offset);
+        filt.frequency.exponentialRampToValueAtTime(f2, t + offset + dur);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t + offset);
+        g.gain.linearRampToValueAtTime(peak, t + offset + dur * 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + offset + dur);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(t + offset);
+      };
+      // Inhale (rising airy hiss) + exhale (deeper heavy sigh)
+      const inDur = 0.24 + (1 - lvl) * 0.14;
+      const exDur = 0.30 + (1 - lvl) * 0.16;
+      makePhase(0, inDur, 460, 960, 0.045 + lvl * 0.055);
+      makePhase(inDur + 0.05, exDur, 860, 320, 0.05 + lvl * 0.065);
+    }
   }
 
   // ==================== DOM & CANVASES ====================
@@ -1406,6 +1491,8 @@
   let hurtFlash = 0;
   let lowHpPulse = 0;
   let heartbeatTimer = 0;
+  let breathTimer = 0;
+  let breathStress = 0;
   let lowHpEmbers = [];
   let floorNum = 1;
   let palette = LOCATIONS[0].floors[0].palette;
@@ -3141,6 +3228,9 @@
       shake = Math.max(shake, 6.5);
       chromaticFlash = 0.14;
       sfx.kill(mult);
+      sfx.scream(e.type, !!e.isBoss);
+      // Raise player's adrenaline / heavy breathing stress on kill!
+      breathStress = Math.min(1.0, breathStress + (e.isBoss ? 0.8 : 0.38));
 
       // Heavy Hotline Miami blood/paint splatter!
       const bloodColor = e.type === 'queen' ? '#ff2e93' : '#d61c4e';
@@ -3150,6 +3240,11 @@
       spawnPixels(e.x, e.y, '#870b28', 12, 95);
       spawnPixels(e.x, e.y, '#ffe24a', 5, 85);
       addPopup(e.x, e.y - 8, mult >= 2 ? `+${pts} x${mult}` : `+${pts}`, mult >= 5 ? '#ff2e93' : '#ffe24a');
+      // Dramatic death scream popup
+      const screams = e.isBoss
+        ? ['НЕЕЕТ!', 'КАК?!', 'ААААА!']
+        : ['ААА!', 'НЕТ!', 'ЗА ЧТО?!', 'ПОЩАДИ!', 'АААА!', 'МАТ...'];
+      addPopup(e.x + rand(-6, 6), e.y - 18, screams[randInt(0, screams.length - 1)], '#ffccd5');
 
       // Screen blood splatter effects + +1 HP heal on strikes (max x20!)
       addScreenBlood(Math.min(2.2, 0.45 + mult * 0.1));
@@ -3290,6 +3385,23 @@
     if (chromaticFlash > 0) chromaticFlash = Math.max(0, chromaticFlash - dt);
     if (hurtFlash > 0) hurtFlash = Math.max(0, hurtFlash - dt);
     if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 0; }
+
+    // Player heavy breathing loop (triggered by kills, sprinting, exhaustion, or low HP!)
+    if (player && player.hp > 0) {
+      if (player.isSprinting) breathStress = Math.min(1.0, breathStress + dt * 0.45);
+      if (player.exhausted) breathStress = Math.min(1.0, breathStress + dt * 0.7);
+      if (isCritical) breathStress = Math.max(breathStress, 0.9);
+      else if (isLowHp) breathStress = Math.max(breathStress, 0.65);
+      else breathStress = Math.max(0.18, breathStress - dt * 0.14);
+
+      if (breathStress >= 0.34 || isLowHp || player.exhausted) {
+        breathTimer -= dt;
+        if (breathTimer <= 0) {
+          sfx.breath(breathStress);
+          breathTimer = isCritical ? 0.95 : player.exhausted ? 1.05 : clamp(2.1 - breathStress * 1.05, 0.95, 2.1);
+        }
+      }
+    }
 
     // Low-HP heartbeat pulse, embers & sub-bass thump
     const isLowHp = player && player.hp > 0 && (player.hp === 1 || player.hp / player.maxHp <= 0.4);
