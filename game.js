@@ -1674,6 +1674,14 @@
     state = 'playing';
     document.body.classList.add('no-cursor');
     syncTouchVisibility();
+    if (world !== 2 || !world2Unlocked) {
+      if (PIECE_MAP[selectedMask]?.world === 2) {
+        selectedMask = 'pawn';
+        selectedWeapon = 'pawn';
+        selectedAbility = 'pawn';
+      }
+    }
+    buildUI();
     loadFloor(floorNum, false);
   }
 
@@ -1930,11 +1938,13 @@
     updatePieceBarUI();
   }
 
+  const getActivePieces = () => (world === 2 && world2Unlocked) ? PIECES : CLASSIC_PIECES;
+
   function buildUI() {
     pieceBar.innerHTML = '';
     if (menuPiecesGrid) menuPiecesGrid.innerHTML = '';
 
-    for (const p of PIECES) {
+    for (const p of getActivePieces()) {
       // Bottom HUD slot
       const slot = document.createElement('button');
       slot.className = 'piece-slot';
@@ -2727,8 +2737,9 @@
   }
 
   function cyclePiece(dir) {
-    const idx = PIECES.findIndex((p) => p.id === (player ? player.pieceId : selectedMask));
-    const next = PIECES[(idx + dir + PIECES.length) % PIECES.length];
+    const pool = getActivePieces();
+    const idx = Math.max(0, pool.findIndex((p) => p.id === (player ? player.pieceId : selectedMask)));
+    const next = pool[(idx + dir + pool.length) % pool.length];
     selectPiece(next.id);
   }
 
@@ -3362,7 +3373,7 @@
       if (ambientPieces.length === 0) {
         for (let i = 0; i < 8; i++) {
           ambientPieces.push({
-            type: PIECES[i % PIECES.length].id,
+            type: getActivePieces()[i % getActivePieces().length].id,
             team: i < 4 ? 'white' : 'black',
             x: rand(48, MAP_W - 48),
             y: rand(48, MAP_H - 48),
@@ -5068,8 +5079,14 @@
   if (continueBtn) continueBtn.addEventListener('click', continueGame);
   if (worldBtn) worldBtn.addEventListener('click', () => {
     world = world === 2 ? 1 : 2;
+    if (world !== 2 && PIECE_MAP[selectedMask]?.world === 2) {
+      selectedMask = 'pawn';
+      selectedWeapon = 'pawn';
+      selectedAbility = 'pawn';
+    }
     saveGame();
     syncContinueBtn();
+    buildUI();
   });
   if (puzzlesBtn) puzzlesBtn.addEventListener('click', openPuzzlesMenu);
   if (closePuzzlesX) closePuzzlesX.addEventListener('click', closePuzzlesMenu);
