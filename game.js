@@ -2167,6 +2167,9 @@
     const types = ['pawn', 'pawn', 'rook', 'bishop', 'knight'];
     if (num >= 2) types.push('rook', 'bishop', 'knight');
     if (num >= 3) types.push('king');
+    if (world === 2) {
+      types.push('archbishop', 'chancellor', 'superknight', 'rose', 'unicorn', 'wfa');
+    }
 
     // Shuffle spawn spots
     for (let i = valid.length - 1; i > 0; i--) {
@@ -2657,7 +2660,13 @@
       knight: 42,
       king: 95,
       queen: 155,
-    }[type];
+      archbishop: 68,
+      chancellor: 88,
+      superknight: 62,
+      rose: 58,
+      unicorn: 54,
+      wfa: 64,
+    }[type] || 36;
     let eHp;
     let eDmg;
     let eSpd;
@@ -5530,6 +5539,7 @@
     floorNum = 1;
     saveGame();
     syncContinueBtn();
+    buildUI();
     state = 'playing';
     document.body.classList.add('no-cursor');
     syncTouchVisibility();
