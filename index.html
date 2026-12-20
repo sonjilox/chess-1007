@@ -43,6 +43,7 @@
         <div class="score-line">
           <span id="floorText" class="floor-tag">ЭТ.1</span>
           <span id="scoreText" class="score-num">00000</span>
+          <span id="trainingHud" class="training-only">УРОН 0</span>
         </div>
         <div id="comboText" class="combo-badge hidden">x2</div>
       </div>
@@ -51,6 +52,7 @@
         <button id="ammoBtn" class="ammo-tag" title="Перезарядка (C)">26/26</button>
         <div class="cash-tag" id="cashText">$0</div>
         <button id="upgradeBtn" class="px-btn-upgrade" title="Улучшения (U)">АПГРЕЙД [U]</button>
+        <button id="trainingWeaponBtn" class="px-btn-upgrade training-only" type="button">ОРУЖИЕ</button>
         <div class="enemy-tag">
           <span class="px-dot"></span>
           <span id="enemiesLeftText">0</span>
@@ -72,6 +74,7 @@
           <div id="abilityHint" class="ab-hint">РЫВОК</div>
         </div>
       </div>
+      <div class="training-only" id="trainingAbility"></div>
       <div class="piece-bar" id="pieceBar"></div>
       <div class="hud-hint">
         <span>[SHIFT] БЕГ</span>
@@ -82,77 +85,107 @@
 
     <!-- Authentic Hotline Miami–Style Fullscreen Title Menu -->
     <div id="menuOverlay" class="overlay hm-menu">
-      <div class="hm-vhs">REC ● 1.17</div>
-      <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
-
       <div class="hm-center">
-        <h1 class="hm-logo" data-text="chess-1007">chess-1007</h1>
-
-        <!-- Hero Showcase: Piece (left) + Weapon (right) with inline arrows -->
-        <div class="hm-hero-stage">
-          <div class="hm-hero-card">
-            <div class="hm-hero-head">
-              <button class="hm-arr" id="prevPieceBtn" aria-label="Предыдущая фигура">◀</button>
-              <strong id="selPieceVal" class="hm-hero-name">ПЕШКА</strong>
-              <button class="hm-arr" id="nextPieceBtn" aria-label="Следующая фигура">▶</button>
-            </div>
-            <div class="hm-hero-canvas-wrap">
-              <canvas id="previewPieceCanvas" width="14" height="14"></canvas>
-            </div>
-            <span id="previewPieceName" class="hm-preview-label">3 HP</span>
+        <header class="hm-profile">
+          <div class="hm-topline">
+            <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
+            <button id="menuFullscreenBtn" class="hm-fullscreen hidden" type="button" aria-pressed="false">На весь экран</button>
           </div>
-
-          <div class="hm-hero-card">
-            <div class="hm-hero-head">
-              <button class="hm-arr" id="prevWeaponBtn" aria-label="Предыдущее оружие">◀</button>
-              <strong id="selWeaponVal" class="hm-hero-name">УЗИ</strong>
-              <button class="hm-arr" id="nextWeaponBtn" aria-label="Следующее оружие">▶</button>
-            </div>
-            <div class="hm-hero-canvas-wrap hm-weapon-wrap">
-              <canvas id="previewWeaponCanvas" width="24" height="14"></canvas>
-            </div>
-            <span id="previewWeaponLvl" class="hm-preview-label">ОРУЖИЕ</span>
-          </div>
-        </div>
+          <h1 class="hm-logo">CHESS<span>1007</span></h1>
+          <button id="openArmoryBtn" class="hm-preview-row">
+            <canvas id="menuMiniPieceCanvas" width="14" height="14"></canvas>
+            <span><strong>НАСТРОЙКА БОЙЦА</strong>
+            <span id="menuMiniSummary" class="hm-preview-label">ПЕШКА · УЗИ · ПРОРЫВ</span></span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </header>
 
         <nav class="hm-list">
           <button id="continueBtn" class="hm-item hm-continue hidden">↻ ПРОДОЛЖИТЬ</button>
-          <button id="startBtn" class="hm-item hm-play">▶ ИГРАТЬ</button>
-
-          <div class="hm-item hm-cycle">
-            <button class="hm-arr" id="prevAbilityBtn" aria-label="Предыдущий навык">◀</button>
-            <span class="hm-cycle-text">НАВЫК: <strong id="selAbilityVal">ПРОРЫВ</strong></span>
-            <button class="hm-arr" id="nextAbilityBtn" aria-label="Следующий навык">▶</button>
-          </div>
-
-          <div class="hm-item hm-cycle">
-            <button class="hm-arr" id="prevColorBtn" aria-label="Предыдущий цвет">◀</button>
-            <span class="hm-cycle-text">СТИЛЬ: <strong id="selColorVal">КЛАССИКА</strong></span>
-            <button class="hm-arr" id="nextColorBtn" aria-label="Следующий цвет">▶</button>
-          </div>
-
-          <div class="hm-item hm-cycle">
-            <button class="hm-arr" id="prevHatBtn" aria-label="Предыдущий аксессуар">◀</button>
-            <span class="hm-cycle-text">ДЕТАЛЬ: <strong id="selHatVal">НЕТ</strong></span>
-            <button class="hm-arr" id="nextHatBtn" aria-label="Следующий аксессуар">▶</button>
-          </div>
+          <button id="startBtn" class="hm-item hm-play">НОВАЯ ИГРА</button>
 
           <div class="hm-item hm-cycle">
             <button class="hm-arr" id="prevMapBtn" aria-label="Предыдущая карта">◀</button>
-            <span class="hm-cycle-text">КАРТА: <strong id="selMapVal">ДОМ</strong></span>
+            <span class="hm-cycle-text">СТАРТОВАЯ КАРТА <strong id="selMapVal">ДОМ</strong></span>
             <button class="hm-arr" id="nextMapBtn" aria-label="Следующая карта">▶</button>
           </div>
 
-          <div class="hm-row-pair">
-            <button id="menuUpgradeBtn" class="hm-item">УЛУЧШЕНИЯ</button>
-            <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
-          </div>
           <button id="worldBtn" class="hm-item hm-world hidden">МИР 2: БОЛЬШИЕ</button>
-          <div class="hm-row-pair">
-            <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
-            <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
-          </div>
+          <button id="trainingBtn" class="hm-item">ТРЕНИРОВКА</button>
+          <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
+          <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
+          <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
         </nav>
+      </div>
+    </div>
+
+    <!-- Dedicated Fullscreen Character / Weapon / Skill / Customization Screen (exact sketch layout) -->
+    <div id="armoryOverlay" class="overlay armory-overlay hidden">
+      <div class="armory-full">
+        <div class="armory-topbar">
+          <div class="armory-title-wrap">
+            <h2>НАСТРОЙКА БОЙЦА</h2>
+          </div>
+          <div class="armory-coins" id="armoryCoinsVal">🪙 0</div>
+          <button id="closeArmoryX" class="modal-close-x" title="Закрыть (Esc)">✕</button>
+        </div>
+
+        <div class="armory-stage">
+          <div class="armory-col armory-col-piece">
+            <span class="armory-category">ФИГУРА</span>
+            <div class="armory-label-row">
+              <button class="armory-arr" id="prevPieceBtn" aria-label="Предыдущая фигура">◀</button>
+              <strong id="selPieceVal" class="armory-big-label">ПЕШКА</strong>
+              <button class="armory-arr" id="nextPieceBtn" aria-label="Следующая фигура">▶</button>
+            </div>
+            <div class="armory-sprite-big">
+              <canvas id="previewPieceCanvas" width="14" height="14"></canvas>
+            </div>
+            <span id="previewPieceName" class="armory-sub-badge">3 HP</span>
+          </div>
+
+          <div class="armory-col armory-col-weapon">
+            <span class="armory-category">ОРУЖИЕ</span>
+            <div class="armory-label-row">
+              <button class="armory-arr" id="prevWeaponBtn" aria-label="Предыдущее оружие">◀</button>
+              <strong id="selWeaponVal" class="armory-big-label">УЗИ</strong>
+              <button class="armory-arr" id="nextWeaponBtn" aria-label="Следующее оружие">▶</button>
+            </div>
+            <div class="armory-sprite-weapon">
+              <canvas id="previewWeaponCanvas" width="24" height="14"></canvas>
+            </div>
+            <span id="previewWeaponLvl" class="armory-sub-badge">УР. 0</span>
+          </div>
+        </div>
+
+        <div class="armory-options">
+          <div class="armory-opt">
+            <button class="armory-arr sm" id="prevAbilityBtn" aria-label="Предыдущий навык">◀</button>
+            <div class="armory-opt-text"><span>НАВЫК</span><strong id="selAbilityVal">ПРОРЫВ</strong></div>
+            <button class="armory-arr sm" id="nextAbilityBtn" aria-label="Следующий навык">▶</button>
+          </div>
+          <div class="armory-opt-col">
+            <div class="armory-opt">
+              <button class="armory-arr sm" id="prevColorBtn" aria-label="Предыдущий цвет">◀</button>
+              <div class="armory-opt-text"><span>СТИЛЬ</span><strong id="selColorVal">КЛАССИКА</strong></div>
+              <button class="armory-arr sm" id="nextColorBtn" aria-label="Следующий цвет">▶</button>
+            </div>
+            <button id="buyColorBtn" type="button" class="armory-buy hidden">КУПИТЬ</button>
+          </div>
+          <div class="armory-opt-col">
+            <div class="armory-opt">
+              <button class="armory-arr sm" id="prevHatBtn" aria-label="Предыдущий аксессуар">◀</button>
+              <div class="armory-opt-text"><span>ДЕТАЛЬ</span><strong id="selHatVal">НЕТ</strong></div>
+              <button class="armory-arr sm" id="nextHatBtn" aria-label="Следующий аксессуар">▶</button>
+            </div>
+            <button id="buyHatBtn" type="button" class="armory-buy hidden">КУПИТЬ</button>
+          </div>
+        </div>
+
+        <div class="armory-actions">
+          <button id="menuUpgradeBtn" class="px-btn-sec">УЛУЧШЕНИЯ</button>
+          <button id="closeArmoryBtn" class="px-btn-primary">ГОТОВО</button>
+        </div>
       </div>
     </div>
 
@@ -164,7 +197,7 @@
         <div class="modal-btns">
           <button id="resumeBtn" class="px-btn-primary">ДАЛЕЕ</button>
           <button id="settingsPauseBtn" class="px-btn-sec">НАСТРОЙКИ</button>
-          <button id="restartPauseBtn" class="px-btn-sec">РЕСТАРТ [R]</button>
+          <button id="restartPauseBtn" class="px-btn-sec"><span class="campaign-only">РЕСТАРТ [R]</span><span class="training-only">СБРОСИТЬ МИШЕНИ</span></button>
           <button id="menuPauseBtn" class="px-btn-ghost">МЕНЮ</button>
         </div>
       </div>
@@ -336,7 +369,8 @@
     <!-- Floor 100 Magnus Carlsen ELO Selector -->
     <div id="eloOverlay" class="overlay hidden">
       <div class="modal-panel elo-panel">
-        <div class="modal-kicker">// ЭТАЖ 100 · ШАНС</div>
+        <div class="modal-kicker" id="eloFloor">ЭТАЖ 100</div>
+        <button id="eloBackBtn" class="modal-close-x" type="button" aria-label="Вернуться в меню">✕</button>
         <h2 id="eloTitle">ВЫБЕРИ ELO МАГНУСА</h2>
         <p class="elo-sub">Чем выше ELO — тем сильнее твои фигуры (прыжок коня, урон, рикошет и HP).</p>
         <div id="eloGrid" class="elo-grid"></div>

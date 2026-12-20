@@ -4,7 +4,6 @@
   "description": "Пиксельный шахматный шутер в стиле Hotline Miami с настоящими шахматными дуэлями против гроссмейстеров.",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "landscape",
   "background_color": "#0f0718",
   "theme_color": "#0f0718",
   "icons": [
