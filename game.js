@@ -11,7 +11,19 @@
   const MAP_H = MAP_ROWS * TILE;
   const BEST_KEY = 'gambit_miami_best_v1';
   const SET_KEY = 'gambit_miami_settings_v1';
-  let settings = { music: true, sfx: true, fx: true, crt: true, lite: false, diff: 'normal' }; // easy | normal | hard
+  const SAVE_KEY = 'chess_1007_save_v1';
+  // Preserve the first pre-1.1 checkpoint separately from the live slot.
+  const LEGACY_KEY = 'chess_1007_before_1_1';
+  try {
+    const original = localStorage.getItem(SAVE_KEY);
+    const old = JSON.parse(original);
+    if (old?.floorNum >= 1 && !('pendingTape' in old) && !localStorage.getItem(LEGACY_KEY)) {
+      localStorage.setItem(LEGACY_KEY, original);
+    }
+  } catch {}
+  const PUZZLES_KEY = 'chess_1007_puzzles_v1';
+  let settings = { music: true, sfx: true, voice: true, fx: true, crt: true, lite: false, diff: 'normal', track: 0 }; // track: 0,1,2=MP3, 3=synth
+  const TRACK_LABELS = ['ТРЕК 1', 'ТРЕК 2', 'ТРЕК 3', 'СИНТ'];
   try {
     const saved = JSON.parse(localStorage.getItem(SET_KEY) || 'null');
     if (saved) settings = { ...settings, ...saved };
@@ -32,7 +44,11 @@
     document.body.classList.toggle('no-crt', !settings.crt || settings.lite);
     document.body.classList.toggle('lite-mode', !!settings.lite);
     if (setMusicBtn) { setMusicBtn.textContent = settings.music ? 'ВКЛ' : 'ВЫКЛ'; setMusicBtn.classList.toggle('on', settings.music); }
+    if (typeof setTrackBtn !== 'undefined' && setTrackBtn) { setTrackBtn.textContent = TRACK_LABELS[settings.track % TRACK_LABELS.length] || 'ТРЕК 1'; }
     if (setSfxBtn) { setSfxBtn.textContent = settings.sfx ? 'ВКЛ' : 'ВЫКЛ'; setSfxBtn.classList.toggle('on', settings.sfx); }
+    setVoiceBtn.textContent = settings.voice ? 'ВКЛ' : 'ВЫКЛ';
+    setVoiceBtn.classList.toggle('on', settings.voice);
+    if (!settings.voice || !settings.sfx) silenceCommentator();
     if (setFxBtn) { setFxBtn.textContent = settings.fx ? 'ВКЛ' : 'ВЫКЛ'; setFxBtn.classList.toggle('on', settings.fx); }
     if (setCrtBtn) { setCrtBtn.textContent = settings.crt ? 'ВКЛ' : 'ВЫКЛ'; setCrtBtn.classList.toggle('on', settings.crt); }
     if (setLiteBtn) { setLiteBtn.textContent = settings.lite ? 'ВКЛ' : 'ВЫКЛ'; setLiteBtn.classList.toggle('on', settings.lite); }
@@ -40,41 +56,76 @@
       setDiffBtn.textContent = DIFF_LABELS[settings.diff] || 'НОРМА';
     }
     if (muteBtn) muteBtn.textContent = (!settings.music && !settings.sfx) ? '🔇' : '🔊';
+    if (typeof sfx !== 'undefined' && sfx) sfx.syncMusic();
   };
 
   // ==================== CHESS MASKS / PIECES ====================
-  const PIECES = [
+  const CLASSIC_PIECES = [
     {
-      id: 'pawn', key: '1', name: 'ПЕШКА', role: 'УЗИ · РЫВОК',
+      id: 'pawn', key: '1', name: 'ПЕШКА', role: 'УЗИ · РЫВОК', world: 1,
       abilityName: 'ПРОРЫВ', abilityHint: 'РЫВОК+ЩИТ',
       baseHp: 3, speed: 118, fireRate: 0.13, cooldown: 1.8, energyCost: 0, abilityEnergy: 0, accent: '#ffe24a',
     },
     {
-      id: 'knight', key: '2', name: 'КОНЬ', role: 'ДРОБОВИК · ПРЫЖОК',
+      id: 'knight', key: '2', name: 'КОНЬ', role: 'ДРОБОВИК · ПРЫЖОК', world: 1,
       abilityName: 'ХОД КОНЁМ', abilityHint: 'УДАР СВЕРХУ',
       baseHp: 4, speed: 112, fireRate: 0.48, cooldown: 2.6, energyCost: 0, abilityEnergy: 0, accent: '#19f0e8',
     },
     {
-      id: 'bishop', key: '3', name: 'СЛОН', role: 'РИКОШЕТ · X-ЛУЧ',
+      id: 'bishop', key: '3', name: 'СЛОН', role: 'РИКОШЕТ · X-ЛУЧ', world: 1,
       abilityName: 'X-ЛУЧ', abilityHint: '4 ЛУЧА',
       baseHp: 4, speed: 120, fireRate: 0.30, cooldown: 3.3, energyCost: 0, abilityEnergy: 10, accent: '#7cb5ff',
     },
     {
-      id: 'rook', key: '4', name: 'ЛАДЬЯ', role: 'ПУШКА · ТАРАН',
+      id: 'rook', key: '4', name: 'ЛАДЬЯ', role: 'ПУШКА · ТАРАН', world: 1,
       abilityName: 'РОКИРОВКА', abilityHint: 'ТАРАН',
       baseHp: 6, speed: 96, fireRate: 0.54, cooldown: 3.4, energyCost: 0, abilityEnergy: 10, accent: '#ff8a47',
     },
     {
-      id: 'queen', key: '5', name: 'ФЕРЗЬ', role: 'ШТОРМ · КОЛЬЦО',
+      id: 'queen', key: '5', name: 'ФЕРЗЬ', role: 'ШТОРМ · КОЛЬЦО', world: 1,
       abilityName: 'МАТ-КОЛЬЦО', abilityHint: '12 КЛИНКОВ',
       baseHp: 5, speed: 116, fireRate: 0.16, cooldown: 4.0, energyCost: 3.5, abilityEnergy: 20, accent: '#ff2e93',
     },
     {
-      id: 'king', key: '6', name: 'КОРОЛЬ', role: 'СФЕРА · ЩИТ',
+      id: 'king', key: '6', name: 'КОРОЛЬ', role: 'СФЕРА · ЩИТ', world: 1,
       abilityName: 'ИМПУЛЬС', abilityHint: 'СТЕРЕТЬ ПУЛИ',
       baseHp: 7, speed: 100, fireRate: 0.38, cooldown: 4.6, energyCost: 0, abilityEnergy: 15, accent: '#ffe24a',
     },
   ];
+  // World 2: "Большие шахматы" (Fairy Chess pieces unlocked after Floor 100 Magnus duel!)
+  const FAIRY_PIECES = [
+    {
+      id: 'archbishop', key: '7', name: 'АРХИЕПИСКОП', role: 'NB · ПРИНЦЕССА (1)', world: 2,
+      abilityName: 'СЛОН+КОНЬ', abilityHint: 'ПРЫЖОК+ЛУЧ',
+      baseHp: 5, speed: 120, fireRate: 0.28, cooldown: 2.5, energyCost: 0, abilityEnergy: 8, accent: '#5cc8ff',
+    },
+    {
+      id: 'chancellor', key: '8', name: 'КАНЦЛЕР', role: 'RN · ИМПЕРАТРИЦА (1)', world: 2,
+      abilityName: 'ЛАДЬЯ+КОНЬ', abilityHint: 'ТАРАН+УДАР',
+      baseHp: 6, speed: 106, fireRate: 0.42, cooldown: 2.7, energyCost: 0, abilityEnergy: 10, accent: '#ff8a47',
+    },
+    {
+      id: 'superknight', key: '9', name: 'СУПЕРКОНЬ', role: 'NLJ · БУЙВОЛ (1)', world: 2,
+      abilityName: 'МЕГА-ПРЫЖОК', abilityHint: '2x1/3x1/3x2',
+      baseHp: 5, speed: 118, fireRate: 0.36, cooldown: 2.2, energyCost: 0, abilityEnergy: 0, accent: '#19f0e8',
+    },
+    {
+      id: 'rose', key: '0', name: 'РОЗА', role: 'qN · ЦЕПЬ ПРЫЖКОВ (1)', world: 2,
+      abilityName: 'ВОСЬМИУГОЛЬНИК', abilityHint: 'СЕРИЯ РЫВКОВ',
+      baseHp: 4, speed: 126, fireRate: 0.22, cooldown: 3.1, energyCost: 0, abilityEnergy: 12, accent: '#ff2e93',
+    },
+    {
+      id: 'unicorn', key: '-', name: 'ЕДИНОРОГ', role: 'FD · ПРЫГУН (2)', world: 2,
+      abilityName: 'ФАЗОВЫЙ ШАГ', abilityHint: 'ДИАГ/ПРЯМОЙ',
+      baseHp: 4, speed: 124, fireRate: 0.26, cooldown: 2.4, energyCost: 0, abilityEnergy: 8, accent: '#d46bff',
+    },
+    {
+      id: 'wfa', key: '=', name: 'WFA', role: 'СЛОН / СОЛДАТ (2)', world: 2,
+      abilityName: 'СКАЧОК x2', abilityHint: 'КОРОЛЬ+ПРЫЖОК',
+      baseHp: 5, speed: 112, fireRate: 0.30, cooldown: 2.5, energyCost: 0, abilityEnergy: 6, accent: '#4eff8b',
+    },
+  ];
+  const PIECES = [...CLASSIC_PIECES, ...FAIRY_PIECES];
   const PIECE_MAP = Object.fromEntries(PIECES.map((p) => [p.id, p]));
 
   // ==================== HANDCRAFTED 14x14 PIXEL SPRITES ====================
@@ -224,6 +275,102 @@
       '.OOOOOOOOOOOOO',
       '..............',
     ],
+    archbishop: [
+      '......OO......',
+      '.....OAAO.....',
+      '....OHHBAO....',
+      '...OHBBBAO....',
+      '..OHHBBBSO....',
+      '...OHBBBSO....',
+      '....OBBBSO....',
+      '...OHBBBSSO...',
+      '....OBBSSO....',
+      '...OHBBBSSO...',
+      '..OHBBBBBSSO..',
+      '..OOOOOOOOOO..',
+      '..............',
+      '..............',
+    ],
+    chancellor: [
+      '..OO..OO..OO..',
+      '..OBOOBBOOBO..',
+      '..OBHBBBBBBO..',
+      '...OHBBBBAAO..',
+      '..OHBBBBBSSO..',
+      '...OBBBBBSSO..',
+      '....OBBSSO....',
+      '...OHBBBSSO...',
+      '...OBBBBSSO...',
+      '..OHBBBBBBSSO.',
+      '..OBBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    superknight: [
+      '....OOOOOO....',
+      '...OHAAAAAO...',
+      '..OHBBBBBBBO..',
+      '.OHBOOBBBBBSO.',
+      '.OHBBBBBBBBSO.',
+      '..OOOBBBBBBSO.',
+      '.....OBBBBBBO.',
+      '....OHBBBBSSO.',
+      '...OHBBBBSSOO.',
+      '...OBBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    rose: [
+      '.....OOOO.....',
+      '...OOAAAAOO...',
+      '..OAHHHHHHAO..',
+      '.OAHBAOOABHAO.',
+      '.OAHBAAAAHBHO.',
+      '.OABHAAAABSAO.',
+      '..OAHBBBBHAO..',
+      '...OOABBAOO...',
+      '....OHBBSSO...',
+      '...OHBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    unicorn: [
+      '......OO......',
+      '.....OAAO.....',
+      '....OAHHO.....',
+      '...OOHHBBBO...',
+      '..OHBBOBBBBO..',
+      '..OHBBBBBBBSO.',
+      '...OOBBBBBBSO.',
+      '....OHBBBBSSO.',
+      '...OHBBBBSSO..',
+      '...OBBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    wfa: [
+      '.....OOOO.....',
+      '....OAAAAO....',
+      '...OHHBBHHO...',
+      '...OOBBBBOO...',
+      '....OHBBSSO...',
+      '..OOOBBBBSOOO.',
+      '.OHHBBBBBBHHO.',
+      '..OOHBBBBSSOO.',
+      '...OBBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OBBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
   };
 
   function createSpriteCanvas(pieceId, palette) {
@@ -358,8 +505,18 @@
     ],
   };
 
+  // Weapon fallback mapping for World 2 fairy-chess pieces
+  const WEAPON_ART_ALIAS = {
+    archbishop: 'bishop',
+    chancellor: 'rook',
+    superknight: 'knight',
+    rose: 'queen',
+    unicorn: 'cyber',
+    wfa: 'palach',
+  };
   function buildWeaponSprite(id, accent) {
-    const rows = WEAPON_ART[id] || WEAPON_ART.pawn;
+    const key = WEAPON_ART_ALIAS[id] || id;
+    const rows = WEAPON_ART[key] || WEAPON_ART.pawn;
     const h = rows.length;
     const w = rows[0].length;
     const c = document.createElement('canvas');
@@ -401,7 +558,8 @@
   ];
 
   // '#' = wall, '.' = floor, 'P' = player spawn (28x17)
-  // 3 distinct locations, each with its own multi-floor layouts & palettes!
+  // Destructible cover: B shelf/desk, S sofa, D bed, F plant, C column,
+  // V vent, A speaker, M mixing console. Only . and P are walkable at spawn.
   const LOCATIONS = [
     {
       id: 'house',
@@ -412,21 +570,21 @@
           palette: { name: 'ГОСТИНАЯ', t1: '#3b242c', t2: '#2a1820', wall: '#12080d', wallTop: '#ff9a3c', bg: '#180a10' },
           map: [
             '############################',
-            '#..........#....#..........#',
-            '#..####....#....#...###....#',
-            '#..........#....#..........#',
-            '#.....######....######.....#',
+            '#BBBB..#........F#.........#',
+            '#.....F#.........#..BBBB...#',
+            '#......#.........#.........#',
+            '#......#..SSSS...#...BB....#',
+            '#................#.......F.#',
+            '#..SS............#.........#',
+            '#......#....BB....####..####',
+            '#......#...................#',
+            '#......#F.P......#.........#',
+            '#####..####...####...SSSS..#',
+            '#................#.........#',
             '#..........................#',
-            '#####..###........###..#####',
-            '#......#............#......#',
-            '#...P..#....####....#......#',
-            '#......#............#......#',
-            '#####..###........###..#####',
-            '#..........................#',
-            '#.....######....######.....#',
-            '#..###.....#....#.....###..#',
-            '#..........#....#..........#',
-            '#..........................#',
+            '#...................BB.....#',
+            '#.SSS.....BBBBB.F#.........#',
+            '#................#........F#',
             '############################',
           ],
         },
@@ -435,21 +593,21 @@
           palette: { name: 'СПАЛЬНИ', t1: '#33223d', t2: '#24162c', wall: '#0e0712', wallTop: '#ff2e93', bg: '#14091b' },
           map: [
             '############################',
-            '#......#.......#.......#...#',
-            '#..##..#..###..#..###..#...#',
-            '#......#.......#.......#...#',
-            '###.####.###.#####.###.##.##',
+            '#........#.DD.....#......F.#',
+            '#.DD.....#........#.DD.....#',
+            '#........#.....BB.#........#',
+            '#........#........#........#',
+            '#.......F#........#........#',
+            '#####..######..######..#####',
+            '#............P.............#',
+            '#....BB.............BB.....#',
             '#..........................#',
-            '#..........................#',
-            '#..P...###..###..###.......#',
-            '#..........................#',
-            '#..........................#',
-            '###.####.###.#####.###.##.##',
-            '#......#.......#.......#...#',
-            '#..##..#..###..#..###..#...#',
-            '#......#.......#.......#...#',
-            '#......#.......#.......#...#',
-            '#..........................#',
+            '###..######..######..#######',
+            '#.....F#........#..........#',
+            '#......#........#.......BB.#',
+            '#.DD...#.DD.....#..........#',
+            '#......#........#..SSSS....#',
+            '#......#.......F#..........#',
             '############################',
           ],
         },
@@ -458,21 +616,21 @@
           palette: { name: 'ПЕНТХАУС', t1: '#42202b', t2: '#2f151e', wall: '#12060a', wallTop: '#ffe24a', bg: '#1a080e' },
           map: [
             '############################',
-            '#..........................#',
-            '#..##..................##..#',
-            '#..##..####..##..####..##..#',
-            '#..........................#',
-            '#......#............#......#',
-            '#..##..#...##..##...#..##..#',
-            '#..##......##..##......##..#',
-            '#......P...##..##..........#',
-            '#..##......##..##......##..#',
-            '#..##..#...##..##...#..##..#',
-            '#......#............#......#',
-            '#..........................#',
-            '#..##..####..##..####..##..#',
-            '#..##..................##..#',
-            '#..........................#',
+            '#.....#....#..............F#',
+            '#.BB..#....#...BBBB........#',
+            '#..........#...............#',
+            '#.........F#...............#',
+            '#######..###..#######..SSS.#',
+            '#...................#......#',
+            '#..........SSSSS....#......#',
+            '#.BB..#.............#......#',
+            '#.....#.............#..BB..#',
+            '#.....#######..######......#',
+            '#...........#..............#',
+            '#....P......#..............#',
+            '#.......BB..#..SSS..#......#',
+            '#...................#F.....#',
+            '#F..................#......#',
             '############################',
           ],
         },
@@ -487,21 +645,21 @@
           palette: PALETTES[0],
           map: [
             '############################',
+            '#........#........#........#',
+            '#..BBB...#........#...BBB..#',
             '#..........................#',
-            '#..###......#..#......###..#',
-            '#..#........#..#........#..#',
-            '#..#...##..........##...#..#',
-            '#......#............#......#',
-            '#......#....####....#......#',
-            '#..##.......#..#.......##..#',
-            '#..##...P...#..#.......##..#',
-            '#..##.......#..#.......##..#',
-            '#......#....####....#......#',
-            '#......#............#......#',
-            '#..#...##..........##...#..#',
-            '#..#........#..#........#..#',
-            '#..###......#..#......###..#',
+            '#.........FBBBBBBF.........#',
+            '#####..###........###..#####',
             '#..........................#',
+            '#.....CC............CC.....#',
+            '#.....CC............CC.....#',
+            '#.........C......C.........#',
+            '#.SS....................SS.#',
+            '#..........................#',
+            '#.....CC.....P......CC.....#',
+            '#.....CC............CC.....#',
+            '#..........................#',
+            '#F........................F#',
             '############################',
           ],
         },
@@ -510,21 +668,21 @@
           palette: PALETTES[1],
           map: [
             '############################',
-            '#.......#..........#.......#',
-            '#..###..#...####...#..###..#',
-            '#..#....#..........#....#..#',
-            '#.......#...#..#...#.......#',
-            '#..###......#..#......###..#',
-            '#...........#..#...........#',
-            '#..#..##............##..#..#',
-            '#..#..##...P............#..#',
-            '#..#..##............##..#..#',
-            '#...........#..#...........#',
-            '#..###......#..#......###..#',
-            '#.......#...#..#...#.......#',
-            '#..#....#..........#....#..#',
-            '#..###..#...####...#..###..#',
-            '#.......#..........#.......#',
+            '#.DD..#...DD.##.DD...#.DD..#',
+            '#.....#......##......#.....#',
+            '#.....#......##......#.....#',
+            '#.....#......##......#.....#',
+            '####..#..####..####..#..####',
+            '#..........................#',
+            '#..........................#',
+            '#F..P...C...C..C...C......F#',
+            '#..........................#',
+            '#..........................#',
+            '####..#..####..####..#..####',
+            '#.....#......##......#.....#',
+            '#.....#......##......#.....#',
+            '#.DD..#...DD.##.DD...#.DD..#',
+            '#.....#......##......#.....#',
             '############################',
           ],
         },
@@ -533,21 +691,21 @@
           palette: PALETTES[4],
           map: [
             '############################',
-            '#...#..................#...#',
-            '#...#..###...##...###..#...#',
-            '#......#.#........#.#......#',
-            '#..##..#.#...##...#.#..##..#',
-            '#..##........##........##..#',
-            '#......##..........##......#',
-            '#..#...##....##....##...#..#',
-            '#..#.......P.##.........#..#',
-            '#..#...##....##....##...#..#',
-            '#......##..........##......#',
-            '#..##........##........##..#',
-            '#..##..#.#...##...#.#..##..#',
-            '#......#.#........#.#......#',
-            '#...#..###...##...###..#...#',
-            '#...#..................#...#',
+            '#..........................#',
+            '#.......#..........#.......#',
+            '#..VVV..#..........#..VVV..#',
+            '#..VVV..#..######..#..VVV..#',
+            '#.......#..........#.......#',
+            '#.......#..........#.......#',
+            '#..........................#',
+            '#....VV....C.P..C....VV....#',
+            '#..........................#',
+            '#.......#..........#.......#',
+            '#.......#..........#.......#',
+            '#..VVV..#..######..#..VVV..#',
+            '#..VVV..#..........#..VVV..#',
+            '#.......#..........#.......#',
+            '#..........................#',
             '############################',
           ],
         },
@@ -562,21 +720,21 @@
           palette: PALETTES[3],
           map: [
             '############################',
+            '#....#................#....#',
+            '#....#................#....#',
+            '#....#..AA.MMMMMM.AA..#....#',
+            '#....#..AA........AA..#....#',
+            '#.SS....................SS.#',
             '#..........................#',
-            '#.####...####..####...####.#',
-            '#.#..#................#..#.#',
-            '#.#......##......##......#.#',
-            '#....#...#........#...#....#',
-            '#..#.#...#...##...#...#.#..#',
-            '#..#.........##.........#..#',
-            '#..#..P......##.........#..#',
-            '#..#.........##.........#..#',
-            '#..#.#...#...##...#...#.#..#',
-            '#....#...#........#...#....#',
-            '#.#......##......##......#.#',
-            '#.#..#................#..#.#',
-            '#.####...####..####...####.#',
-            '#..........................#',
+            '#....#................#....#',
+            '#....#..A..........A..#....#',
+            '#....#................#....#',
+            '#............P.............#',
+            '#.SS....................SS.#',
+            '#....#..AA........AA..#....#',
+            '#....#..AA........AA..#....#',
+            '#....#................#....#',
+            '#....#................#....#',
             '############################',
           ],
         },
@@ -585,21 +743,21 @@
           palette: PALETTES[2],
           map: [
             '############################',
-            '#....#................#....#',
-            '#....#...####..####...#....#',
+            '#F.......#........#.......F#',
+            '#..SSSS..#........#..SSSS..#',
+            '#........#...AA...#........#',
             '#..........................#',
-            '#..###...#........#...###..#',
-            '#..#.#...#...##...#...#.#..#',
-            '#..#.#.......##.......#.#..#',
-            '#............##............#',
-            '#.....P..###.##.###........#',
-            '#............##............#',
-            '#..#.#.......##.......#.#..#',
-            '#..#.#...#...##...#...#.#..#',
-            '#..###...#........#...###..#',
+            '#.......A..........A.......#',
+            '####..####........####..####',
+            '#...........MMMM...........#',
+            '#.....P.....MMMM...........#',
             '#..........................#',
-            '#....#...####..####...#....#',
-            '#....#................#....#',
+            '####..####........####..####',
+            '#.......A..........A.......#',
+            '#............AA............#',
+            '#........#........#........#',
+            '#..SSSS..#........#..SSSS..#',
+            '#F.......#........#.......F#',
             '############################',
           ],
         },
@@ -609,19 +767,19 @@
           map: [
             '############################',
             '#..........................#',
-            '#...##...##......##...##...#',
-            '#...##...##......##...##...#',
+            '#..........................#',
+            '#..........................#',
+            '#######.AA.MMMMMM.AA.#######',
+            '#.....#.AA........AA.#.....#',
+            '#.....#..............#.....#',
+            '#..A..#..............#..A..#',
+            '#..A..#..............#..A..#',
+            '#.........AA....AA.........#',
             '#..........................#',
             '#..#####............#####..#',
-            '#..#....................#..#',
-            '#..#....###..##..###....#..#',
-            '#....P..###..##..###.......#',
-            '#..#....###..##..###....#..#',
-            '#..#....................#..#',
-            '#..#####............#####..#',
-            '#..........................#',
-            '#...##...##......##...##...#',
-            '#...##...##......##...##...#',
+            '#............AA............#',
+            '#...........P..............#',
+            '#..SSSS..............SSSS..#',
             '#..........................#',
             '############################',
           ],
@@ -631,13 +789,82 @@
   ];
   const LOCATION_MAP = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
 
-  // ==================== AUDIO + SYNTHWAVE BEAT ====================
+  // ==================== AUDIO + REAL MP3 TRACKS + SYNTHWAVE FALLBACK ====================
   class RetroAudio {
     constructor() {
       this.ctx = null;
       this.muted = false;
       this.beatStep = 0;
       this.beatTimer = 0;
+      this.tracks = ['audio/track1.mp3', 'audio/track2.mp3', 'audio/track3.mp3'];
+      this.mp3Failed = false;
+      this.bgm = null;
+      this.currentTrack = -1;
+      this.fullScreamAudio = null;
+      this.initBgm();
+    }
+
+    preloadScreams() {
+      if (this.fullScreamAudio) return;
+      try {
+        this.fullScreamAudio = new Audio('audio/scream_full.mp3');
+        this.fullScreamAudio.preload = 'auto';
+        this.fullScreamAudio.volume = 0.30; // Quiet background layer — never ducks the music!
+      } catch {
+        this.fullScreamAudio = null;
+      }
+    }
+
+    playFullScream() {
+      if (this.muted || !settings.sfx) return;
+      if (!this.fullScreamAudio) this.preloadScreams();
+      if (!this.fullScreamAudio) return;
+      try {
+        this.fullScreamAudio.currentTime = 0;
+        this.fullScreamAudio.volume = 0.30;
+        this.fullScreamAudio.play().catch(() => {});
+      } catch {}
+    }
+
+    initBgm() {
+      try {
+        this.bgm = new Audio();
+        this.bgm.preload = 'none';
+        this.bgm.volume = 0.55;
+        this.bgm.addEventListener('ended', () => {
+          if (settings.track < 3 && settings.music && !this.muted) {
+            const next = (this.currentTrack + 1) % this.tracks.length;
+            this.playTrack(next);
+          }
+        });
+        this.bgm.addEventListener('error', () => {
+          this.mp3Failed = true;
+        });
+      } catch {
+        this.bgm = null;
+        this.mp3Failed = true;
+      }
+    }
+
+    playTrack(idx) {
+      if (!this.bgm || this.mp3Failed) return;
+      const target = idx % this.tracks.length;
+      if (this.currentTrack !== target || !this.bgm.src) {
+        this.currentTrack = target;
+        this.bgm.src = this.tracks[target];
+      }
+      if (settings.music && !this.muted && settings.track < 3) {
+        this.bgm.play().catch(() => {});
+      }
+    }
+
+    syncMusic() {
+      if (!this.bgm) return;
+      if (this.muted || !settings.music || settings.track >= 3) {
+        try { this.bgm.pause(); } catch {}
+      } else {
+        this.playTrack(settings.track);
+      }
     }
 
     unlock() {
@@ -649,10 +876,14 @@
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      this.preloadScreams();
+      this.syncMusic();
     }
 
     toggleMute() {
       this.muted = !this.muted;
+      if (this.muted) silenceCommentator();
+      this.syncMusic();
       return this.muted;
     }
 
@@ -694,10 +925,15 @@
       s.start(t);
     }
 
-    // Full Hotline Miami-inspired 3-track procedural synthwave soundtrack
+    // Use real MP3 playlist when track 0-2 is active; fallback to synthwave on track 3 or error
     tickBeat(dt, active, trackIdx = 0) {
-      if (this.muted || !settings.music || !this.ctx) return;
-      if (!active) return;
+      if (this.muted || !settings.music || !active) return;
+      const useMp3 = settings.track < 3 && this.bgm && !this.mp3Failed;
+      if (useMp3) {
+        if (this.bgm.paused) this.playTrack(settings.track);
+        return;
+      }
+      if (!this.ctx) return;
 
       const track = trackIdx % 3;
       const stepDur = track === 0 ? 0.118 : track === 1 ? 0.113 : 0.108; // ~127-139 BPM 16th notes
@@ -803,6 +1039,94 @@
     }
     ability() { this.tone('sawtooth', 260, 880, 0.16, 0.07); }
     slam() { this.noise(0.18, 0.14, 480); this.tone('sine', 120, 34, 0.2, 0.12); }
+    reloadStart() { this.noise(0.06, 0.08, 2600); this.tone('triangle', 420, 180, 0.07, 0.07); }
+    reloadDone() { this.noise(0.05, 0.09, 3400); this.tone('square', 280, 520, 0.06, 0.06, 0); this.tone('square', 520, 740, 0.07, 0.07, 0.07); }
+    scream(pieceType = 'pawn', isBoss = false) {
+      if (this.muted || !settings.sfx || !this.ctx) return;
+      // Full 13-second scream is handled separately on 1 piece during floors 25-100!
+      const t = this.ctx.currentTime;
+      let fStart = 680;
+      let fEnd = 210;
+      let dur = 0.30;
+      if (isBoss) { fStart = 720; fEnd = 105; dur = 0.68; }
+      else if (pieceType === 'queen' || pieceType === 'rose') { fStart = 940; fEnd = 290; dur = 0.45; }
+      else if (pieceType === 'rook' || pieceType === 'king' || pieceType === 'chancellor') { fStart = 360; fEnd = 92; dur = 0.42; }
+      else if (pieceType === 'knight' || pieceType === 'bishop' || pieceType === 'superknight' || pieceType === 'archbishop') { fStart = 590; fEnd = 155; dur = 0.36; }
+      fStart *= (0.9 + Math.random() * 0.22);
+
+      // Vocal cord sawtooth + harmonic + breathy bandpass noise scream
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoG = this.ctx.createGain();
+      const filt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+
+      o1.type = 'sawtooth';
+      o2.type = 'triangle';
+      o1.frequency.setValueAtTime(fStart, t);
+      o1.frequency.exponentialRampToValueAtTime(Math.max(45, fEnd), t + dur);
+      o2.frequency.setValueAtTime(fStart * 1.48, t);
+      o2.frequency.exponentialRampToValueAtTime(Math.max(55, fEnd * 1.32), t + dur);
+
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(14 + Math.random() * 6, t);
+      lfoG.gain.setValueAtTime(isBoss ? 36 : 24, t);
+      lfo.connect(lfoG);
+      lfoG.connect(o1.frequency);
+
+      filt.type = 'bandpass';
+      filt.Q.setValueAtTime(2.6, t);
+      filt.frequency.setValueAtTime(fStart * 1.6, t);
+      filt.frequency.exponentialRampToValueAtTime(Math.max(240, fEnd * 1.9), t + dur);
+
+      const peak = isBoss ? 0.13 : 0.082;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.02);
+      g.gain.setValueAtTime(peak * 0.85, t + dur * 0.38);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      o1.connect(filt);
+      o2.connect(filt);
+      filt.connect(g);
+      g.connect(this.ctx.destination);
+
+      o1.start(t); o2.start(t); lfo.start(t);
+      o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+      // Breathy throat rasp layer
+      this.noise(dur * 0.72, isBoss ? 0.095 : 0.055, isBoss ? 1400 : 1950);
+    }
+    breath(intensity = 0.7) {
+      if (this.muted || !settings.sfx || !this.ctx) return;
+      const lvl = clamp(intensity, 0.25, 1.0);
+      const t = this.ctx.currentTime;
+      const makePhase = (offset, dur, f1, f2, peak) => {
+        const len = Math.max(64, Math.floor(this.ctx.sampleRate * dur));
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.Q.setValueAtTime(1.8, t + offset);
+        filt.frequency.setValueAtTime(f1, t + offset);
+        filt.frequency.exponentialRampToValueAtTime(f2, t + offset + dur);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t + offset);
+        g.gain.linearRampToValueAtTime(peak, t + offset + dur * 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + offset + dur);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(t + offset);
+      };
+      // Inhale (rising airy hiss) + exhale (deeper heavy sigh)
+      const inDur = 0.24 + (1 - lvl) * 0.14;
+      const exDur = 0.30 + (1 - lvl) * 0.16;
+      makePhase(0, inDur, 460, 960, 0.045 + lvl * 0.055);
+      makePhase(inDur + 0.05, exDur, 860, 320, 0.05 + lvl * 0.065);
+    }
   }
 
   // ==================== DOM & CANVASES ====================
@@ -815,6 +1139,251 @@
   lowCanvas.height = LOW_H;
   const ctx = lowCanvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
+
+  // Static floor tile cache (1 drawImage instead of 1428 fillRects per frame!)
+  const mapCanvas = document.createElement('canvas');
+  mapCanvas.width = MAP_W;
+  mapCanvas.height = MAP_H;
+  const mctx = mapCanvas.getContext('2d');
+  mctx.imageSmoothingEnabled = false;
+
+  // Smart BFS flow-field distance map for enemy wall-avoidance pathfinding
+  let flowDist = new Int16Array(MAP_COLS * MAP_ROWS);
+  let lastFlowTx = -1;
+  let lastFlowTy = -1;
+  const bfsQueue = new Int16Array(MAP_COLS * MAP_ROWS);
+  const wallHp = new Uint8Array(MAP_COLS * MAP_ROWS);
+  const destroyedWalls = new Uint8Array(MAP_COLS * MAP_ROWS);
+  const WALL_MAX_HP = 10;
+
+  // Draw scenery once per floor, including the surface under destructible props.
+  function drawFloorTile(tx, ty) {
+    const x = tx * TILE, y = ty * TILE;
+    const variant = (floorNum - 1) % 3;
+    function rect(color, dx, dy, w, h) {
+      mctx.fillStyle = color;
+      mctx.fillRect(x + dx, y + dy, w, h);
+    }
+    if (selectedLocation === 'house') {
+      const wood = ['#4a2925','#432427','#52302a','#452626'];
+      for (let i = 0; i < 3; i++) {
+        rect(wood[(tx + ty * 3 + i) % 4], 0, i * 8, 24, 8);
+        rect('#30191e', 0, i * 8, 24, 1);
+        rect('#321920', ((i + ty) % 2) * 12, i * 8, 1, 8);
+        rect('#64392d', (tx * 7 + i * 3) % 16, i * 8 + 3, 7, 1);
+      }
+      const [left,top,right,bottom] = [[9,5,15,9],[8,7,19,9],[8,6,18,9]][variant];
+      if (tx >= left && tx <= right && ty >= top && ty <= bottom) {
+        rect('#581d37',0,0,24,24);
+        for (let i = 0; i < 5; i++) {
+          const w = 1 + 2 * Math.min(i,4-i);
+          rect('#80374a',12-w,5+i*3,w*2,3);
+        }
+        for (const pad of [1,4]) {
+          if (tx === left) rect('#b8704d',pad,0,1,24);
+          if (tx === right) rect('#b8704d',23-pad,0,1,24);
+          if (ty === top) rect('#b8704d',0,pad,24,1);
+          if (ty === bottom) rect('#b8704d',0,23-pad,24,1);
+        }
+      }
+    } else if (selectedLocation === 'hotel') {
+      const roof = variant === 2;
+      rect(roof ? '#192839' : '#282034',0,0,24,24);
+      rect(roof ? '#28384c' : (tx+ty)%2 ? '#504355' : '#43384b',1,1,23,23);
+      rect(roof ? '#415166' : '#655468',2,1,21,1);
+      rect('#9d835a',0,0,3,3);
+      const lane = variant === 0 ? tx : ty;
+      const start = variant === 0 ? 12 : 7;
+      if (!roof && lane >= start && lane < start + 3 + (variant === 0 ? 1 : 0)) {
+        rect('#641c37',0,0,24,24);
+        rect('#833047',9,9,6,6);
+        rect('#b36c4c',11,11,2,2);
+        for (const pad of [1,5]) {
+          if (variant === 0 && (tx === 12 || tx === 15)) rect('#ce995d',tx === 12 ? pad : 23-pad,0,2,24);
+          if (variant === 1 && (ty === 7 || ty === 9)) rect('#ce995d',0,ty === 7 ? pad : 23-pad,24,2);
+        }
+      }
+      if (roof && (tx === 1 || tx === 26 || ty === 1 || ty === 15)) {
+        for (let k = 0; k < 4; k++) rect('#af7836',k*6,3,3,4);
+      }
+    } else {
+      const colors = ['#42205f','#163f60','#631b55','#262664','#163953'];
+      const lit = tx >= 7 && tx <= 20 && ty >= 4 && ty <= 12;
+      const tone = colors[(tx * 3 + ty * 7 + tx * ty + variant) % colors.length];
+      rect('#0c0c25',0,0,24,24);
+      rect(lit ? tone : palette.t2,1,1,22,22);
+      rect(lit ? '#ffffff21' : '#ffffff0d',2,2,20,1);
+      if (tx === 6 || tx === 21) rect('#15849c',10,0,2,24);
+      if (ty === 3 || ty === 13) rect('#af257b',0,11,24,2);
+    }
+  }
+
+  function drawObstacle(tx, ty, tile) {
+    const x = tx * TILE, y = ty * TILE;
+    const box = (color, dx, dy, w, h) => {
+      mctx.fillStyle = color;
+      mctx.fillRect(x + dx, y + dy, w, h);
+    };
+    const ink = '#100b1c';
+    const accent = selectedLocation === 'hotel' ? '#f1c883' : palette.wallTop;
+    box(ink,0,0,24,24);
+    switch (tile) {
+      case '#': {
+        const wall = selectedLocation === 'house' ? '#7a4132' : selectedLocation === 'hotel' ? '#5a4351' : '#39235b';
+        box(wall,0,1,24,18);
+        box(palette.wall,1,4,22,12);
+        box(accent,0,1,24,2);
+        box('#ffffff19',2,5,20,9);
+        if (selectedLocation === 'club') box('#167897',2,17,20,1);
+        break;
+      }
+      case 'B': // shelves and reception counters
+        box('#885237',0,1,24,19);
+        box('#c78c57',0,2,24,2);
+        box('#48242a',1,6,22,11);
+        if (selectedLocation === 'house') {
+          ['#bb5156','#d9a752','#46988d','#7d5283','#c48349'].forEach((c,i) => box(c,2+i*4,7+i%3,3,9-i%3));
+        } else {
+          box('#efe2bb',4,7,10,8);
+          box('#857561',5,9,6,1);
+          box('#e4b149',17,10,4,4);
+        }
+        break;
+      case 'S': { // upholstered seats
+        const fabric = selectedLocation === 'club' ? '#87358f' : '#a43d4d';
+        box(fabric,1,2,22,17);
+        box('#ffb2b955',2,3,20,2);
+        box('#43172f',4,8,16,12);
+        box(fabric,5,9,14,9);
+        box('#ffffff22',5,9,14,2);
+        break;
+      }
+      case 'D':
+        box('#8b553b',0,1,24,22);
+        box('#b79a91',1,3,22,17);
+        box('#f5dec1',4,3,16,6);
+        box('#326078',1,10,22,11);
+        box('#6696a1',1,11,22,2);
+        break;
+      case 'F':
+        box('#a35638',6,12,12,10);
+        box('#cc8354',5,13,14,3);
+        box('#287258',2,6,20,7);
+        box('#45a563',8,1,7,15);
+        box('#6ab970',4,4,5,5);
+        box('#70c984',15,9,6,5);
+        break;
+      case 'C':
+        box('#ac8256',1,1,22,20);
+        box('#e0bf89',3,2,18,16);
+        box('#705266',5,4,14,12);
+        box('#987279',6,5,12,9);
+        break;
+      case 'V':
+        box('#63728b',1,1,22,21);
+        box('#20283d',3,3,18,17);
+        for (let i=0;i<4;i++) box('#718799',4,4+i*4,16,2);
+        box('#f59650',18,18,3,2);
+        break;
+      case 'A': // speaker
+        box('#453653',1,1,22,21);
+        box('#17112d',2,2,20,19);
+        box('#db4692',6,5,12,13);
+        box('#db4692',4,7,16,9);
+        box('#261735',6,7,12,9);
+        box('#ad79c3',10,9,4,5);
+        box('#66ffe6',18,3,2,2);
+        break;
+      case 'M':
+        box('#443062',1,1,22,20);
+        for (let i=0;i<4;i++) {
+          box(ink,4+i*5,4,2,13);
+          box(i%2 ? '#15d7df' : '#ff478d',3+i*5,6+(i*5+tx)%9,4,3);
+        }
+        box('#ba64ff',0,20,24,2);
+        break;
+    }
+  }
+
+  function rebuildMapCache() {
+    if (!currentMap || !palette) return;
+    destroyedWalls.fill(0);
+    wallHp.fill(0);
+    for (let ty = 0; ty < MAP_ROWS; ty++) {
+      for (let tx = 0; tx < MAP_COLS; tx++) {
+        if (isWallTile(tx, ty)) {
+          wallHp[ty * MAP_COLS + tx] = WALL_MAX_HP;
+          drawObstacle(tx, ty, currentMap[ty][tx]);
+        } else {
+          drawFloorTile(tx, ty);
+        }
+      }
+    }
+    lastFlowTx = -1;
+    lastFlowTy = -1;
+  }
+
+  const pathParent = new Int32Array(MAP_COLS * MAP_ROWS);
+  function computeFlowField(ptx, pty) {
+    if (ptx === lastFlowTx && pty === lastFlowTy) return;
+    lastFlowTx = ptx;
+    lastFlowTy = pty;
+    flowDist.fill(32000);
+    if (ptx < 0 || pty < 0 || ptx >= MAP_COLS || pty >= MAP_ROWS) return;
+    if (isWallTile(ptx, pty)) return;
+    let head = 0;
+    let tail = 0;
+    const startIdx = pty * MAP_COLS + ptx;
+    flowDist[startIdx] = 0;
+    bfsQueue[tail++] = startIdx;
+    const dirs = [-1, 0, 1, 0, 0, -1, 0, 1];
+    while (head < tail) {
+      const idx = bfsQueue[head++];
+      const cx = idx % MAP_COLS;
+      const cy = (idx - cx) / MAP_COLS;
+      const nd = flowDist[idx] + 1;
+      for (let d = 0; d < 8; d += 2) {
+        const nx = cx + dirs[d];
+        const ny = cy + dirs[d + 1];
+        if (nx < 0 || ny < 0 || nx >= MAP_COLS || ny >= MAP_ROWS) continue;
+        if (isWallTile(nx, ny)) continue;
+        const nIdx = ny * MAP_COLS + nx;
+        if (nd < flowDist[nIdx]) {
+          flowDist[nIdx] = nd;
+          pathParent[nIdx] = idx;
+          bfsQueue[tail++] = nIdx;
+        }
+      }
+    }
+  }
+
+  function getFlowDir(x, y) {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    if (tx < 0 || ty < 0 || tx >= MAP_COLS || ty >= MAP_ROWS) return null;
+    let bestD = flowDist[ty * MAP_COLS + tx];
+    let bx = 0;
+    let by = 0;
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        if (ox === 0 && oy === 0) continue;
+        const nx = tx + ox;
+        const ny = ty + oy;
+        if (nx < 0 || ny < 0 || nx >= MAP_COLS || ny >= MAP_ROWS) continue;
+        if (isWallTile(nx, ny)) continue;
+        if (ox !== 0 && oy !== 0 && (isWallTile(tx + ox, ty) || isWallTile(tx, ty + oy))) continue;
+        const d = flowDist[ny * MAP_COLS + nx];
+        if (d < bestD) {
+          bestD = d;
+          bx = nx * TILE + TILE / 2 - x;
+          by = ny * TILE + TILE / 2 - y;
+        }
+      }
+    }
+    const len = Math.hypot(bx, by);
+    if (len < 0.001) return null;
+    return { x: bx / len, y: by / len };
+  }
 
   // Persistent floor decal canvas (blood/paint/shards stay all floor!)
   const decalCanvas = document.createElement('canvas');
@@ -833,6 +1402,7 @@
   const comboText = document.getElementById('comboText');
   const enemiesLeftText = document.getElementById('enemiesLeftText');
   const cashText = document.getElementById('cashText');
+  const ammoBtn = document.getElementById('ammoBtn');
   const upgradeBtn = document.getElementById('upgradeBtn');
   const upgradeOverlay = document.getElementById('upgradeOverlay');
   const upgradeGrid = document.getElementById('upgradeGrid');
@@ -845,7 +1415,22 @@
   const closeSettingsBtn = document.getElementById('closeSettingsBtn');
   const closeSettingsX = document.getElementById('closeSettingsX');
   const setMusicBtn = document.getElementById('setMusicBtn');
+  const setTrackBtn = document.getElementById('setTrackBtn');
   const setSfxBtn = document.getElementById('setSfxBtn');
+  const continueBtn = document.getElementById('continueBtn');
+  const worldBtn = document.getElementById('worldBtn');
+  const puzzlesBtn = document.getElementById('puzzlesBtn');
+  const puzzlesOverlay = document.getElementById('puzzlesOverlay');
+  const puzzlesGrid = document.getElementById('puzzlesGrid');
+  const closePuzzlesX = document.getElementById('closePuzzlesX');
+  const closePuzzlesBtn = document.getElementById('closePuzzlesBtn');
+  const eloOverlay = document.getElementById('eloOverlay');
+  const eloGrid = document.getElementById('eloGrid');
+  const cdBadge = document.getElementById('cdBadge');
+  const cdNote = document.getElementById('cdNote');
+  const cdNextBtn = document.getElementById('cdNextBtn');
+  const cdCloseBtn = document.getElementById('cdCloseBtn');
+  const cdHintText = document.getElementById('cdHintText');
   const setFxBtn = document.getElementById('setFxBtn');
   const setCrtBtn = document.getElementById('setCrtBtn');
   const setLiteBtn = document.getElementById('setLiteBtn');
@@ -899,13 +1484,13 @@
   const stageBannerTitle = document.getElementById('stageBannerTitle');
   const stageBannerSub = document.getElementById('stageBannerSub');
   const cutsceneOverlay = document.getElementById('cutsceneOverlay');
-  const magnusCanvas = document.getElementById('magnusCanvas');
   const dialogText = document.getElementById('dialogText');
   const nextDialogBtn = document.getElementById('nextDialogBtn');
   const skipCutsceneBtn = document.getElementById('skipCutsceneBtn');
   const storyBtn = document.getElementById('storyBtn');
   const magnusToast = document.getElementById('magnusToast');
-  const magnusToastCanvas = document.getElementById('magnusToastCanvas');
+  const magnusHint = document.getElementById('magnusHint');
+  const setVoiceBtn = document.getElementById('setVoiceBtn');
   const magnusToastText = document.getElementById('magnusToastText');
   const chessDuelOverlay = document.getElementById('chessDuelOverlay');
   const chessBoardEl = document.getElementById('chessBoardEl');
@@ -929,6 +1514,11 @@
   const touchState = { x: 0, y: 0, fire: false, sprint: false, joyId: null };
 
   function syncTouchVisibility() {
+    if (state !== 'playing') {
+      silenceCommentator();
+      releaseControls();
+    }
+    magnusToast.classList.toggle('hidden', state !== 'playing' || magnusToastTimer <= 0);
     if (!touchControls) return;
     const show = isTouchDevice && state === 'playing';
     touchControls.classList.toggle('hidden', !show);
@@ -937,19 +1527,307 @@
   // ==================== STATE ====================
   const sfx = new RetroAudio();
   let state = 'menu'; // menu | cutscene | playing | dying | paused | gameover | upgrade | loadout
-  let storySeen = false;
-  let cutsceneIdx = 0;
-  let cutsceneChar = 0;
-  let cutsceneTimer = 0;
-  let cutsceneBlink = 0;
-  const CUTSCENE_LINES = [
-    '«...Эй. Проснись.»',
-    '«Я — Магнус Карлсен. Я зашёл в твой сон.»',
-    '«Обычные шахматы мне надоели...»',
-    '«Сыграем в chess-1007?»',
-    '«Правило одно: выживает тот, кто стреляет первым.»',
-    '«Не опозорь рейтинг. Начинаем.»',
-  ];
+  // Each number is a cleared floor. Zero is the prologue of that side.
+  const STORY_KEY = 'chess_1007_tapes_v1';
+  const tapes = {
+    1: {
+      0: ['Кассета №1007',
+        ['ТЫ', 'Вчера мы с Лерой поссорились из-за шахмат. Сегодня сестру ищет весь район.'],
+        ['ТЫ', 'В кармане её куртки кассета №1007 из старого шахматного автомата. Вчера он записал нашу партию.'],
+        ['ЛЕРА', 'Если слышишь меня, постучи по магнитофону. Два коротких, один длинный. Как в детстве, через стенку.'],
+        ['ТЫ', 'Стучу. С той стороны отвечают. Под ногами щёлкает клетка, и комната складывается пополам.'],
+        ['ЛЕРА', 'Ты внутри? Тогда найди лифт. Я на сотом. И захвати мою пешку, если увидишь. У неё сколот нос.']],
+      1: ['Первый след',
+        ['ТЫ', 'Под кнопкой лифта лежит чёрная пешка. Вчера Лера поставила мне ею мат. Я швырнул её в стену. Скол на месте.'],
+        ['ЧЁРНАЯ ПЕШКА', 'Нос, между прочим, до сих пор болит.'],
+        ['ТЫ', 'Чуть не роняю её второй раз.'],
+        ['ЧЁРНАЯ ПЕШКА', 'В карман давай. Только не к ключам.']],
+      3: ['Обратная связь',
+        ['ТЫ', 'Третий этаж. На кнопке лифта царапина. Та же самая, что на первом.'],
+        ['ЧЁРНАЯ ПЕШКА', 'Автомат строит этажи из того, что помнит игрок. У тебя, кстати, с этим бедновато.'],
+        ['ЛЕРА', 'Слышно? На каждом десятом этаже будет чемпион. Выиграешь — получишь кусочек вчерашней записи.']],
+      5: ['Фальшивый ход',
+        ['ТЫ', 'За углом опять та же ладья. Узнаю по трещине. Я же её на прошлом этаже разбил.'],
+        ['ЧЁРНАЯ ПЕШКА', 'Автомат печатает охрану с одной записи. Слышишь, как одинаково они кричат?'],
+        ['ТЫ', 'А как мне узнать, что я слышу настоящую Леру?'],
+        ['ЧЁРНАЯ ПЕШКА', 'Спроси её о чём-нибудь, чего вчера не было.']],
+      9: ['Проверка звука',
+        ['ТЫ', 'Лер, угадай, сколько пальцев я показываю.'],
+        ['ЛЕРА', 'Один. И я сейчас по нему дверью прищемлю. Отойди, лифт открывается.'],
+        ['ЧЁРНАЯ ПЕШКА', 'За дверью Таль. Его партию автомат выучил наизусть. А вот твою ещё нет.'],
+        ['ЛЕРА', 'Смотри на часы. Когда они дойдут до нуля, запись оборвётся.']],
+      10: ['Вчера, 18:42',
+        ['ЗАПИСЬ', 'Щёлкают часы. Скребёт ножка стула. Лера смеётся и говорит, что теперь я должен ей мороженое.'],
+        ['ТЫ', 'Тут я бросил пешку. Потом ушёл.'],
+        ['ЗАПИСЬ', 'Хлопает дверь. Через секунду она снова открывается.'],
+        ['ТЫ', 'Подожди. Кто вернулся?']],
+      20: ['Второй гость',
+        ['ЗАПИСЬ', 'Мой голос у самой доски. «Давай ещё раз. На этот раз я точно выиграю».'],
+        ['ТЫ', 'Меня уже не было в комнате.'],
+        ['ЧЁРНАЯ ПЕШКА', 'А голос остался. Автомат записывает обоих игроков. Даже как вы стульями скрипите.']],
+      30: ['Копия',
+        ['ЛЕРА', 'Он говорил как ты. Даже ухо тёр, пока думал. Только пешка у него была целая.'],
+        ['ТЫ', 'И ты согласилась на реванш?'],
+        ['ЛЕРА', 'Я думала, ты вернулся извиниться.']],
+      40: ['Мелкий шрифт',
+        ['ЗАПИСЬ', 'Реванш принят. Победитель выходит. Проигравший остаётся за доской до следующей партии.'],
+        ['ЛЕРА', 'Он знал все мои ходы. Я проиграла за девять минут.'],
+        ['ТЫ', 'Получается, он вышел вместо тебя?']],
+      50: ['По ту сторону',
+        ['ЛЕРА', 'Да. Приложи ухо к динамику.'],
+        ['ЗАПИСЬ', 'На кухне свистит чайник. Мама спрашивает, куда я дел вторую кружку. Мой голос отвечает, что я всегда был один.'],
+        ['ТЫ', 'Мам, нас двое! Мам!'],
+        ['ЧЁРНАЯ ПЕШКА', 'Она слышит только ту сторону кассеты, которая сейчас играет.']],
+      60: ['Сторона Б',
+        ['ЧЁРНАЯ ПЕШКА', 'На обороте пишутся партии чёрных. Лера тут застряла под номером 1007. Я был первым.'],
+        ['ТЫ', 'Ты тоже когда-то играл?'],
+        ['ЧЁРНАЯ ПЕШКА', 'Я пришёл починить этот автомат. Решил проверить, как он играет. Зови меня Миша.']],
+      70: ['Одна кнопка',
+        ['МИША', 'Кассету можно перевернуть только в тишине. После мата есть три секунды до перемотки.'],
+        ['ЛЕРА', 'А если поставить мат с обеих сторон?'],
+        ['МИША', 'Обе защёлки откроются. Вот только вторую партию кому-то придётся сыграть изнутри.']],
+      80: ['Репетиция',
+        ['ЛЕРА', 'Два коротких, один длинный. Слышишь? Я потренировалась на кнопке выброса.'],
+        ['ТЫ', 'А если я не успею?'],
+        ['ЛЕРА', 'В шесть лет ты застрял в кладовке. Сколько я просидела под дверью?'],
+        ['ТЫ', 'До утра. Ладно. Давай ещё раз.']],
+      90: ['Дежавю',
+        ['ТЫ', 'Снова Таль. На этот раз я узнал даже паузу перед первым ходом.'],
+        ['МИША', 'Плёнка кончается. Дальше автомат поставит свою самую сильную запись.'],
+        ['ЛЕРА', 'На сотом тебя ждёт Карлсен. Я уже у двери.']],
+      99: ['Перед ходом',
+        ['ТЫ', 'Лер, я тогда ушёл, потому что мне было стыдно проиграть младшей сестре. Прости за пешку.'],
+        ['МИША', 'За пешку я сам приму извинения.'],
+        ['ЛЕРА', 'А я всё ещё жду мороженое. Давай, твой ход.']],
+      100: ['Три секунды',
+        ['ЗАПИСЬ', 'Мат. Первая защёлка открыта.'],
+        ['ТЫ', 'В щели вижу нашу кухню. Проталкиваю Леру наружу. Она успевает схватить меня за рукав.'],
+        ['ЛЕРА', 'Держись! Я тебя вытащу!'],
+        ['ТЫ', 'Сзади стучат тысяча шесть пар рук. Я разжимаю пальцы.'],
+        ['ТЫ', 'Лера, переверни кассету.'],
+        ['МИША', 'Два коротких. Один длинный. Поехали.']],
+    },
+    2: {
+      0: ['Сторона Б',
+        ['ЛЕРА', 'Я дома. Держу первую защёлку отвёрткой. У нас одна попытка открыть вторую.'],
+        ['МИША', 'Теперь играем за тех, кто остался на плёнке. На сотом этаже поставим второй мат и выпустим всех.']],
+      3: ['Чужие правила',
+        ['МИША', 'Видишь новые фигуры? Вот эта ходит и как конь, и как слон. Её придумала девочка с пятого этажа. Ей было скучно ждать.'],
+        ['ТЫ', 'Получается, тут можно придумывать свои фигуры?'],
+        ['МИША', 'А ты как думал, чем мы тут тридцать лет занимались?']],
+      10: ['Список',
+        ['ЛЕРА', 'Нашла журнал ремонта. Первая запись от руки. «Михаил. Заменить пружину. Вернусь к ужину».'],
+        ['МИША', 'Дай угадаю. Пружина до сих пор в конверте?'],
+        ['ЛЕРА', 'Да. И твой бутерброд тоже.']],
+      20: ['Квартира семь',
+        ['ЛЕРА', 'Нашла фотографию Миши. Мама узнала его. Он жил в седьмой квартире над нами.'],
+        ['МИША', 'А там ещё звёзды на потолке? Мы с дочкой из фольги вырезали.'],
+        ['ЛЕРА', 'Спрошу. Она до сих пор там живёт.']],
+      30: ['Запасной ключ',
+        ['ЛЕРА', 'Твоя копия сидит под дверью. Просит не стирать плёнку. Говорит, ему страшно.'],
+        ['ТЫ', 'Дай ему трубку.'],
+        ['КОПИЯ', 'Я помню кладовку. И как она сидела под дверью. Это ведь и со мной было?']],
+      40: ['Звёзды',
+        ['ЛЕРА', 'Миш, ваша дочь просила передать. Большая Медведица отклеилась, а Полярная до сих пор на месте.'],
+        ['МИША', 'Скажи ей…'],
+        ['МИША', 'Нет. Сам скажу.']],
+      50: ['Ничья',
+        ['КОПИЯ', 'Меня сделали для реванша. Я знаю тысячу способов выиграть. Что мне делать, когда игра кончится?'],
+        ['ТЫ', 'Умеешь держать отвёртку? У Леры уже рука затекла.'],
+        ['КОПИЯ', 'Левой или правой?'],
+        ['ТЫ', 'Левой. Мы же левши.']],
+      60: ['Две ладони',
+        ['КОПИЯ', 'Я нашёл в журнале схему замка. Когда загорятся две зелёные лампочки, надо нажать обе кнопки сразу.'],
+        ['ЛЕРА', 'У меня одна рука занята.'],
+        ['КОПИЯ', 'Знаю. Вторую нажму я.']],
+      70: ['Очередь',
+        ['МИША', 'Всех собрал. Малыши впереди. Кто повыше, несёт тех, кто разучился ходить.'],
+        ['ЛЕРА', 'А куда я их всех дену? У нас на кухне четыре табуретки!'],
+        ['МИША', 'Открой дверь в подъезд.']],
+      80: ['До завтра',
+        ['ТЫ', 'О чём вы там шепчетесь?'],
+        ['ЛЕРА', 'Объясняю твоей копии, что завтра ему в школу.'],
+        ['КОПИЯ', 'Если что, я согласен. Хочу узнать, что бывает завтра.']],
+      90: ['Сбой',
+        ['ЗАПИСЬ', 'Обнаружен лишний игрок. Для выхода удалите копию.'],
+        ['ТЫ', 'Миша, а если вынуть саму кассету?'],
+        ['МИША', 'Когда откроются обе защёлки, автомат уже ничего не решает. Не слушай его.']],
+      99: ['Последняя запись',
+        ['КОПИЯ', 'Я всё ещё держу. Если увидимся, как ты меня узнаешь?'],
+        ['ТЫ', 'У меня в кармане пешка со сколотым носом. А у тебя?'],
+        ['КОПИЯ', 'Целая. Понял. Жду.']],
+      100: ['Утро',
+        ['ЗАПИСЬ', 'Мат. Вторая защёлка открыта.'],
+        ['ЛЕРА', 'Мы нажали обе кнопки. Плёнка остановилась. А потом на кухню вышла целая очередь людей. Первым делом все спросили, который час.'],
+        ['МИША', 'В седьмой квартире уже горит свет. Пойду приклею пару звёзд.'],
+        ['ТЫ', 'Миша оставляет на столе пешку. Рядом кто-то ставит вторую, целую. Мы с ним одновременно тянемся к левому карману.'],
+        ['ЛЕРА', 'Так. Раз вас теперь двое, с каждого по мороженому.'],
+        ['ТЫ', 'На обратной стороне кассеты пишу «1007. Сыграно до конца». Лера уже расставляет фигуры.'],
+        ['ЛЕРА', 'Ну что, реванш?'],
+        ['ТЫ', 'Давай. Только часы сегодня не заводим.']],
+    },
+  };
+
+  const archive = document.getElementById('tapeArchive');
+  const tapeList = document.getElementById('tapeList');
+  const storyCanvas = document.getElementById('storyCanvas');
+  const speaker = document.getElementById('dialogSpeaker');
+  const dreamTag = document.getElementById('dreamTag');
+  const unlocked = new Set(['1-0']);
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORY_KEY) || '[]');
+    if (Array.isArray(stored)) stored.forEach(id => unlocked.add(id));
+  } catch {}
+  let sceneLines = [], sceneDone = null, sceneTitle = '';
+  let pendingTape = false;
+  let storyComplete = false;
+  let cutsceneIdx = 0, cutsceneChar = 0, cutsceneTimer = 0;
+
+  function openArchive() {
+    state = 'archive';
+    menuOverlay.classList.add('hidden');
+    archive.classList.remove('hidden');
+    tapeList.replaceChildren();
+    for (const side of [1, 2]) {
+      for (const [floor, [title]] of Object.entries(tapes[side])) {
+        if (!unlocked.has(side + '-' + floor)) continue;
+        const button = document.createElement('button');
+        button.className = 'px-btn-ghost';
+        button.textContent = (side === 1 ? 'А' : 'Б') + ' · ' + floor.padStart(3, '0') + '  ' + title;
+        button.onclick = () => playTape(side, Number(floor), openArchive);
+        tapeList.appendChild(button);
+      }
+    }
+  }
+
+  function closeArchive() {
+    archive.classList.add('hidden');
+    goToMenu();
+  }
+
+  function drawTapeIcon(who) {
+    const g = storyCanvas.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0,0,32,32);
+    if (who === 'МИША' || who === 'ЧЁРНАЯ ПЕШКА') {
+      g.drawImage(BLACK_SPRITES.pawn,2,2,28,28);
+      return;
+    }
+    if (who === 'ТЫ' || who === 'КОПИЯ') {
+      g.drawImage(who === 'ТЫ' ? WHITE_SPRITES.pawn : BLACK_SPRITES.knight,2,2,28,28);
+      return;
+    }
+    const rect = (c,x,y,w,h) => { g.fillStyle=c; g.fillRect(x,y,w,h); };
+    const accent = who === 'ЛЕРА' ? '#ff579a' : '#19f0e8';
+    rect('#050513',1,7,30,21);
+    rect('#765b94',1,6,30,20);
+    rect('#261634',2,7,28,18);
+    rect(accent,4,8,24,11);
+    rect('#fff1b4',4,8,24,3);
+    rect('#171124',6,12,20,6);
+    for (const x of [7,20]) {
+      rect('#ebdfde',x,13,5,4);
+      rect('#1f1838',x+1,14,3,2);
+    }
+    rect('#8264a5',7,21,18,4);
+    rect('#120a21',9,22,2,2);
+    rect('#120a21',21,22,2,2);
+  }
+
+  function showLine() {
+    cutsceneChar = cutsceneTimer = 0;
+    dialogText.textContent = '';
+    const who = sceneLines[cutsceneIdx][0];
+    speaker.textContent = who;
+    dreamTag.textContent = sceneTitle + '  ·  ' + (cutsceneIdx + 1) + '/' + sceneLines.length;
+    nextDialogBtn.textContent = cutsceneIdx === sceneLines.length - 1 ? 'ЗАВЕРШИТЬ' : 'ДАЛЕЕ';
+    drawTapeIcon(who);
+  }
+
+  function playTape(side, floor, done) {
+    const [title, ...lines] = tapes[side][floor];
+    unlocked.add(side + '-' + floor);
+    try { localStorage.setItem(STORY_KEY, JSON.stringify([...unlocked])); } catch {}
+    sceneTitle = (side === 1 ? 'А' : 'Б') + ' · ' + title;
+    sceneLines = lines;
+    if (side === 1 && floor === 3) {
+      const memory = {
+        house: 'В гостиной на ковре пятно от вишни. Мы с Лерой так и не смогли его оттереть.',
+        hotel: 'На стойке ключ от номера, где мы ночевали перед первым турниром Леры.',
+        club: 'Из колонок играет песня, под которую Лера учила меня танцевать. Я всё время сбивался.'
+      };
+      sceneLines.splice(2, 0, ['ТЫ', memory[selectedLocation]]);
+    }
+    sceneDone = done;
+    state = 'cutscene';
+    cutsceneIdx = 0;
+    keys.clear();
+    mouse.down = false;
+    Object.assign(touchState, { x:0, y:0, fire:false, sprint:false, joyId:null });
+    document.body.classList.remove('no-cursor', 'low-hp');
+    for (const el of [archive, menuOverlay, hudTop, hudBottom, stageBanner]) el.classList.add('hidden');
+    syncTouchVisibility();
+    cutsceneOverlay.classList.remove('hidden');
+    showLine();
+    sfx.tone('triangle', 165, 220, 0.35, 0.08);
+  }
+
+  function finishCutscene() {
+    if (state !== 'cutscene') return;
+    cutsceneOverlay.classList.add('hidden');
+    const done = sceneDone;
+    sceneDone = null;
+    done();
+  }
+
+  function advanceCutscene() {
+    if (state !== 'cutscene') return;
+    const full = sceneLines[cutsceneIdx][1];
+    if (cutsceneChar < full.length) {
+      cutsceneChar = full.length;
+      dialogText.textContent = full;
+    } else if (++cutsceneIdx === sceneLines.length) {
+      finishCutscene();
+    } else {
+      showLine();
+      sfx.switch();
+    }
+  }
+
+  function resumeFloor(num) {
+    state = 'playing';
+    document.body.classList.add('no-cursor');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    syncTouchVisibility();
+    loadFloor(num);
+  }
+
+  function advanceCampaign() {
+    if (!tapes[world][floorNum]) {
+      resumeFloor(floorNum + 1);
+      return;
+    }
+    pendingTape = true;
+    saveGame();
+    playTape(world, floorNum, () => {
+      pendingTape = false;
+      if (floorNum < 100) {
+        resumeFloor(floorNum + 1);
+      } else if (world === 1) {
+        world2Unlocked = true;
+        world = 2;
+        floorNum = 1;
+        buildUI();
+        saveGame();
+        playTape(2, 0, () => resumeFloor(1));
+      } else {
+        storyComplete = true;
+        saveGame();
+        goToMenu();
+      }
+    });
+  }
 
   // Handcrafted 24x24 pixel-art portrait of Magnus Carlsen
   // O=outline, H=hair, h=hair highlight, S=skin, s=skin shade, E=eye, W=shirt, J=jacket, T=tie, M=smirk, G=glow
@@ -980,7 +1858,7 @@
     '........................',
   ];
 
-  function drawMagnusPortrait(blink = false, targetCanvas = magnusCanvas) {
+  function drawMagnusPortrait(blink = false, targetCanvas = null) {
     if (!targetCanvas) return;
     const g = targetCanvas.getContext('2d');
     g.clearRect(0, 0, 24, 24);
@@ -1007,43 +1885,6 @@
     }
   }
 
-  function startCutscene() {
-    sfx.unlock();
-    state = 'cutscene';
-    storySeen = true;
-    cutsceneIdx = 0;
-    cutsceneChar = 0;
-    cutsceneTimer = 0;
-    document.body.classList.remove('no-cursor');
-    menuOverlay.classList.add('hidden');
-    cutsceneOverlay.classList.remove('hidden');
-    dialogText.textContent = '';
-    drawMagnusPortrait(false);
-    sfx.tone('triangle', 165, 220, 0.35, 0.08);
-  }
-
-  function finishCutscene() {
-    cutsceneOverlay.classList.add('hidden');
-    beginPlayingNow();
-  }
-
-  function advanceCutscene() {
-    const full = CUTSCENE_LINES[cutsceneIdx];
-    if (cutsceneChar < full.length) {
-      cutsceneChar = full.length;
-      dialogText.textContent = full;
-      return;
-    }
-    cutsceneIdx++;
-    if (cutsceneIdx >= CUTSCENE_LINES.length) {
-      finishCutscene();
-      return;
-    }
-    cutsceneChar = 0;
-    cutsceneTimer = 0;
-    dialogText.textContent = '';
-    sfx.switch();
-  }
   let deathTimer = 0;
   let deathDuration = 1.55;
   let fireHoldTime = 0;
@@ -1072,6 +1913,12 @@
   let hurtFlash = 0;
   let lowHpPulse = 0;
   let heartbeatTimer = 0;
+  let breathTimer = 0;
+  let breathStress = 0;
+  let screamTargetFloor = 25 + Math.floor(Math.random() * 76); // 1 random floor between 25 and 100
+  let screamTargetEnemyIdx = 1;
+  let floorKillCount = 0;
+  let screamAlreadyPlayed = false;
   let lowHpEmbers = [];
   let floorNum = 1;
   let palette = LOCATIONS[0].floors[0].palette;
@@ -1123,6 +1970,157 @@
     h: 224,
   };
   let isDuelFloor = false;
+  let bossRushMode = false;
+  let bossFromFloor = false;
+  let activeBossDef = null;
+  let bossClock = 60;
+  let playerClock = 60;
+  let defeatedBosses = new Set();
+  const BOSS_LIST = [
+    { id: 'tal', name: 'МИХАИЛ ТАЛЬ', elo: 2705, style: 'tal', color: '#ff3b4e', hp: 520, quote: 'Жертвую всё!' },
+    { id: 'hikaru', name: 'ХИКАРУ НАКАМУРА', elo: 2802, style: 'kasparov', color: '#19f0e8', hp: 580, quote: 'Слишком медленно.' },
+    { id: 'sindarov', name: 'ЖАВОХИР СИНДАРОВ', elo: 2682, style: 'tal', color: '#5cc8ff', hp: 540, quote: 'Поехали!' },
+    { id: 'kasparov', name: 'ГАРРИ КАСПАРОВ', elo: 2851, style: 'kasparov', color: '#ff8a47', hp: 640, quote: 'Позиция безнадёжна.' },
+    { id: 'karpov', name: 'АНАТОЛИЙ КАРПОВ', elo: 2780, style: 'kasparov', color: '#4eff8b', hp: 610, quote: 'Ты в цугцванге.' },
+    { id: 'gukesh', name: 'ГУКЕШ (GUKESH D)', elo: 2794, style: 'tal', color: '#ffe24a', hp: 630, quote: 'Чемпионский темп!' },
+    { id: 'fischer', name: 'БОББИ ФИШЕР', elo: 2785, style: 'magnus', color: '#d46bff', hp: 660, quote: 'Я верю в истину.' },
+    { id: 'magnus', name: 'МАГНУС КАРЛСЕН', elo: 2882, style: 'magnus', color: '#ffe24a', hp: 780, quote: 'Один на один.' },
+  ];
+  let _bossCamCanvas = null;
+  const GM_IMAGES = {};
+  for (const b of BOSS_LIST) {
+    const img = new Image();
+    img.src = `img/gm/${b.id}.jpg`;
+    GM_IMAGES[b.id] = img;
+  }
+  function getBossCamCanvas() {
+    if (!_bossCamCanvas) {
+      _bossCamCanvas = document.createElement('canvas');
+      _bossCamCanvas.width = 24;
+      _bossCamCanvas.height = 24;
+      drawMagnusPortrait(false, _bossCamCanvas);
+    }
+    return _bossCamCanvas;
+  }
+  let pendingSpawns = [];
+  let world = 1;
+  let world2Unlocked = false;
+  let magnusElo = 2500;
+  let pieceBuffs = { dmgMul: 1, jumpMul: 1, extraBounce: 0, bonusHp: 0, fireMul: 1 };
+  let solvedPuzzles = new Set();
+  try {
+    const sp = JSON.parse(localStorage.getItem(PUZZLES_KEY) || '[]');
+    if (Array.isArray(sp)) solvedPuzzles = new Set(sp);
+  } catch {}
+  try {
+    const meta = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (meta && meta.world2Unlocked) world2Unlocked = true;
+    // Existing saves predate the archive. Include chapters already passed.
+    if (meta && tapes[meta.world || 1]) {
+      for (const side of [1, 2]) {
+        for (const floor of Object.keys(tapes[side])) {
+          if ((side === 1 && world2Unlocked) || (side === (meta.world || 1) && Number(floor) < meta.floorNum)) {
+            unlocked.add(side + '-' + floor);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        floorNum,
+        score,
+        cash,
+        kills,
+        selectedMask,
+        selectedLocation,
+        upgrades,
+        world,
+        world2Unlocked,
+        pendingTape, storyComplete,
+        magnusElo,
+        pieceBuffs,
+        screamAlreadyPlayed,
+        screamTargetFloor,
+        ts: Date.now(),
+      }));
+    } catch {}
+    syncContinueBtn();
+  }
+
+  function loadSaveData(key = SAVE_KEY) {
+    try {
+      return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  function syncContinueBtn() {
+    const data = loadSaveData();
+    if (continueBtn) {
+      if (data && data.floorNum >= 1 && !data.storyComplete) {
+        const tag = data.world === 2 ? 'Б' : 'А';
+        continueBtn.textContent = `↻ ПРОДОЛЖИТЬ (${tag} · ЭТ.${data.floorNum})`;
+        continueBtn.classList.remove('hidden');
+      } else {
+        continueBtn.classList.add('hidden');
+      }
+    }
+    if (worldBtn) {
+      if (world2Unlocked) {
+        worldBtn.classList.remove('hidden');
+        worldBtn.textContent = world === 2 ? 'МИР 2: БОЛЬШИЕ ✓' : 'МИР 2: БОЛЬШИЕ';
+      } else {
+        worldBtn.classList.add('hidden');
+      }
+    }
+  }
+
+  function continueGame(source = SAVE_KEY) {
+    const data = loadSaveData(source === LEGACY_KEY ? LEGACY_KEY : SAVE_KEY);
+    if (!data) { startGame(); return; }
+    sfx.unlock();
+    floorNum = Math.max(1, data.floorNum || 1);
+    score = data.score || 0;
+    cash = data.cash || 0;
+    kills = data.kills || 0;
+    selectedMask = PIECE_MAP[data.selectedMask] ? data.selectedMask : 'pawn';
+    selectedWeapon = selectedMask;
+    selectedAbility = selectedMask;
+    if (data.selectedLocation && LOCATION_MAP[data.selectedLocation]) selectedLocation = data.selectedLocation;
+    for (const id of Object.keys(upgrades)) upgrades[id] = data.upgrades?.[id] ?? 0;
+    world = data.world || 1;
+    world2Unlocked = world2Unlocked || !!data.world2Unlocked;
+    pendingTape = !!data.pendingTape;
+    storyComplete = false;
+    magnusElo = data.magnusElo || 2500;
+    if (data.pieceBuffs) pieceBuffs = { ...pieceBuffs, ...data.pieceBuffs };
+    if (typeof data.screamAlreadyPlayed === 'boolean') screamAlreadyPlayed = data.screamAlreadyPlayed;
+    if (typeof data.screamTargetFloor === 'number' && data.screamTargetFloor >= 25 && data.screamTargetFloor <= 100) {
+      screamTargetFloor = data.screamTargetFloor;
+    }
+    menuOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    state = 'playing';
+    document.body.classList.add('no-cursor');
+    syncTouchVisibility();
+    if (world !== 2 || !world2Unlocked) {
+      if (PIECE_MAP[selectedMask]?.world === 2) {
+        selectedMask = 'pawn';
+        selectedWeapon = 'pawn';
+        selectedAbility = 'pawn';
+      }
+    }
+    buildUI();
+    if (pendingTape) advanceCampaign();
+    else loadFloor(floorNum, false);
+  }
 
   // Strikes enabled, capped strictly at x20!
   function getMaxComboMult() { return 20; }
@@ -1146,25 +2144,48 @@
 
   function addScreenBlood(intensity = 1) {
     if (!settings.fx || settings.lite) return;
-    const count = Math.round(7 * intensity);
+    const count = Math.round(6 * intensity);
     for (let i = 0; i < count; i++) {
+      // Edge-only blood (stays strictly on the sides so center view stays clean!)
       const edge = randInt(0, 3);
       let x, y;
-      if (edge === 0) { x = rand(0, viewW); y = rand(0, viewH * 0.16); }
-      else if (edge === 1) { x = rand(0, viewW); y = rand(viewH * 0.84, viewH); }
-      else if (edge === 2) { x = rand(0, viewW * 0.14); y = rand(0, viewH); }
-      else { x = rand(viewW * 0.86, viewW); y = rand(0, viewH); }
+      if (edge === 0) { x = rand(0, viewW * 0.13); y = rand(0, viewH); }
+      else if (edge === 1) { x = rand(viewW * 0.87, viewW); y = rand(0, viewH); }
+      else if (edge === 2) { x = rand(0, viewW); y = rand(0, viewH * 0.12); }
+      else { x = rand(0, viewW); y = rand(viewH * 0.88, viewH); }
+      const life = rand(1.1, 2.0);
       screenBlood.push({
         x,
         y,
-        sz: Math.round(rand(8, 22) * Math.min(1.5, 0.85 + intensity * 0.25)),
-        drip: rand(8, 34) * (edge === 0 ? 1 : 0.25),
-        color: Math.random() < 0.3 ? '#ff2e93' : '#d61c4e',
-        life: rand(0.9, 1.8),
-        maxLife: 1.8,
+        sz: Math.round(rand(8, 20) * Math.min(1.4, 0.85 + intensity * 0.2)),
+        drip: rand(12, 38) * (edge === 2 ? 1.1 : 0.35),
+        color: Math.random() < 0.2 ? '#ff2e93' : '#d61c4e',
+        life,
+        maxLife: life,
       });
     }
-    if (screenBlood.length > 60) screenBlood.splice(0, screenBlood.length - 60);
+    if (screenBlood.length > 85) screenBlood.splice(0, screenBlood.length - 85);
+  }
+
+  // Heavy center-blocking splatter when a brain-bomb piece explodes!
+  function addScreenBloodBlast() {
+    if (!settings.fx || settings.lite) return;
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      const x = rand(viewW * 0.18, viewW * 0.82);
+      const y = rand(viewH * 0.14, viewH * 0.84);
+      const life = rand(2.6, 3.8);
+      screenBlood.push({
+        x,
+        y,
+        sz: Math.round(rand(22, 54)),
+        drip: rand(36, 98),
+        color: i % 4 === 0 ? '#ff6b9d' : i % 3 === 0 ? '#9c092a' : '#d61c4e',
+        life,
+        maxLife: life,
+      });
+    }
+    if (screenBlood.length > 120) screenBlood.splice(0, screenBlood.length - 120);
   }
 
   // ==================== HELPERS ====================
@@ -1175,7 +2196,9 @@
 
   function isWallTile(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= MAP_COLS || ty >= MAP_ROWS) return true;
-    return currentMap[ty][tx] === '#';
+    if (destroyedWalls[ty * MAP_COLS + tx]) return false;
+    const tile = currentMap[ty][tx];
+    return tile !== '.' && tile !== 'P';
   }
 
   function hasLineOfSight(ax, ay, bx, by) {
@@ -1376,11 +2399,13 @@
     updatePieceBarUI();
   }
 
+  const getActivePieces = () => (world === 2 && world2Unlocked) ? PIECES : CLASSIC_PIECES;
+
   function buildUI() {
     pieceBar.innerHTML = '';
     if (menuPiecesGrid) menuPiecesGrid.innerHTML = '';
 
-    for (const p of PIECES) {
+    for (const p of getActivePieces()) {
       // Bottom HUD slot
       const slot = document.createElement('button');
       slot.className = 'piece-slot';
@@ -1422,14 +2447,15 @@
     const vv = window.visualViewport;
     viewW = Math.round(vv ? vv.width : window.innerWidth);
     viewH = Math.round(vv ? vv.height : window.innerHeight);
-    screenCanvas.width = viewW;
-    screenCanvas.height = viewH;
+    if (screenCanvas.width !== viewW) screenCanvas.width = viewW;
+    if (screenCanvas.height !== viewH) screenCanvas.height = viewH;
     sctx.imageSmoothingEnabled = false;
 
     const sx = viewW / LOW_W;
     const sy = viewH / LOW_H;
-    // Always keep the full pixel frame visible on phones without cropping edges
-    renderScale = Math.min(sx, sy);
+    // Portrait follows the player more closely. Duels need the whole broadcast frame.
+    const portrait = isTouchDevice && viewH > viewW && !isDuelFloor;
+    renderScale = portrait ? Math.min(viewW / 288, sy * 0.52) : Math.min(sx, sy);
     renderOffX = Math.round((viewW - LOW_W * renderScale) / 2);
     renderOffY = Math.round((viewH - LOW_H * renderScale) / 2);
   }
@@ -1452,12 +2478,355 @@
     setTimeout(() => stageBanner.classList.add('hidden'), 1650);
   }
 
+  // Optional objectives run on combat time. Only ordinary floors create them.
+  const missionHud = document.getElementById('missionHud');
+  let mission = null;
+  let trap = null;
+
+  // The cassette's commentator has one move at a time. Use combat time for
+  // hazards, real playing time for subtitles and the gap between voice lines.
+  let interference = null;
+  let nextMove = 0;
+  let reactionDue = false;
+  let lastLine = 0;
+  const commentatorAudio = new Audio();
+  commentatorAudio.volume = 0.85;
+
+  function silenceCommentator() {
+    commentatorAudio.pause();
+  }
+
+  // Each subtitle is paired with its numbered local Russian voice clip.
+  function magnusSays(lines, hint = '') {
+    const choices = lines.filter(([id]) => id !== lastLine);
+    const [id, line] = choices.length ? choices[randInt(0, choices.length - 1)] : lines[0];
+    lastLine = id;
+    magnusToastText.textContent = '«' + line + '»';
+    magnusHint.textContent = hint;
+    magnusToast.classList.remove('hidden');
+    magnusToastTimer = 3;
+    sfx.tone('triangle', 680, 330, 0.11, 0.085);
+    silenceCommentator();
+    if (!settings.voice || !settings.sfx || sfx.muted) return;
+    commentatorAudio.src = `audio/commentary/${id}.wav`;
+    commentatorAudio.play().catch(() => {}); // Subtitles remain when playback is blocked.
+  }
+
+  function resetCommentator() {
+    interference = null;
+    fireHoldTime = magnusToastTimer = 0;
+    magnusCooldown = 2.2;
+    nextMove = (floorNum - 1) % 3;
+    reactionDue = false;
+    magnusToast.classList.add('hidden');
+    silenceCommentator();
+  }
+
+  function inMagnusZone() {
+    const m = interference;
+    return m && m.kind === 'slow' && dist(m.x, m.y, player.x, player.y) <= m.radius;
+  }
+
+  function updateCommentator(dt, worldDt) {
+    if (magnusToastTimer > 0) {
+      magnusToastTimer = Math.max(0, magnusToastTimer - dt);
+      if (!magnusToastTimer) magnusToast.classList.add('hidden');
+    }
+    if (stageClearTimer || !enemies.some(e => e.hp > 0)) {
+      if (interference || magnusToastTimer || !commentatorAudio.paused) resetCommentator();
+      return;
+    }
+    magnusCooldown -= dt;
+    const m = interference;
+    if (m) {
+      m.left -= worldDt;
+      if (m.left <= 0 || (m.kind === 'shield' && (m.target.hp <= 0 || !m.hits))) {
+        magnusHint.textContent = '';
+        interference = null;
+        if (m.kind === 'knight') {
+          spawnPixels(m.x, m.y, '#ff5783', 18, 110);
+          sfx.slam();
+          if (dist(m.x, m.y, player.x, player.y) <= m.radius) damagePlayer(1);
+          else addPopup(m.x, m.y - 5, 'МИМО!', '#4eff8b');
+        }
+      }
+      return;
+    }
+    if (magnusToastTimer > 0) return;
+    if (reactionDue && magnusCooldown <= 2.8) {
+      reactionDue = false;
+      if (combo >= 4) magnusSays([[1, 'Какая серия! Неплохо.'], [2, 'Так. Кто тебя этому научил?'], [3, 'А ведь я за тебя уже волновался.']]);
+      else if (player.hp === 1) magnusSays([[4, 'Одна жизнь. Думай на ход вперёд.'], [5, 'Теперь каждый шаг решает.']]);
+      else if (player.slowMo > 0) magnusSays([[6, 'Подкрутил часы? Хитро.']]);
+      else if (mission && mission.progress === mission.goal) magnusSays([[7, 'И приз забрал? Вот это наглость.'], [8, 'Ладно, этот ход за тобой.']]);
+      if (magnusToastTimer) magnusCooldown = 4.2;
+    }
+    if (magnusCooldown > 0) return;
+    // Keep the bullet arena readable during boss duels.
+    if (isDuelFloor) {
+      if (activeBossDef?.id === 'magnus') magnusSays([[9, 'Я уже знаю, куда ты шагнёшь.'], [10, 'Шах. Куда теперь?'], [11, 'Попробуй угнаться за мной.']]);
+      else magnusSays([[12, 'Следи за часами!'], [13, 'С края доски бежать некуда.'], [14, 'Успеешь до флага?']]);
+      magnusCooldown = 10;
+      reactionDue = true;
+      return;
+    }
+    if (!mission || player.jump || player.dash) return;
+    // Avoid stacking a new strike on top of the rook warning.
+    if (trap && (trap.warning > 0 || trap.flash > 0 || trap.wait < 1.9)) return;
+    if (nextMove === 1) {
+      let target = null, nearest = Infinity;
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const d = dist(e.x, e.y, player.x, player.y);
+        if (d < nearest) { target = e; nearest = d; }
+      }
+      interference = { kind: 'shield', target, hits: 2, left: 3.5 };
+      magnusSays(fireHoldTime >= 2
+        ? [[15, 'Опять зажал? Лови защиту!'], [16, 'Вижу, патронов тебе не жалко.']]
+        : [[17, 'Эту фигуру я прикрою.'], [18, 'Сначала пробей мой щит.']], 'ЩИТ · Разбей двумя попаданиями');
+    } else if (nextMove === 2) {
+      interference = { kind: 'slow', x: player.x, y: player.y, radius: 46, left: 3.8 };
+      magnusSays([[19, 'Куда спешишь? Притормози.'], [20, 'Теперь играем в моём темпе.']], 'ЗАМЕДЛЕНИЕ · Выйди из синего круга');
+    } else {
+      interference = { kind: 'knight', x: player.x, y: player.y, radius: 32, left: 1.65 };
+      magnusSays([[21, 'Осторожно, конь летит!'], [22, 'Шах конём! Уйти успеешь?'], [23, 'А вот и мой конь!']], 'УДАР · Выйди из красного круга');
+    }
+    nextMove = (nextMove + 1) % 3;
+    magnusCooldown = 8;
+    reactionDue = true;
+  }
+
+  function drawCommentatorMove() {
+    const m = interference;
+    if (!m || m.kind === 'shield') return;
+    const strike = m.kind === 'knight';
+    ctx.save();
+    ctx.translate(Math.round(m.x), Math.round(m.y));
+    ctx.fillStyle = strike ? '#ff204237' : '#4687ff44';
+    ctx.strokeStyle = strike ? '#ff4567' : '#69baff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, m.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = strike ? '#ffe19b' : '#c1edff';
+    ctx.beginPath();
+    ctx.arc(0, 0, m.radius - 3, -Math.PI / 2, Math.PI * (2 * m.left / (strike ? 1.65 : 3.8) - 0.5));
+    ctx.stroke();
+    if (strike) {
+      ctx.drawImage(BLACK_SPRITES.knight, -9, -Math.round(9 + 22 * m.left), 18, 18);
+    } else {
+      ctx.fillStyle = '#9ac9ff';
+      for (let i = -1; i <= 1; i++) {
+        ctx.fillRect(19 * i - 4, -4, 3, 9);
+        ctx.fillRect(19 * i + 1, -4, 3, 9);
+      }
+    }
+    ctx.restore();
+  }
+
+  function resetEvents() {
+    resetCommentator();
+    mission = trap = null;
+    missionHud.hidden = true;
+  }
+
+  function startEvents(num, tiles) {
+    const steps = p => flowDist[Math.floor(p.y / TILE) * MAP_COLS + Math.floor(p.x / TILE)];
+    const nearby = tiles.filter(p => steps(p) >= 4 && steps(p) <= 8);
+    const pick = list => list[randInt(0, list.length - 1)];
+    const kind = ['hunt', 'hold', 'combo', 'route'][(num - 1) % 4];
+    const m = mission = { kind, progress: 0, goal: 1, left: 12, points: [], result: '' };
+    if (kind === 'hunt') {
+      m.target = enemies.slice().sort((a, b) => steps(a) - steps(b))[0];
+      m.points = [m.target];
+    } else if (kind === 'hold' && nearby.length) {
+      m.points = [pick(nearby)];
+      m.goal = 1.5;
+      m.left = 15;
+    } else if (kind === 'route' && nearby.length) {
+      const first = pick(nearby);
+      const next = tiles.filter(p => steps(p) <= 10 && steps(p) >= 3 && dist(first.x, first.y, p.x, p.y) >= 96);
+      if (next.length) {
+        m.points = [first, pick(next)];
+        m.goal = 2;
+        m.left = 18;
+      }
+    }
+    if (!m.points.length) {
+      m.kind = 'combo';
+      m.goal = 4;
+    }
+    if (num >= 3) trap = { wait: 4.4, cells: [], warning: 0, flash: 0 };
+    missionHud.hidden = false;
+    renderMissionHud();
+  }
+
+  function renderMissionHud() {
+    const m = mission;
+    const task = m.kind === 'hunt' ? 'Убей цель с короной'
+      : m.kind === 'hold' ? 'Стой в круге ' + (m.goal - m.progress).toFixed(1) + ' с'
+      : m.kind === 'route' ? 'Собери кристаллы ' + m.progress + '/2'
+      : 'Серия убийств ' + m.progress + '/4';
+    const label = m.result || task + ' · ' + Math.ceil(m.left) + ' с · +$75';
+    if (missionHud.textContent !== label) missionHud.textContent = label;
+    missionHud.style.setProperty('--progress', (100 * m.progress / m.goal) + '%');
+    missionHud.classList.toggle('urgent', !m.result && m.left <= 3);
+  }
+
+  function updateMission(dt) {
+    const m = mission;
+    if (m.result) {
+      m.hideIn -= dt;
+      if (m.hideIn <= 0) missionHud.hidden = true;
+      return;
+    }
+    if (m.kind === 'hunt') {
+      if (m.target.hp <= 0) m.progress = 1;
+    } else if (m.kind === 'combo') {
+      m.progress = Math.min(combo, floorKillCount, m.goal);
+    } else {
+      const p = m.points[0];
+      if (dist(player.x, player.y, p.x, p.y) <= (m.kind === 'hold' ? 29 : 17)
+          && hasLineOfSight(player.x, player.y, p.x, p.y)) {
+        if (m.kind === 'hold') m.progress = Math.min(m.goal, m.progress + dt);
+        else {
+          m.points.shift();
+          m.progress++;
+          spawnPixels(p.x, p.y, '#19f0e8', 12, 75);
+          sfx.tone('triangle', 550, 950, 0.15, 0.1);
+        }
+      }
+    }
+    m.left -= dt;
+    if (m.progress >= m.goal) {
+      m.result = 'Выполнено! +$75 · Щит 2 с';
+      cash += 75;
+      player.invuln = Math.max(player.invuln, 2);
+      player.ammo = player.maxAmmo;
+      player.reloading = 0;
+      player.energy = player.maxEnergy;
+      spawnPixels(player.x, player.y, '#19f0e8', 20, 95);
+      sfx.tone('triangle', 440, 880, 0.2, 0.13);
+      sfx.tone('square', 880, 1320, 0.12, 0.05, 0.14);
+    } else if (m.left <= 0) {
+      m.result = 'Время вышло';
+    }
+    if (m.result) m.hideIn = 2;
+    renderMissionHud();
+  }
+
+  // Lock the rook's attack to the original tile so the player can dodge or lure enemies.
+  function updateTrap(dt) {
+    const t = trap;
+    if (t.flash > 0) {
+      t.flash -= dt;
+      if (t.flash <= 0) t.cells = [];
+    }
+    if (t.warning > 0) {
+      t.warning -= dt;
+      if (t.warning > 0) return;
+      t.flash = 0.18;
+      t.wait = 6;
+      const struck = p => t.cells.includes(Math.floor(p.y / TILE) * MAP_COLS + Math.floor(p.x / TILE));
+      for (const e of enemies) {
+        if (e.hp <= 0 || !struck(e)) continue;
+        e.stun = Math.max(e.stun, 1.6);
+        addPopup(e.x, e.y - 10, 'СТАН', '#19f0e8');
+        damageEnemy(e, 35, Math.atan2(e.y - t.y, e.x - t.x));
+      }
+      if (struck(player)) damagePlayer(1);
+      sfx.tone('sawtooth', 320, 65, 0.18, 0.08);
+      return;
+    }
+    t.wait -= dt;
+    if (t.wait > 0) return;
+    const x = Math.floor(player.x / TILE), y = Math.floor(player.y / TILE);
+    if (isWallTile(x, y)) return;
+    t.x = (x + 0.5) * TILE;
+    t.y = (y + 0.5) * TILE;
+    t.cells = [y * MAP_COLS + x];
+    for (const [dx, dy] of [[1,0], [-1,0], [0,1], [0,-1]]) {
+      for (let i = x + dx, j = y + dy; !isWallTile(i, j); i += dx, j += dy) {
+        t.cells.push(j * MAP_COLS + i);
+      }
+    }
+    t.warning = 1.6;
+    sfx.tone('square', 330, 660, 0.18, 0.06);
+    addPopup(t.x, t.y - 16, 'УЙДИ С КРЕСТА!', '#ff9550');
+  }
+
+  function drawEvents() {
+    ctx.save();
+    drawCommentatorMove();
+    if (trap && trap.cells.length) {
+      for (const cell of trap.cells) {
+        const x = (cell % MAP_COLS) * TILE, y = Math.floor(cell / MAP_COLS) * TILE;
+        ctx.fillStyle = trap.flash > 0 ? '#fff1ae' : 'rgba(255,55,20,' + (0.23 + 0.12 * Math.sin(18 * trap.warning)) + ')';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.strokeStyle = '#ff7436';
+        ctx.strokeRect(x + 1.5, y + 1.5, TILE - 3, TILE - 3);
+        ctx.fillStyle = '#ffb341';
+        ctx.fillRect(x + 4, y + 19, Math.ceil(16 * trap.warning / 1.6), 2);
+      }
+    }
+    const m = mission;
+    if (!m.result && m.points.length) {
+      const p = m.points[0];
+      const x = Math.round(p.x), y = Math.round(p.y);
+      const color = m.kind === 'hunt' ? '#ffe24a' : '#19f0e8';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, m.kind === 'hold' ? 29 : 14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(25,240,232,0.13)';
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      const bob = Math.round(2 * Math.sin(time * 5));
+      if (m.kind === 'hunt') {
+        ctx.fillRect(x - 6, y - 20 + bob, 13, 4);
+        for (const k of [-6,-1,4]) ctx.fillRect(x + k, y - 24 + bob, 3, 5);
+      } else if (m.kind === 'route') {
+        for (let i = -3; i <= 3; i++) {
+          const w = 7 - 2 * Math.abs(i);
+          ctx.fillRect(x - w, y + i * 2 + bob, w * 2, 2);
+        }
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 3, y - 3 + bob, 3, 4);
+      }
+      // Follow the same walkable corridors used by enemy pathfinding.
+      let dx = x - player.x, dy = y - player.y;
+      const blocked = !hasLineOfSight(player.x, player.y, x, y);
+      if (blocked) {
+        let cell = Math.floor(p.y / TILE) * MAP_COLS + Math.floor(p.x / TILE);
+        while (flowDist[cell] > 1 && flowDist[cell] < 32000) cell = pathParent[cell];
+        if (flowDist[cell] === 1) {
+          dx = (cell % MAP_COLS + 0.5) * TILE - player.x;
+          dy = (Math.floor(cell / MAP_COLS) + 0.5) * TILE - player.y;
+        }
+      }
+      if (blocked || Math.hypot(dx, dy) > 65) {
+        ctx.translate(player.x, player.y);
+        ctx.rotate(Math.atan2(dy, dx));
+        ctx.beginPath();
+        ctx.moveTo(20, -5);
+        ctx.lineTo(26, 0);
+        ctx.lineTo(20, 5);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function loadFloor(num, isRetry = false) {
     floorNum = num;
+    resetEvents();
     const loc = LOCATION_MAP[selectedLocation] || LOCATIONS[0];
     const floorDef = loc.floors[(num - 1) % loc.floors.length];
     palette = floorDef.palette;
     currentMap = floorDef.map;
+    rebuildMapCache();
     dctx.clearRect(0, 0, MAP_W, MAP_H);
 
     bullets = [];
@@ -1465,11 +2834,10 @@
     particles = [];
     popups = [];
     screenBlood = [];
+    shells = [];
     strikeBanner = null;
-    fireHoldTime = 0;
-    magnusCooldown = 0;
-    magnusToastTimer = 0;
-    if (magnusToast) magnusToast.classList.add('hidden');
+    pendingSpawns = [];
+    floorKillCount = 0;
     enemies = [];
     stageClearTimer = 0;
     if (isRetry || num === 1) {
@@ -1526,18 +2894,27 @@
       jump: null,
       slowMo: 0,
       slowMoCd: 0,
-      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0 },
+      ammo: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).mag,
+      maxAmmo: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).mag,
+      reloading: 0,
+      reloadDur: (AMMO_CFG[selectedWeapon] || AMMO_CFG.pawn).time,
+      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, archbishop: 0, chancellor: 0, superknight: 0, rose: 0, unicorn: 0, wfa: 0 },
     };
 
     camX = px;
     camY = py;
 
-    // Spawn larger, more active enemy chess squad across the big map
+    // Performance-friendly wave queue (prevents lag past floor 20 on weak phones!)
     const valid = floorTiles.filter((t) => dist(t.x, t.y, px, py) > 105);
-    const total = Math.min(valid.length, 10 + num * 3);
+    const desiredTotal = Math.min(48, Math.round(10 + Math.min(num, 20) * 1.4 + Math.max(0, num - 20) * 0.45));
+    const total = Math.min(Math.max(valid.length, 6), desiredTotal);
+    const maxActive = settings.lite ? 9 : 14;
     const types = ['pawn', 'pawn', 'rook', 'bishop', 'knight'];
     if (num >= 2) types.push('rook', 'bishop', 'knight');
     if (num >= 3) types.push('king');
+    if (world === 2) {
+      types.push('archbishop', 'chancellor', 'superknight', 'rose', 'unicorn', 'wfa');
+    }
 
     // Shuffle spawn spots
     for (let i = valid.length - 1; i > 0; i--) {
@@ -1545,11 +2922,22 @@
       [valid[i], valid[j]] = [valid[j], valid[i]];
     }
 
-    // Every 10th floor: REAL Chess Endgame Duel vs Grandmaster (few pieces = fast checkmate!)
+    // Floor 100: Magnus Carlsen ELO Selector duel!
     isDuelFloor = (num % 10 === 0);
+    resize();
+    if (num === 100 && !isRetry) {
+      saveGame();
+      openEloSelector();
+      return;
+    }
     if (isDuelFloor) {
-      const gm = GRANDMASTERS[(Math.floor(num / 10) - 1) % GRANDMASTERS.length];
-      startRealChessDuel(gm);
+      if (!isRetry) saveGame();
+      if (num === 100) {
+        startRealChessDuel({ name: `МАГНУС КАРЛСЕН (${magnusElo} ELO)`, style: 'magnus', elo: magnusElo });
+      } else {
+        const bossDef = BOSS_LIST[(Math.floor(num / 10) - 1) % BOSS_LIST.length];
+        startBossBoxBattle(bossDef, true);
+      }
       return;
     }
 
@@ -1558,15 +2946,28 @@
       addPopup(player.x, player.y - 16, `+${upgrades.regen} HP`, '#4eff8b');
     }
     for (let i = 0; i < total; i++) {
-      const spot = valid[i];
+      const spot = valid[i % valid.length];
       let type = types[randInt(0, types.length - 1)];
       if (num % 3 === 0 && i === 0) type = 'queen';
-      spawnEnemy(type, spot.x, spot.y);
+      if (i < maxActive) spawnEnemy(type, spot.x, spot.y);
+      else pendingSpawns.push({ type, x: spot.x, y: spot.y });
     }
+    // Tag 2-3 enemies on each floor as "brain-bomb" pieces that splatter across the center view!
+    const bombCount = Math.min(enemies.length, Math.max(1, Math.min(3, Math.floor(enemies.length / 4))));
+    for (let b = 0; b < bombCount; b++) {
+      const idx = randInt(0, enemies.length - 1);
+      if (enemies[idx]) enemies[idx].brainBomb = true;
+    }
+    if (num === screamTargetFloor && !screamAlreadyPlayed) {
+      screamTargetEnemyIdx = randInt(1, Math.max(1, total));
+    }
+    computeFlowField(Math.floor(px / TILE), Math.floor(py / TILE));
+    startEvents(num, floorTiles);
+    if (num > 1 && !isRetry) saveGame();
 
     updatePieceBarUI();
-    updateHUD();
-    showBanner(`${loc.name} · ЭТ.${num}`, isRetry ? 'ДУБЛЬ ДВА' : `${floorDef.name} · ЗАЧИСТИ ВСЕХ`);
+    updateHUD(true);
+    showBanner(`${loc.name} · ЭТ.${num}`, isRetry ? 'ДУБЛЬ ДВА' : `${floorDef.name} · ${total} ВРАГОВ`);
   }
 
   // ==================== REAL CHESS ENDGAME DUEL (every 10th floor!) ====================
@@ -1733,6 +3134,39 @@
     renderChessBoard();
   }
 
+  let cdLastMove = null;
+  let cdAnimating = false;
+
+  function animateChessMove(piece, fr, fc, tr, tc, isCapture, onDone) {
+    if (!chessBoardEl || !piece) { if (onDone) onDone(); return; }
+    cdAnimating = true;
+    const ghost = document.createElement('div');
+    ghost.className = 'cb-moving-piece';
+    ghost.style.left = `${fc * 12.5}%`;
+    ghost.style.top = `${fr * 12.5}%`;
+    const cv = document.createElement('canvas');
+    cv.width = 14;
+    cv.height = 14;
+    const spr = piece.c === 'w' ? WHITE_SPRITES[CD_SPRITE_KEY[piece.t]] : BLACK_SPRITES[CD_SPRITE_KEY[piece.t]];
+    if (spr) cv.getContext('2d').drawImage(spr, 0, 0);
+    ghost.appendChild(cv);
+    chessBoardEl.appendChild(ghost);
+    // Force layout then slide smoothly to destination square
+    void ghost.offsetWidth;
+    ghost.style.transform = `translate(${(tc - fc) * 100}%, ${(tr - fr) * 100}%)`;
+    if (isCapture) {
+      chessBoardEl.classList.remove('board-shake');
+      void chessBoardEl.offsetWidth;
+      chessBoardEl.classList.add('board-shake');
+      sfx.slam();
+    }
+    setTimeout(() => {
+      ghost.remove();
+      cdAnimating = false;
+      if (onDone) onDone();
+    }, 240);
+  }
+
   function renderChessBoard() {
     if (!chessBoardEl || !cdBoard) return;
     chessBoardEl.innerHTML = '';
@@ -1746,6 +3180,10 @@
         const sq = document.createElement('button');
         const isLight = (r + c) % 2 === 0;
         let cls = 'cb-sq ' + (isLight ? 'light' : 'dark');
+        if (cdLastMove && cdLastMove.fr === r && cdLastMove.fc === c) cls += ' last-from';
+        if (cdLastMove && cdLastMove.tr === r && cdLastMove.tc === c) {
+          cls += ' last-to' + (cdLastMove.cap ? ' just-captured' : '');
+        }
         if (cdSelected && cdSelected.r === r && cdSelected.c === c) cls += ' sel';
         if ((wCheck && wK && wK.r === r && wK.c === c) || (bCheck && bK && bK.r === r && bK.c === c)) cls += ' check';
         const isLeg = cdLegal.some((m) => m.r === r && m.c === c);
@@ -1769,18 +3207,45 @@
 
   function finishChessDuel(won) {
     cdOver = true;
+    if (cdPuzzleMode && activePuzzle) {
+      if (won) {
+        sfx.clear();
+        const first = !solvedPuzzles.has(activePuzzle.id);
+        if (first) {
+          solvedPuzzles.add(activePuzzle.id);
+          try { localStorage.setItem(PUZZLES_KEY, JSON.stringify([...solvedPuzzles])); } catch {}
+          cash += 150;
+          score += 500;
+        }
+        cdStatus.textContent = first ? 'РЕШЕНО! (+$150)' : 'РЕШЕНО!';
+        cdStatus.classList.remove('check');
+        showCdBadge(activePuzzle.badgeType, activePuzzle.badgeText);
+        if (cdNote) {
+          cdNote.textContent = activePuzzle.explanation;
+          cdNote.classList.remove('hidden');
+        }
+        if (cdNextBtn) cdNextBtn.classList.remove('hidden');
+        if (cdCloseBtn) cdCloseBtn.classList.remove('hidden');
+        renderPuzzlesMenu();
+      } else {
+        sfx.defeat();
+        cdStatus.textContent = 'НЕВЕРНО! ПОПРОБУЙ ЕЩЁ';
+        cdStatus.classList.add('check');
+        showCdBadge('blunder', '?? ЗЕВОК');
+      }
+      return;
+    }
     if (won) {
       sfx.clear();
       cash += 650;
       score += 2000;
       cdStatus.textContent = 'МАТ! ПОБЕДА (+$650)';
       cdStatus.classList.remove('check');
+      pendingTape = true;
+      saveGame();
       setTimeout(() => {
         chessDuelOverlay.classList.add('hidden');
-        state = 'playing';
-        document.body.classList.add('no-cursor');
-        syncTouchVisibility();
-        loadFloor(floorNum + 1, false);
+        advanceCampaign();
       }, 1450);
     } else {
       sfx.defeat();
@@ -1794,21 +3259,48 @@
     const p = cdBoard[r][c];
 
     if (cdSelected && cdLegal.some((m) => m.r === r && m.c === c)) {
-      cdBoard = applyMoveOn(cdBoard, cdSelected.r, cdSelected.c, r, c);
+      if (cdAnimating) return;
+      const fr = cdSelected.r;
+      const fc = cdSelected.c;
+      const movingPiece = cdBoard[fr][fc];
+      const isCap = !!cdBoard[r][c];
+      if (cdPuzzleMode && activePuzzle) {
+        const isSol = activePuzzle.solutions.some(([sr, sc, tr, tc]) => sr === fr && sc === fc && tr === r && tc === c);
+        cdBoard = applyMoveOn(cdBoard, fr, fc, r, c);
+        cdLastMove = { fr, fc, tr: r, tc: c, cap: isCap };
+        cdSelected = null;
+        cdLegal = [];
+        sfx.switch();
+        renderChessBoard();
+        animateChessMove(movingPiece, fr, fc, r, c, isCap, () => {
+          const bMoves = allLegalMoves(cdBoard, 'b');
+          const bCheck = isInCheck(cdBoard, 'b');
+          if (isSol || (bCheck && bMoves.length === 0)) {
+            finishChessDuel(true);
+          } else {
+            finishChessDuel(false);
+          }
+        });
+        return;
+      }
+      cdBoard = applyMoveOn(cdBoard, fr, fc, r, c);
+      cdLastMove = { fr, fc, tr: r, tc: c, cap: isCap };
       cdSelected = null;
       cdLegal = [];
       sfx.switch();
-      const bMoves = allLegalMoves(cdBoard, 'b');
-      const bCheck = isInCheck(cdBoard, 'b');
       renderChessBoard();
-      if (bMoves.length === 0) {
-        finishChessDuel(bCheck ? true : true); // Stalemate also lets player advance or win!
-        return;
-      }
-      cdTurn = 'b';
-      cdStatus.textContent = bCheck ? 'ШАХ! ХОД БОССА...' : `ХОД ${cdGm.name}...`;
-      cdStatus.classList.toggle('check', bCheck);
-      setTimeout(runBossChessMove, 480);
+      animateChessMove(movingPiece, fr, fc, r, c, isCap, () => {
+        const bMoves = allLegalMoves(cdBoard, 'b');
+        const bCheck = isInCheck(cdBoard, 'b');
+        if (bMoves.length === 0) {
+          finishChessDuel(true);
+          return;
+        }
+        cdTurn = 'b';
+        cdStatus.textContent = bCheck ? 'ШАХ! ХОД БОССА...' : `ХОД ${cdGm.name}...`;
+        cdStatus.classList.toggle('check', bCheck);
+        setTimeout(runBossChessMove, 380);
+      });
       return;
     }
 
@@ -1840,18 +3332,24 @@
       if (allLegalMoves(nb, 'w').length === 0 && isInCheck(nb, 'w')) sc += 5000;
       if (sc > bestScore) { bestScore = sc; best = m; }
     }
+    const movingBossPiece = cdBoard[best.fr][best.fc];
+    const bossCap = !!cdBoard[best.tr][best.tc];
     cdBoard = applyMoveOn(cdBoard, best.fr, best.fc, best.tr, best.tc);
+    cdLastMove = { fr: best.fr, fc: best.fc, tr: best.tr, tc: best.tc, cap: bossCap };
     sfx.switch();
-    const wMoves = allLegalMoves(cdBoard, 'w');
-    const wCheck = isInCheck(cdBoard, 'w');
-    cdTurn = 'w';
     renderChessBoard();
-    if (wMoves.length === 0) {
-      finishChessDuel(!wCheck);
-      return;
-    }
-    cdStatus.textContent = wCheck ? 'ШАХ ТЕБЕ! СПАСАЙ КОРОЛЯ' : 'ТВОЙ ХОД (БЕЛЫЕ)';
-    cdStatus.classList.toggle('check', wCheck);
+    animateChessMove(movingBossPiece, best.fr, best.fc, best.tr, best.tc, bossCap, () => {
+      const wMoves = allLegalMoves(cdBoard, 'w');
+      const wCheck = isInCheck(cdBoard, 'w');
+      cdTurn = 'w';
+      renderChessBoard();
+      if (wMoves.length === 0) {
+        finishChessDuel(!wCheck);
+        return;
+      }
+      cdStatus.textContent = wCheck ? 'ШАХ ТЕБЕ! СПАСАЙ КОРОЛЯ' : 'ТВОЙ ХОД (БЕЛЫЕ)';
+      cdStatus.classList.toggle('check', wCheck);
+    });
   }
 
   function spawnGrandmaster(gm, x, y) {
@@ -1860,6 +3358,12 @@
       ? Math.max(24, player ? player.maxHp * 5 : 24)
       : Math.round(420 * (1 + (floorNum - 1) * 0.1) * gm.hpMul * diffMult);
     const bossDmg = settings.diff === 'hard' ? 1 : Math.min(12, Math.max(1, Math.round((1 + Math.floor(floorNum / 6)) * diffMult)));
+    // Enemies scale gently by +15% / +30% / +45% / +60% and are slightly softer overall!
+    const enemySynMul = 1 + getUpgradeSynergyBonus() * 0.6;
+    eHp = Math.max(1, Math.round(eHp * 0.82 * enemySynMul));
+    eDmg = Math.max(1, Math.round(eDmg * enemySynMul));
+    eSpd = Math.round(eSpd * 0.92 * (1 + getUpgradeSynergyBonus() * 0.12));
+
     enemies.push({
       type: gm.style === 'magnus' ? 'king' : gm.style === 'kasparov' ? 'rook' : 'queen',
       gm,
@@ -1892,7 +3396,13 @@
       knight: 42,
       king: 95,
       queen: 155,
-    }[type];
+      archbishop: 68,
+      chancellor: 88,
+      superknight: 62,
+      rose: 58,
+      unicorn: 54,
+      wfa: 64,
+    }[type] || 36;
     let eHp;
     let eDmg;
     let eSpd;
@@ -1923,6 +3433,12 @@
       eSpd = baseSpd;
     }
 
+    // Enemies scale gently by +15% / +30% / +45% / +60% and are slightly softer overall!
+    const enemySynMul = 1 + getUpgradeSynergyBonus() * 0.6;
+    eHp = Math.max(1, Math.round(eHp * 0.82 * enemySynMul));
+    eDmg = Math.max(1, Math.round(eDmg * enemySynMul));
+    eSpd = Math.round(eSpd * 0.92 * (1 + getUpgradeSynergyBonus() * 0.12));
+
     enemies.push({
       type,
       x,
@@ -1946,11 +3462,9 @@
   }
 
   function startGame() {
-    if (!storySeen) {
-      startCutscene();
-      return;
-    }
-    beginPlayingNow();
+    sfx.unlock();
+    pendingTape = storyComplete = false;
+    playTape(world, 0, beginPlayingNow);
   }
 
   function beginPlayingNow() {
@@ -1977,6 +3491,10 @@
   }
 
   function openUpgradeShop() {
+    if (bossRushMode) {
+      if (player) addPopup(player.x, player.y - 16, 'БЕЗ АПГРЕЙДОВ!', '#ff3b4e');
+      return;
+    }
     if (state !== 'playing') return;
     state = 'upgrade';
     mouse.down = false;
@@ -1994,8 +3512,31 @@
     syncTouchVisibility();
   }
 
+  function getUpgradeCompletionPct() {
+    let bought = 0;
+    let total = 0;
+    for (const u of UPGRADE_DEFS) {
+      bought += upgrades[u.id] || 0;
+      total += u.max;
+    }
+    return total > 0 ? Math.floor((bought / total) * 100) : 0;
+  }
+
+  function getUpgradeSynergyBonus() {
+    const pct = getUpgradeCompletionPct();
+    if (pct >= 100) return 1.00;
+    if (pct >= 75) return 0.75;
+    if (pct >= 50) return 0.50;
+    if (pct >= 25) return 0.25;
+    return 0;
+  }
+
   function renderUpgradeShop() {
-    shopCashText.textContent = `$${cash}`;
+    const pct = getUpgradeCompletionPct();
+    const synBonus = Math.round(getUpgradeSynergyBonus() * 60);
+    shopCashText.textContent = synBonus > 0
+      ? `$${cash}  ·  АПГР: ${pct}%  (ВРАГИ +${synBonus}%)`
+      : `$${cash}  ·  АПГР: ${pct}%`;
     upgradeGrid.innerHTML = '';
     for (const u of UPGRADE_DEFS) {
       const lvl = upgrades[u.id];
@@ -2018,9 +3559,23 @@
       btn.disabled = isMax || cash < cost;
       btn.addEventListener('click', () => {
         if (isMax || cash < cost) return;
+        const prevSyn = getUpgradeSynergyBonus();
         cash -= cost;
         upgrades[u.id]++;
         sfx.switch();
+        const newSyn = getUpgradeSynergyBonus();
+        if (newSyn > prevSyn && player) {
+          const bonusPct = Math.round(newSyn * 60);
+          const ratio = (1 + newSyn * 0.6) / (1 + prevSyn * 0.6);
+          for (const e of enemies) {
+            e.maxHp = Math.max(1, Math.round(e.maxHp * ratio));
+            e.hp = Math.max(1, Math.round(e.hp * ratio));
+            e.dmg = Math.max(1, Math.round((e.dmg || 1) * ratio));
+          }
+          sfx.hurt();
+          addPopup(player.x, player.y - 22, `ВРАГИ +${bonusPct}%!`, '#ff3b4e');
+          showBanner(`ПОРОГ ${Math.round(newSyn * 100)}%!`, `ВРАГИ СТАЛИ СИЛЬНЕЕ НА +${bonusPct}%`);
+        }
         if (u.id === 'armor' && player) {
           player.maxHp = PIECE_MAP[player.pieceId].baseHp + upgrades.armor;
           player.hp = player.maxHp;
@@ -2055,6 +3610,7 @@
       mouse.down = false;
       pauseOverlay.classList.remove('hidden');
     } else if (state === 'paused') {
+      sfx.unlock();
       state = 'playing';
       document.body.classList.add('no-cursor');
       pauseOverlay.classList.add('hidden');
@@ -2063,6 +3619,12 @@
   }
 
   function goToMenu() {
+    resetCommentator();
+    bossRushMode = false;
+    bossFromFloor = false;
+    activeBossDef = null;
+    isDuelFloor = false;
+    resize();
     state = 'menu';
     document.body.classList.remove('no-cursor');
     document.body.classList.remove('low-hp');
@@ -2093,27 +3655,154 @@
   }
 
   function cyclePiece(dir) {
-    const idx = PIECES.findIndex((p) => p.id === (player ? player.pieceId : selectedMask));
-    const next = PIECES[(idx + dir + PIECES.length) % PIECES.length];
+    const pool = getActivePieces();
+    const idx = Math.max(0, pool.findIndex((p) => p.id === (player ? player.pieceId : selectedMask)));
+    const next = pool[(idx + dir + pool.length) % pool.length];
     selectPiece(next.id);
   }
 
   // ==================== DECALS & PIXEL FX ====================
-  function stampSplatter(x, y, dirAngle, color, count = 14) {
-    if (settings.lite) return;
-    // Paint stays permanently on the floor!
-    dctx.fillStyle = color;
-    for (let i = 0; i < count; i++) {
-      const a = dirAngle + rand(-0.75, 0.75);
-      const distPx = rand(1, 22);
+  function deformWall(wx, wy, vx, vy, strength = 1) {
+    if (!settings.fx) return;
+    const tx = Math.floor(wx / TILE);
+    const ty = Math.floor(wy / TILE);
+    if (!isWallTile(tx, ty)) return;
+    const x0 = tx * TILE;
+    const y0 = ty * TILE;
+    // Clamp impact point inside the wall tile face
+    const cx = clamp(Math.round(wx), x0 + 1, x0 + TILE - 2);
+    const cy = clamp(Math.round(wy), y0 + 1, y0 + TILE - 2);
+    const r = Math.round(clamp(2 + strength * 1.6, 2, 5));
+
+    // Outer scorch halo on the wall
+    mctx.fillStyle = 'rgba(0,0,0,0.45)';
+    mctx.fillRect(clamp(cx - r - 1, x0, x0 + TILE - 1), clamp(cy - r - 1, y0, y0 + TILE - 1), Math.min(r * 2 + 2, x0 + TILE - clamp(cx - r - 1, x0, x0 + TILE - 1)), Math.min(r * 2 + 2, y0 + TILE - clamp(cy - r - 1, y0, y0 + TILE - 1)));
+
+    // Deep chipped crater cavity
+    mctx.fillStyle = '#07020a';
+    mctx.fillRect(clamp(cx - r + 1, x0, x0 + TILE - 1), clamp(cy - r + 1, y0, y0 + TILE - 1), Math.min(Math.max(2, r * 2 - 2), x0 + TILE - clamp(cx - r + 1, x0, x0 + TILE - 1)), Math.min(Math.max(2, r * 2 - 2), y0 + TILE - clamp(cy - r + 1, y0, y0 + TILE - 1)));
+
+    // Exposed concrete/stone highlight edge along the chip rim
+    mctx.fillStyle = '#7e6c8f';
+    if (cx + r < x0 + TILE) mctx.fillRect(cx + r - 1, clamp(cy - 1, y0, y0 + TILE - 1), 1, Math.min(3, y0 + TILE - clamp(cy - 1, y0, y0 + TILE - 1)));
+    if (cy + r < y0 + TILE) mctx.fillRect(clamp(cx - 1, x0, x0 + TILE - 1), cy + r - 1, Math.min(3, x0 + TILE - clamp(cx - 1, x0, x0 + TILE - 1)), 1);
+
+    if (!settings.lite) {
+      // Hairline cracks spreading across the wall tile
+      mctx.fillStyle = '#09030f';
+      const cracks = strength > 1 ? 3 : 2;
+      for (let c = 0; c < cracks; c++) {
+        let kx = cx;
+        let ky = cy;
+        const dx = Math.random() < 0.5 ? -1 : 1;
+        const dy = Math.random() < 0.5 ? -1 : 1;
+        const len = randInt(3, 7);
+        for (let s = 0; s < len; s++) {
+          if (Math.random() < 0.65) kx += dx;
+          else ky += dy;
+          if (kx >= x0 && kx < x0 + TILE && ky >= y0 && ky < y0 + TILE) {
+            mctx.fillRect(kx, ky, 1, 1);
+          }
+        }
+      }
+      // Small rubble chunks stamped onto the floor right outside the impact
+      const ang = Math.atan2(-vy, -vx);
+      for (let k = 0; k < 4; k++) {
+        const a = ang + rand(-0.9, 0.9);
+        const d = rand(3, 12);
+        const rx = Math.round(wx + Math.cos(a) * d);
+        const ry = Math.round(wy + Math.sin(a) * d);
+        if (!isWallTile(Math.floor(rx / TILE), Math.floor(ry / TILE))) {
+          dctx.fillStyle = k % 2 === 0 ? '#5c4b6b' : '#2a1d36';
+          dctx.fillRect(rx, ry, k === 0 ? 2 : 1, k === 0 ? 2 : 1);
+        }
+      }
+    }
+    spawnPixels(wx, wy, '#9c8ab0', strength > 1 ? 7 : 4, 72);
+
+    // Damage inner walls until they crumble into walkable floor! (Outer border stays intact)
+    const isOuter = tx === 0 || ty === 0 || tx === MAP_COLS - 1 || ty === MAP_ROWS - 1;
+    if (!isOuter) {
+      const idx = ty * MAP_COLS + tx;
+      const wDmg = strength >= 1.6 ? 3 : strength >= 1.2 ? 2 : 1;
+      if (wallHp[idx] > wDmg) {
+        wallHp[idx] -= wDmg;
+      } else {
+        wallHp[idx] = 0;
+        destroyedWalls[idx] = 1;
+        // Turn crumbled wall tile into walkable floor on mapCanvas
+        drawFloorTile(tx, ty);
+        // Leave broken wall rubble & dust permanently on decalCanvas
+        for (let rIdx = 0; rIdx < (settings.lite ? 6 : 14); rIdx++) {
+          const rx = x0 + randInt(1, TILE - 4);
+          const ry = y0 + randInt(1, TILE - 4);
+          dctx.fillStyle = rIdx % 3 === 0 ? '#6f5c80' : rIdx % 3 === 1 ? '#312140' : palette.wallTop;
+          dctx.fillRect(rx, ry, randInt(2, 4), randInt(2, 3));
+        }
+        // Big crumble FX + shake + slam + force BFS pathfinding update
+        spawnPixels(x0 + TILE / 2, y0 + TILE / 2, palette.wallTop, 12, 115);
+        spawnPixels(x0 + TILE / 2, y0 + TILE / 2, '#7e6c8f', 16, 130);
+        sfx.slam();
+        shake = Math.max(shake, 5);
+        lastFlowTx = -1;
+        lastFlowTy = -1;
+      }
+    }
+  }
+
+  function stampBloodOnWall(wx, wy, color) {
+    const tx = Math.floor(wx / TILE);
+    const ty = Math.floor(wy / TILE);
+    if (!isWallTile(tx, ty)) return;
+    const x0 = tx * TILE;
+    const y0 = ty * TILE;
+    const bx = clamp(Math.round(wx), x0 + 1, x0 + TILE - 3);
+    const by = clamp(Math.round(wy), y0 + 1, y0 + TILE - 3);
+    mctx.fillStyle = color;
+    mctx.fillRect(bx, by, randInt(2, 4), randInt(2, 3));
+    mctx.fillStyle = '#5c0c24';
+    mctx.fillRect(bx + 1, by + 1, 1, 2);
+  }
+
+  function stampSplatter(x, y, dirAngle, color, count = 24) {
+    if (!settings.fx) return;
+    const shades = color === '#ff2e93'
+      ? ['#ff2e93', '#d61c4e', '#a80f33', '#ff59a8', '#5c0c24']
+      : ['#d61c4e', '#a80f33', '#ff1f4b', '#870b28', '#5c0c24'];
+    const n = settings.lite ? Math.min(10, Math.ceil(count * 0.35)) : count;
+    // Directional arterial spray cone stays permanently on the floor & nearby walls!
+    for (let i = 0; i < n; i++) {
+      const a = dirAngle + rand(-0.95, 0.95);
+      const distPx = i < n * 0.4 ? rand(1, 16) : rand(8, 42);
       const sx = Math.round(x + Math.cos(a) * distPx);
       const sy = Math.round(y + Math.sin(a) * distPx);
-      const sz = Math.random() < 0.35 ? 3 : Math.random() < 0.65 ? 2 : 1;
-      dctx.fillRect(sx, sy, sz, sz);
+      const sz = Math.random() < 0.25 ? 4 : Math.random() < 0.55 ? 3 : Math.random() < 0.85 ? 2 : 1;
+      const col = shades[i % shades.length];
+      if (isWallTile(Math.floor(sx / TILE), Math.floor(sy / TILE))) {
+        stampBloodOnWall(sx, sy, col);
+      } else {
+        dctx.fillStyle = col;
+        dctx.fillRect(sx, sy, sz, sz);
+      }
     }
-    // Small dark crimson center pool
+    // Irregular multi-layered dark crimson pool under the body
+    const poolW = settings.lite ? 8 : randInt(10, 16);
+    const poolH = settings.lite ? 6 : randInt(8, 12);
     dctx.fillStyle = '#5c0c24';
-    dctx.fillRect(Math.round(x - 3), Math.round(y - 2), 6, 4);
+    dctx.fillRect(Math.round(x - poolW / 2), Math.round(y - poolH / 2), poolW, poolH);
+    dctx.fillStyle = '#8f1030';
+    dctx.fillRect(Math.round(x - poolW / 2 + 2), Math.round(y - poolH / 2 + 1), Math.max(4, poolW - 4), Math.max(3, poolH - 3));
+    if (!settings.lite) {
+      // Secondary splashed satellite puddle forward along bullet trajectory
+      const px = Math.round(x + Math.cos(dirAngle) * rand(10, 22));
+      const py = Math.round(y + Math.sin(dirAngle) * rand(10, 22));
+      if (!isWallTile(Math.floor(px / TILE), Math.floor(py / TILE))) {
+        dctx.fillStyle = '#7d0d29';
+        dctx.fillRect(px - 3, py - 2, 7, 5);
+        dctx.fillStyle = '#d61c4e';
+        dctx.fillRect(px - 2, py - 1, 4, 3);
+      }
+    }
   }
 
   function spawnPixels(x, y, color, count = 8, speed = 75) {
@@ -2138,6 +3827,12 @@
   }
 
   function addBullet(opts) {
+    const cap = settings.lite ? 70 : 140;
+    if (bullets.length >= cap) {
+      // Drop oldest enemy bullet if needed so player shots always feel responsive
+      if (opts.team === 'enemy') return;
+      bullets.shift();
+    }
     bullets.push({
       team: opts.team,
       x: opts.x,
@@ -2157,19 +3852,102 @@
   }
 
   // ==================== COMBAT ====================
+  // ==================== MAGAZINE / RELOAD & SHELL CASINGS ====================
+  const AMMO_CFG = {
+    pawn: { mag: 26, time: 0.9, shell: '#ffd147', magColor: '#3a3047' },
+    knight: { mag: 6, time: 1.15, shell: '#e03131', magColor: '#5c1919' },
+    bishop: { mag: 10, time: 0.98, shell: '#e8c45a', magColor: '#2d3f66' },
+    rook: { mag: 5, time: 1.25, shell: '#ff922b', magColor: '#4f3322' },
+    queen: { mag: 20, time: 1.05, shell: '#ffe24a', magColor: '#542147' },
+    king: { mag: 8, time: 1.08, shell: '#ffd43b', magColor: '#473d1c' },
+    archbishop: { mag: 12, time: 0.95, shell: '#e8c45a', magColor: '#2d3f66' },
+    chancellor: { mag: 8, time: 1.1, shell: '#ff922b', magColor: '#4f3322' },
+    superknight: { mag: 8, time: 1.0, shell: '#e03131', magColor: '#5c1919' },
+    rose: { mag: 16, time: 0.95, shell: '#ffd147', magColor: '#542147' },
+    unicorn: { mag: 14, time: 0.9, shell: '#e8c45a', magColor: '#3b2459' },
+    wfa: { mag: 10, time: 1.0, shell: '#ffd147', magColor: '#214d31' },
+  };
+  let shells = [];
+
+  function spawnShell(x, y, ang, wId, isMag = false) {
+    const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+    if (shells.length > (settings.lite ? 16 : 60)) shells.shift();
+    const side = ang + (Math.PI / 2) * (Math.random() < 0.5 ? 1 : -1) + rand(-0.35, 0.35);
+    const spd = isMag ? rand(26, 44) : rand(42, 78);
+    shells.push({
+      x, y,
+      z: isMag ? 5 : 7,
+      vx: Math.cos(side) * spd,
+      vy: Math.sin(side) * spd,
+      vz: isMag ? rand(28, 45) : rand(58, 92),
+      rot: Math.random() * Math.PI * 2,
+      vrot: rand(-16, 16),
+      color: isMag ? cfg.magColor : cfg.shell,
+      w: isMag ? 4 : (wId === 'rook' ? 4 : 3),
+      h: isMag ? 2 : (wId === 'knight' || wId === 'rook' ? 2 : 1),
+      life: 0.65,
+      isMag,
+    });
+  }
+
+  function startReload() {
+    if (!player || player.reloading > 0) return;
+    const wId = player.weaponId || player.pieceId;
+    const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+    if (player.ammo >= cfg.mag) return;
+    player.maxAmmo = cfg.mag;
+    player.reloadDur = cfg.time * Math.pow(0.88, upgrades.spd);
+    player.reloading = player.reloadDur;
+    sfx.reloadStart();
+    // Drop empty magazine!
+    spawnShell(player.x, player.y + 2, player.angle, wId, true);
+    addPopup(player.x, player.y - 16, 'ПЕРЕЗАРЯДКА', '#ffe24a');
+  }
+
   function fireWeapon() {
     const p = player;
     const wId = p.weaponId || p.pieceId;
     const spec = PIECE_MAP[wId];
+    const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+    if (p.maxAmmo !== cfg.mag) {
+      p.maxAmmo = cfg.mag;
+      p.ammo = Math.min(p.ammo || cfg.mag, cfg.mag);
+    }
+    if (p.reloading > 0) return;
+    if (p.ammo <= 0) { startReload(); return; }
     const ang = p.angle;
     const mx = p.x + Math.cos(ang) * 9;
     const my = p.y + Math.sin(ang) * 9;
+    // Special Boss Rush weapon (NO upgrades allowed — pure 1v1 twin-burst DUEL weapon!)
+    if (bossRushMode) {
+      for (const off of [-0.08, 0.08]) {
+        const a = ang + off;
+        addBullet({
+          team: 'player', x: mx, y: my,
+          vx: Math.cos(a) * 295, vy: Math.sin(a) * 295,
+          r: 3.1, dmg: 22, color: '#4eff8b', life: 1.4, bounces: 0, pierce: 0, splash: 0,
+        });
+      }
+      p.ammo = Math.max(0, p.ammo - 1);
+      p.fireCd = 0.21;
+      p.recoil = 1.0;
+      p.muzzleFlash = 0.085;
+      p.swingDir = -(p.swingDir || 1);
+      sfx.shoot('bishop');
+      spawnPixels(mx, my, '#4eff8b', 4, 60);
+      spawnShell(p.x + Math.cos(ang) * 3, p.y + Math.sin(ang) * 3, ang, wId, false);
+      if (p.ammo <= 0) startReload();
+      return;
+    }
+
     const dmgMult = 1 + upgrades.dmg * 0.28;
     const spdMult = Math.pow(0.84, upgrades.spd);
     const extraShots = upgrades.multi;
     const extraPierce = upgrades.pierce;
     const bRadiusBoost = upgrades.dmg * 0.35;
-    let cd = spec.fireRate * spdMult * (p.slowMo > 0 ? 0.65 : 1);
+    const pawnBerserk = p.pieceId === 'pawn' && (p.berserkTimer || 0) > 0;
+    const strikeDmgMul = getComboMultiplier(combo) >= 10 ? 2 : 1; // Exact x2 dmg at x10+ strike!
+    let cd = spec.fireRate * spdMult * (p.slowMo > 0 ? 0.65 : 1) * (pawnBerserk ? 0.72 : 1);
 
     const shootAngle = (opts) => {
       const isCrit = Math.random() < upgrades.crit * 0.12;
@@ -2178,7 +3956,7 @@
         ...opts,
         vx: opts.vx * spdBoost,
         vy: opts.vy * spdBoost,
-        dmg: Math.round((opts.dmg || 14) * dmgMult * (isCrit ? 2 : 1)),
+        dmg: Math.round((opts.dmg || 14) * dmgMult * strikeDmgMul * (isCrit ? 2 : 1)),
         r: (opts.r || 2.5) + bRadiusBoost + (isCrit ? 1 : 0),
         color: isCrit ? '#ffffff' : opts.color,
         pierce: (opts.pierce || 0) + extraPierce,
@@ -2202,7 +3980,7 @@
       const half = 2 + Math.floor(extraShots / 2);
       for (let i = -half; i <= half; i++) {
         const a = ang + i * 0.12 + rand(-0.03, 0.03);
-        shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * rand(210, 240), vy: Math.sin(a) * rand(210, 240), dmg: 12, color: '#19f0e8', life: 0.55 });
+        shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * rand(215, 248), vy: Math.sin(a) * rand(215, 248), r: 2.3, dmg: 12, color: '#ffb74d', life: 0.55 });
       }
       shake = Math.max(shake, 4.5);
     } else if (wId === 'bishop') {
@@ -2216,6 +3994,15 @@
       for (const off of fanAngles) {
         const a = ang + off;
         shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * 225, vy: Math.sin(a) * 225, r: 4, dmg: 38, color: '#ff8a47', splash: 26 + upgrades.dmg * 4 });
+      }
+      // Rook signature: close-range shockwave pushes nearby enemies back!
+      for (const e of enemies) {
+        const ed = dist(p.x, p.y, e.x, e.y);
+        if (ed < 68) {
+          const ka = Math.atan2(e.y - p.y, e.x - p.x);
+          e.vx += Math.cos(ka) * 110;
+          e.vy += Math.sin(ka) * 110;
+        }
       }
       shake = Math.max(shake, 6);
     } else if (wId === 'queen') {
@@ -2264,27 +4051,24 @@
           shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * 310, vy: Math.sin(a) * 310, r: 2.8, dmg: 16, color: '#19f0e8', pierce: 1 });
         }
       }
+    } else {
+      // World 2 fairy-chess pieces fire realistic heavy brass/copper tracers
+      for (const off of fanAngles) {
+        const a = ang + off + rand(-0.04, 0.04);
+        shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, r: 2.6, dmg: 20, color: '#ffd147' });
+      }
     }
 
+    p.ammo = Math.max(0, p.ammo - 1);
     p.fireCd = cd;
     p.recoil = 1.0;
     p.muzzleFlash = 0.085;
     p.swingDir = -(p.swingDir || 1);
     sfx.shoot(wId);
-    spawnPixels(mx, my, spec.accent, 4, 52);
-    // Eject tiny spinning pixel brass casing for kinetic guns
-    if (wId === 'pawn' || wId === 'knight' || wId === 'rook' || wId === 'queen') {
-      const side = ang + Math.PI / 2 * (Math.random() < 0.5 ? 1 : -1);
-      particles.push({
-        x: p.x + Math.cos(ang) * 4,
-        y: p.y + Math.sin(ang) * 4,
-        vx: Math.cos(side) * rand(28, 48),
-        vy: Math.sin(side) * rand(28, 48),
-        color: '#ffe24a',
-        sz: 2,
-        life: 0.28,
-      });
-    }
+    spawnPixels(mx, my, '#ffd147', 4, 58);
+    // Eject spinning brass/shotgun shell casing that lands on the floor!
+    spawnShell(p.x + Math.cos(ang) * 3, p.y + Math.sin(ang) * 3, ang, wId, false);
+    if (p.ammo <= 0) startReload();
   }
 
   function triggerSlowMo() {
@@ -2405,6 +4189,17 @@
 
   function damageEnemy(e, dmg, hitAngle) {
     if (e.hp <= 0) return;
+    if (interference?.target === e && interference.hits > 0) {
+      interference.hits--;
+      spawnPixels(e.x, e.y, '#73eaff', 8, 70);
+      sfx.tone('triangle', 720, 280, 0.12, 0.11);
+      if (!interference.hits) {
+        magnusHint.textContent = '';
+        interference = null;
+        addPopup(e.x, e.y - 12, 'ЩИТ СБИТ', '#73eaff');
+      }
+      return;
+    }
     const execDmg = (upgrades.execute > 0 && e.hp < e.maxHp * 0.5)
       ? Math.round(dmg * (1 + upgrades.execute * 0.4))
       : dmg;
@@ -2413,6 +4208,15 @@
     e.vx += Math.cos(hitAngle) * 75;
     e.vy += Math.sin(hitAngle) * 75;
     sfx.hit();
+
+    // Instant blood spray on every non-lethal hit!
+    const hitBlood = e.type === 'queen' ? '#ff2e93' : '#d61c4e';
+    if (e.hp > 0) {
+      if (settings.fx) {
+        stampSplatter(e.x, e.y, hitAngle, hitBlood, settings.lite ? 4 : 10);
+        spawnPixels(e.x, e.y, hitBlood, 8, 95);
+      }
+    }
 
     if (e.hp <= 0) {
       kills++;
@@ -2433,17 +4237,53 @@
       shake = Math.max(shake, 6.5);
       chromaticFlash = 0.14;
       sfx.kill(mult);
+      floorKillCount++;
+      if (!screamAlreadyPlayed && floorNum === screamTargetFloor && floorKillCount >= screamTargetEnemyIdx) {
+        screamAlreadyPlayed = true;
+        sfx.playFullScream();
+        saveGame();
+      }
+      // Raise player's adrenaline / heavy breathing stress on kill!
+      breathStress = Math.min(1.0, breathStress + (e.isBoss ? 0.8 : 0.38));
 
-      // Permanent Hotline Miami blood/paint splatter!
+      // Heavy Hotline Miami blood/paint splatter!
       const bloodColor = e.type === 'queen' ? '#ff2e93' : '#d61c4e';
-      stampSplatter(e.x, e.y, hitAngle, bloodColor, e.type === 'queen' ? 30 : 18);
-      spawnPixels(e.x, e.y, bloodColor, 16, 125);
-      spawnPixels(e.x, e.y, '#ffe24a', 6, 90);
+      const bloodCount = e.isBoss ? 72 : e.type === 'queen' ? 56 : e.type === 'king' ? 46 : 38;
+      stampSplatter(e.x, e.y, hitAngle, bloodColor, bloodCount);
+      spawnPixels(e.x, e.y, bloodColor, 26, 145);
+      spawnPixels(e.x, e.y, '#870b28', 12, 95);
+      spawnPixels(e.x, e.y, '#ffe24a', 5, 85);
       addPopup(e.x, e.y - 8, mult >= 2 ? `+${pts} x${mult}` : `+${pts}`, mult >= 5 ? '#ff2e93' : '#ffe24a');
+      // Dramatic death scream popup
+      const screams = e.isBoss
+        ? ['НЕЕЕТ!', 'КАК?!', 'ААААА!']
+        : ['ААА!', 'НЕТ!', 'ЗА ЧТО?!', 'ПОЩАДИ!', 'АААА!', 'МАТ...'];
+      addPopup(e.x + rand(-6, 6), e.y - 18, screams[randInt(0, screams.length - 1)], '#ffccd5');
 
       // Screen blood splatter effects + +1 HP heal on strikes (max x20!)
+      if (e.brainBomb) {
+        addScreenBloodBlast();
+        stampSplatter(e.x, e.y, hitAngle, '#ff6b9d', 42);
+        spawnPixels(e.x, e.y, '#ff6b9d', 24, 155);
+        shake = Math.max(shake, 11);
+        addPopup(e.x, e.y - 24, 'МОЗГ ВЗОРВАЛСЯ!', '#ff6b9d');
+      } else {
+        addScreenBlood(Math.min(1.8, 0.55 + mult * 0.08));
+      }
+      // Unique signature passives ("изюминки") on kill for each piece!
+      if (player.pieceId === 'pawn' && kills % 4 === 0) {
+        player.berserkTimer = 3.0;
+        addPopup(player.x, player.y - 20, 'БЕРСЕРК!', '#ffe24a');
+      } else if (player.pieceId === 'queen') {
+        for (let qk = 0; qk < 6; qk++) {
+          const qa = hitAngle + (qk / 6) * Math.PI * 2;
+          addBullet({ team: 'player', x: e.x, y: e.y, vx: Math.cos(qa) * 200, vy: Math.sin(qa) * 200, r: 2.2, dmg: Math.round(14 * (getComboMultiplier(combo) >= 10 ? 2 : 1)), color: '#ff2e93', life: 0.4 });
+        }
+      } else if (player.pieceId === 'king' && kills % 10 === 0 && player.hp < player.maxHp) {
+        player.hp = Math.min(player.maxHp, player.hp + 1);
+        addPopup(player.x, player.y - 18, '+1 HP КОРОЛЯ', '#ffe24a');
+      }
       if (combo >= 2 || e.isBoss || e.type === 'queen' || e.type === 'king') {
-        addScreenBlood(Math.min(2.0, 0.7 + mult * 0.08));
         if (combo === 2 || combo === 4 || (combo >= 6 && combo % 2 === 0)) {
           if (player.hp < player.maxHp) {
             player.hp = Math.min(player.maxHp, player.hp + 1);
@@ -2451,12 +4291,14 @@
             spawnPixels(player.x, player.y, '#4eff8b', 8, 65);
             addPopup(player.x, player.y - 12, '+1 HP', '#4eff8b');
           }
-          if (combo === 2) {
-            strikeBanner = { text: `СТРАЙК! x${mult}`, life: 0.9, maxLife: 0.9 };
-          } else if (combo === 4) {
-            strikeBanner = { text: `МЕГА-СТРАЙК! x${mult}`, life: 1.0, maxLife: 1.0 };
+          if (mult >= 15) {
+            strikeBanner = { text: `HOLY KILLS x${mult}!`, life: 1.15, maxLife: 1.15 };
+          } else if (mult >= 10) {
+            strikeBanner = { text: `SSADISTIC x${mult}!`, life: 1.05, maxLife: 1.05 };
+          } else if (mult >= 5) {
+            strikeBanner = { text: `SADISTIC x${mult}!`, life: 1.0, maxLife: 1.0 };
           } else {
-            strikeBanner = { text: `РЕЗНЯ x${mult}!`, life: 1.05, maxLife: 1.05 };
+            strikeBanner = { text: `BRUTAL x${mult}!`, life: 0.9, maxLife: 0.9 };
           }
         }
       }
@@ -2483,6 +4325,7 @@
     if (player.hp <= 0) {
       // Launch dramatic Hotline Miami death animation before game-over card!
       state = 'dying';
+      resetCommentator();
       deathTimer = deathDuration;
       mouse.down = false;
       hitstop = 0.09;
@@ -2513,7 +4356,7 @@
       if (ambientPieces.length === 0) {
         for (let i = 0; i < 8; i++) {
           ambientPieces.push({
-            type: PIECES[i % PIECES.length].id,
+            type: getActivePieces()[i % getActivePieces().length].id,
             team: i < 4 ? 'white' : 'black',
             x: rand(48, MAP_W - 48),
             y: rand(48, MAP_H - 48),
@@ -2532,14 +4375,11 @@
     }
 
     if (state === 'cutscene') {
-      cutsceneBlink += dt;
-      const isBlink = (cutsceneBlink % 3.2) > 3.05;
-      drawMagnusPortrait(isBlink);
-      const full = CUTSCENE_LINES[cutsceneIdx];
+      const full = sceneLines[cutsceneIdx][1];
       if (cutsceneChar < full.length) {
         cutsceneTimer += dt;
-        if (cutsceneTimer >= 0.032) {
-          cutsceneTimer = 0;
+        if (cutsceneTimer >= 0.022) {
+          cutsceneTimer -= 0.022;
           cutsceneChar++;
           dialogText.textContent = full.slice(0, cutsceneChar);
           if (cutsceneChar % 2 === 0 && full[cutsceneChar - 1] !== ' ') {
@@ -2585,6 +4425,23 @@
     const isLowHp = player && player.hp > 0 && (player.hp === 1 || player.hp / player.maxHp <= 0.4);
     const isCritical = player && player.hp === 1;
     document.body.classList.toggle('low-hp', !!isLowHp);
+
+    // Player heavy breathing loop (triggered by kills, sprinting, exhaustion, or low HP!)
+    if (player && player.hp > 0) {
+      if (player.isSprinting) breathStress = Math.min(1.0, breathStress + dt * 0.45);
+      if (player.exhausted) breathStress = Math.min(1.0, breathStress + dt * 0.7);
+      if (isCritical) breathStress = Math.max(breathStress, 0.9);
+      else if (isLowHp) breathStress = Math.max(breathStress, 0.65);
+      else breathStress = Math.max(0.18, breathStress - dt * 0.14);
+
+      if (breathStress >= 0.34 || isLowHp || player.exhausted) {
+        breathTimer -= dt;
+        if (breathTimer <= 0) {
+          sfx.breath(breathStress);
+          breathTimer = isCritical ? 0.95 : player.exhausted ? 1.05 : clamp(2.1 - breathStress * 1.05, 0.95, 2.1);
+        }
+      }
+    }
     if (isLowHp) {
       heartbeatTimer -= dt;
       if (heartbeatTimer <= 0) {
@@ -2617,6 +4474,13 @@
     updatePlayer(dt);
     updateEnemies(worldDt);
     updateBullets(worldDt);
+    if (state === 'playing') updateCommentator(dt, worldDt);
+    if (state !== 'playing') return;
+    if (mission && !stageClearTimer) {
+      updateMission(dt);
+      if (trap && (pendingSpawns.length || enemies.some(e => e.hp > 0))) updateTrap(worldDt);
+    }
+    if (state !== 'playing') return;
     updateFX(dt);
 
     // Smooth camera follow centered on player (or locked onto Undertale duel box!)
@@ -2630,15 +4494,59 @@
       camY += (targetCamY - camY) * Math.min(1, dt * 7);
     }
 
+    // Replenish from reinforcement queue (keeps floor 20-100+ silky smooth on phones!)
+    const maxActive = settings.lite ? 9 : 14;
+    if (pendingSpawns.length > 0 && enemies.length < maxActive) {
+      const nxt = pendingSpawns.shift();
+      spawnEnemy(nxt.type, nxt.x, nxt.y);
+      spawnPixels(nxt.x, nxt.y, '#ff2e93', 6, 65);
+    }
+
+    // Live Speed Chess clocks during Boss Rush
+    if (bossRushMode) {
+      bossClock = Math.max(0, bossClock - dt * 0.65);
+      playerClock = Math.max(0, playerClock - dt);
+      if (playerClock <= 0 && player && player.hp > 0) {
+        damagePlayer(99);
+      }
+    }
+
     // Floor clear check
-    if (enemies.length === 0) {
+    if (enemies.length === 0 && pendingSpawns.length === 0) {
+      if (bossRushMode && activeBossDef) {
+        if (stageClearTimer === 0) {
+          defeatedBosses.add(activeBossDef.id);
+          const reward = bossFromFloor ? 650 : 400;
+          cash += reward;
+          score += 2500;
+          sfx.clear();
+          if (bossFromFloor) saveGame();
+          showBanner(`${activeBossDef.name} ПОВЕРЖЕН!`, `+$${reward} · SPEED CHESS 1v1`);
+        }
+        stageClearTimer += dt;
+        if (stageClearTimer > 1.75) {
+          const wasFloor = bossFromFloor;
+          bossRushMode = false;
+          bossFromFloor = false;
+          activeBossDef = null;
+          isDuelFloor = false;
+          if (wasFloor) {
+            advanceCampaign();
+          } else {
+            goToMenu();
+          }
+        }
+        return;
+      }
       if (stageClearTimer === 0) {
         sfx.clear();
+        saveGame();
+        if (mission && !mission.result) missionHud.hidden = true;
         showBanner('ЭТАЖ ЗАЧИЩЕН!', `ДАЛЕЕ: ЭТАЖ ${floorNum + 1}`);
       }
       stageClearTimer += dt;
       if (stageClearTimer > 1.55) {
-        loadFloor(floorNum + 1, false);
+        advanceCampaign();
       }
     }
 
@@ -2652,6 +4560,19 @@
     if (p.invuln > 0) p.invuln -= dt;
     if (p.flash > 0) p.flash -= dt;
     if (p.fireCd > 0) p.fireCd -= dt;
+    if (p.berserkTimer > 0) p.berserkTimer = Math.max(0, p.berserkTimer - dt);
+    if (p.reloading > 0) {
+      p.reloading -= dt;
+      if (p.reloading <= 0) {
+        p.reloading = 0;
+        const wId = p.weaponId || p.pieceId;
+        const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
+        p.maxAmmo = cfg.mag;
+        p.ammo = cfg.mag;
+        sfx.reloadDone();
+        addPopup(p.x, p.y - 16, 'ГОТОВО!', '#4eff8b');
+      }
+    }
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 8);
     if (p.muzzleFlash > 0) p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
     if (p.slowMo > 0) p.slowMo = Math.max(0, p.slowMo - dt);
@@ -2717,7 +4638,7 @@
           p.stamina = Math.min(p.maxStamina, p.stamina + 26 * dt);
           if (p.exhausted && p.stamina >= 28) p.exhausted = false;
         }
-        const moveSpd = spec.speed * (1 + upgrades.moveSpd * 0.12) * (p.isSprinting ? 1.58 : 1);
+        const moveSpd = spec.speed * (inMagnusZone() ? 0.55 : 1) * (1 + upgrades.moveSpd * 0.12) * (p.isSprinting ? 1.58 : 1);
         p.vx = (mx / m) * moveSpd;
         p.vy = (my / m) * moveSpd;
         p.walkCycle += dt * (p.isSprinting ? 16 : 11);
@@ -2743,38 +4664,10 @@
       }
     }
 
-    if (magnusCooldown > 0) magnusCooldown = Math.max(0, magnusCooldown - dt);
-    if (magnusToastTimer > 0) {
-      magnusToastTimer -= dt;
-      if (magnusToastTimer <= 0 && magnusToast) magnusToast.classList.add('hidden');
-    }
-
     const keyFire = keys.has('KeyE') || keys.has('KeyJ') || keys.has('KeyF') || keys.has('KeyZ') || touchState.fire;
     const isFiringNow = mouse.down || keyFire;
     if (isFiringNow) {
       fireHoldTime += dt;
-      if (fireHoldTime >= 2.6 && magnusCooldown <= 0 && enemies.length > 0) {
-        fireHoldTime = 0;
-        magnusCooldown = 6.5;
-        const mult = floorNum >= 20 ? 20 : floorNum > 10 ? 5 : 2;
-        const dmgBoost = floorNum >= 20 ? 3 : floorNum > 10 ? 2 : 1;
-        for (const e of enemies) {
-          e.maxHp = Math.round(e.maxHp * mult);
-          e.hp = Math.round(e.hp * mult);
-          e.dmg = (e.dmg || 1) + dmgBoost;
-          spawnPixels(e.x, e.y, '#ff3b4e', 6, 65);
-        }
-        if (magnusToast && magnusToastText) {
-          drawMagnusPortrait(false, magnusToastCanvas);
-          magnusToastText.textContent = `«Не читери! Врагам x${mult} HP и +${dmgBoost} УРОН!»`;
-          magnusToast.classList.remove('hidden');
-          magnusToastTimer = 3.0;
-        }
-        sfx.tone('sawtooth', 150, 88, 0.35, 0.14);
-        sfx.tone('square', 110, 72, 0.42, 0.09, 0.12);
-        shake = Math.max(shake, 8);
-        addPopup(player.x, player.y - 16, `x${mult} HP +${dmgBoost} УРОН`, '#ff3b4e');
-      }
       if (p.fireCd <= 0) fireWeapon();
     } else {
       fireHoldTime = Math.max(0, fireHoldTime - dt * 2.5);
@@ -2782,6 +4675,10 @@
   }
 
   function updateEnemies(dt) {
+    // Refresh BFS flow-field only when player changes tile (near-zero CPU cost!)
+    if (player && !isDuelFloor) {
+      computeFlowField(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
+    }
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hp <= 0) { enemies.splice(i, 1); continue; }
@@ -2828,26 +4725,41 @@
       } else {
         const prevX = e.x;
         const prevY = e.y;
-        const strafe = Math.sin(e.phase * 2.2) * (e.type === 'bishop' ? 0.85 : e.type === 'rook' ? 0.3 : 0.45);
-        let nx = (dx / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) - (dy / d) * strafe;
-        let ny = (dy / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) + (dx / d) * strafe;
+        const hasLos = d < 240 && hasLineOfSight(e.x, e.y, player.x, player.y);
+        let nx = 0;
+        let ny = 0;
+        if (!hasLos) {
+          // Smart BFS pathfinding ("ход мысль"): smoothly navigate around walls & through doorways!
+          const fd = getFlowDir(e.x, e.y);
+          if (fd) {
+            nx = fd.x;
+            ny = fd.y;
+          } else {
+            nx = dx / d;
+            ny = dy / d;
+          }
+        } else {
+          const strafe = Math.sin(e.phase * 2.2) * (e.type === 'bishop' ? 0.85 : e.type === 'rook' ? 0.3 : 0.45);
+          nx = (dx / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) - (dy / d) * strafe;
+          ny = (dy / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) + (dx / d) * strafe;
+        }
         if (e.detourTimer > 0) {
           e.detourTimer -= dt;
           nx = Math.cos(e.detourAngle);
           ny = Math.sin(e.detourAngle);
         }
-        moveWithWallCheck(e, nx * e.speed * dt, ny * e.speed * dt);
-        // If blocked by a wall, slide perpendicular around the corner instead of sticking!
+        const auraSlow = (player && player.pieceId === 'king' && d < 95) ? 0.7 : 1;
+        moveWithWallCheck(e, nx * e.speed * auraSlow * dt, ny * e.speed * auraSlow * dt);
+        // Safety slide if squeezed on a corner by another enemy
         const moved = Math.hypot(e.x - prevX, e.y - prevY);
-        if (moved < e.speed * dt * 0.28 && d > 28) {
+        if (moved < e.speed * dt * 0.22 && d > 28) {
           e.stuckTime = (e.stuckTime || 0) + dt;
-          if (e.stuckTime > 0.18) {
-            const perp = Math.atan2(dy, dx) + (e.detourSign || (Math.random() < 0.5 ? 1 : -1)) * (Math.PI / 2);
+          if (e.stuckTime > 0.2) {
+            const perp = Math.atan2(ny, nx) + (e.detourSign || (Math.random() < 0.5 ? 1 : -1)) * (Math.PI / 2);
             e.detourAngle = perp;
-            e.detourTimer = 0.55;
+            e.detourTimer = 0.38;
             e.detourSign = -(e.detourSign || 1);
             e.stuckTime = 0;
-            // Safety push out if overlapping wall tile edge
             resolveCircleWalls(e, e.r);
           }
         } else {
@@ -2972,13 +4884,33 @@
       const nx = b.x + b.vx * dt;
       const ny = b.y + b.vy * dt;
       if (isWallTile(Math.floor(nx / TILE), Math.floor(b.y / TILE))) {
-        if (b.bounces > 0) { b.vx *= -1; b.bounces--; }
-        else { spawnPixels(b.x, b.y, b.color, 3, 45); bullets.splice(i, 1); continue; }
+        if (b.bounces > 0) {
+          // Ricochet bullets bounce cleanly without damaging or deforming walls!
+          b.vx *= -1;
+          b.bounces--;
+          if (b.team === 'player' && player && player.pieceId === 'bishop') b.dmg = Math.round(b.dmg * 1.45);
+          spawnPixels(b.x, b.y, '#ffe24a', 2, 40);
+        } else {
+          deformWall(nx, b.y, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
+          spawnPixels(b.x, b.y, b.color, 4, 55);
+          bullets.splice(i, 1);
+          continue;
+        }
       } else b.x = nx;
 
       if (isWallTile(Math.floor(b.x / TILE), Math.floor(ny / TILE))) {
-        if (b.bounces > 0) { b.vy *= -1; b.bounces--; }
-        else { spawnPixels(b.x, b.y, b.color, 3, 45); bullets.splice(i, 1); continue; }
+        if (b.bounces > 0) {
+          // Ricochet bullets bounce cleanly without damaging or deforming walls!
+          b.vy *= -1;
+          b.bounces--;
+          if (b.team === 'player' && player && player.pieceId === 'bishop') b.dmg = Math.round(b.dmg * 1.45);
+          spawnPixels(b.x, b.y, '#ffe24a', 2, 40);
+        } else {
+          deformWall(b.x, ny, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
+          spawnPixels(b.x, b.y, b.color, 4, 55);
+          bullets.splice(i, 1);
+          continue;
+        }
       } else b.y = ny;
 
       if (b.team === 'player') {
@@ -3007,6 +4939,40 @@
   }
 
   function updateFX(dt) {
+    // Spinning ejected brass shell casings & dropped magazines
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i];
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vz -= 260 * dt;
+      s.z += s.vz * dt;
+      s.rot += s.vrot * dt;
+      if (s.z <= 0) {
+        s.z = 0;
+        if (Math.abs(s.vz) > 22) {
+          s.vz = -s.vz * 0.42;
+          s.vx *= 0.6;
+          s.vy *= 0.6;
+          s.vrot *= 0.6;
+        } else {
+          // Stamp resting shell casing / mag permanently on floor decal layer!
+          if (!settings.lite && !isWallTile(Math.floor(s.x / TILE), Math.floor(s.y / TILE))) {
+            dctx.save();
+            dctx.translate(Math.round(s.x), Math.round(s.y));
+            dctx.rotate(s.rot);
+            dctx.fillStyle = '#09030f';
+            dctx.fillRect(-s.w / 2 - 0.5, -s.h / 2 - 0.5, s.w + 1, s.h + 1);
+            dctx.fillStyle = s.color;
+            dctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+            dctx.restore();
+          }
+          shells.splice(i, 1);
+          continue;
+        }
+      }
+      if (s.life <= 0) shells.splice(i, 1);
+    }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -3035,60 +5001,75 @@
     }
   }
 
-  function updateHUD() {
+  let _lastHp = -1, _lastMaxHp = -1, _lastScore = -1, _lastCash = -1, _lastEnemies = -1, _lastCombo = -1, _lastFloor = -1, _hudTick = 0;
+  function updateHUD(force = false) {
     if (!player) return;
-    hpPips.innerHTML = '';
-    const critical = player.hp === 1;
-    for (let i = 0; i < player.maxHp; i++) {
-      const pip = document.createElement('div');
-      pip.className = 'hp-pip' + (i >= player.hp ? ' empty' : critical ? ' critical' : '');
-      hpPips.appendChild(pip);
+    _hudTick++;
+    if (!force && settings.lite && (_hudTick % 3 !== 0)) return;
+    if (force || player.hp !== _lastHp || player.maxHp !== _lastMaxHp) {
+      _lastHp = player.hp;
+      _lastMaxHp = player.maxHp;
+      hpPips.innerHTML = '';
+      const critical = player.hp === 1;
+      for (let i = 0; i < player.maxHp; i++) {
+        const pip = document.createElement('div');
+        pip.className = 'hp-pip' + (i >= player.hp ? ' empty' : critical ? ' critical' : '');
+        hpPips.appendChild(pip);
+      }
     }
     energyFill.style.width = `${clamp((player.energy / player.maxEnergy) * 100, 0, 100)}%`;
     if (staminaFill) {
       staminaFill.style.width = `${clamp((player.stamina / player.maxStamina) * 100, 0, 100)}%`;
       staminaFill.classList.toggle('tired', !!player.exhausted);
     }
-    const loc = LOCATION_MAP[selectedLocation] || LOCATIONS[0];
-    floorText.textContent = `${loc.name}·${floorNum}`;
-    scoreText.textContent = String(score).padStart(5, '0');
-    cashText.textContent = `$${cash}`;
-    upgradeBtn.classList.toggle('ready', canAffordAnyUpgrade());
-    enemiesLeftText.textContent = String(enemies.length);
-    if (combo >= 2) {
-      comboText.classList.remove('hidden');
-      comboText.textContent = `x${getComboMultiplier(combo)}`;
-    } else {
-      comboText.classList.add('hidden');
+    if (force || floorNum !== _lastFloor) {
+      _lastFloor = floorNum;
+      const loc = LOCATION_MAP[selectedLocation] || LOCATIONS[0];
+      floorText.textContent = `${loc.name}·${floorNum}`;
+    }
+    if (force || score !== _lastScore) {
+      _lastScore = score;
+      scoreText.textContent = String(score).padStart(5, '0');
+    }
+    if (force || cash !== _lastCash) {
+      _lastCash = cash;
+      cashText.textContent = `$${cash}`;
+      upgradeBtn.classList.toggle('ready', canAffordAnyUpgrade());
+    }
+    if (ammoBtn) {
+      if (player.reloading > 0) {
+        ammoBtn.textContent = 'ПЕРЕЗАР...';
+        ammoBtn.classList.add('reloading');
+      } else {
+        ammoBtn.textContent = `${player.ammo}/${player.maxAmmo}`;
+        ammoBtn.classList.remove('reloading');
+      }
+    }
+    const leftCount = enemies.length + pendingSpawns.length;
+    if (force || leftCount !== _lastEnemies) {
+      _lastEnemies = leftCount;
+      enemiesLeftText.textContent = String(leftCount);
+    }
+    if (force || combo !== _lastCombo) {
+      _lastCombo = combo;
+      if (combo >= 2) {
+        comboText.classList.remove('hidden');
+        comboText.textContent = `x${getComboMultiplier(combo)}`;
+      } else {
+        comboText.classList.add('hidden');
+      }
     }
     const abId = player.abilityId || player.pieceId;
     const spec = PIECE_MAP[abId];
-    const ready = clamp(1 - player.cooldowns[abId] / spec.cooldown, 0, 1);
-    abilityFill.style.height = `${ready * 100}%`;
+    if (spec) {
+      const ready = clamp(1 - (player.cooldowns[abId] || 0) / spec.cooldown, 0, 1);
+      abilityFill.style.height = `${ready * 100}%`;
+    }
   }
 
   // ==================== PIXEL RENDER ====================
   function drawMap() {
-    for (let ty = 0; ty < MAP_ROWS; ty++) {
-      for (let tx = 0; tx < MAP_COLS; tx++) {
-        const x = tx * TILE;
-        const y = ty * TILE;
-        if (currentMap[ty][tx] === '#') {
-          ctx.fillStyle = palette.wall;
-          ctx.fillRect(x, y, TILE, TILE);
-          ctx.fillStyle = palette.wallTop;
-          ctx.fillRect(x, y, TILE, 3);
-          ctx.fillStyle = 'rgba(255,255,255,0.08)';
-          ctx.fillRect(x + 2, y + 4, TILE - 4, TILE - 6);
-        } else {
-          ctx.fillStyle = (tx + ty) % 2 === 0 ? palette.t1 : palette.t2;
-          ctx.fillRect(x, y, TILE, TILE);
-          // subtle tile grid corner
-          ctx.fillStyle = 'rgba(255,255,255,0.04)';
-          ctx.fillRect(x, y, 2, 2);
-        }
-      }
-    }
+    ctx.drawImage(mapCanvas, 0, 0);
   }
 
   function drawHotlineMenuBackdrop() {
@@ -3191,7 +5172,7 @@
   }
 
   function render() {
-    if (state === 'menu') {
+    if (state === 'menu' || state === 'archive' || state === 'cutscene') {
       drawHotlineMenuBackdrop();
       sctx.fillStyle = '#0b0412';
       sctx.fillRect(0, 0, viewW, viewH);
@@ -3216,33 +5197,145 @@
     // Subtle pulsing neon outer border
     ctx.save();
     if (isDuelFloor) {
-      // Classic Undertale black void + crisp white battle box!
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, LOW_W, LOW_H);
-      ctx.save();
-      const sh = settings.fx ? shake : 0;
-      const shx = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
-      const shy = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
-      ctx.translate(Math.round(LOW_W / 2 - camX + shx), Math.round(LOW_H / 2 - camY + shy));
+      if (bossRushMode && activeBossDef) {
+        // Speed Chess Championship 1v1 broadcast frame (Boss cam LEFT | Battle Box CENTER | Player cam RIGHT | Clocks BOTTOM)
+        const grad = ctx.createLinearGradient(0, 0, LOW_W, LOW_H);
+        grad.addColorStop(0, '#0f3f4a');
+        grad.addColorStop(0.5, '#196452');
+        grad.addColorStop(1, '#13314f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, LOW_W, LOW_H);
 
-      // Crisp Undertale white bordered box
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+        // Diagonal yellow broadcast accent stripe
+        ctx.fillStyle = 'rgba(255, 226, 74, 0.16)';
+        ctx.fillRect(0, 0, LOW_W, 24);
+        ctx.fillStyle = '#09030f';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SPEED CHESS CHAMPIONSHIP · 1v1', LOW_W / 2, 15);
+        ctx.fillStyle = '#ffe24a';
+        ctx.fillText('SPEED CHESS CHAMPIONSHIP · 1v1', LOW_W / 2, 14);
 
-      // Subtle speech bubble next to Grandmaster
-      const boss = enemies.find((en) => en.isBoss);
-      if (boss && boss.gm) {
-        const bx = Math.round(boss.x + 22);
-        const by = Math.round(boss.y - 18);
+        // Left Boss Webcam Panel
+        const camW = 74;
+        const camH = 86;
+        const camY = 58;
+        ctx.fillStyle = '#11161d';
+        ctx.fillRect(10, camY, camW, camH);
+        ctx.strokeStyle = activeBossDef.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(10, camY, camW, camH);
+        const gmImg = GM_IMAGES[activeBossDef.id];
+        if (gmImg && gmImg.complete && gmImg.naturalWidth > 0) {
+          ctx.drawImage(gmImg, 13, camY + 3, 68, 62);
+          // Heavy dramatic shadow over the face so it stays hidden!
+          const sg = ctx.createLinearGradient(0, camY + 3, 0, camY + 65);
+          sg.addColorStop(0, 'rgba(0,0,0,0.92)');
+          sg.addColorStop(0.55, 'rgba(0,0,0,0.82)');
+          sg.addColorStop(1, 'rgba(0,0,0,0.52)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(13, camY + 3, 68, 62);
+          // Faint menacing silhouette eye glints
+          ctx.fillStyle = activeBossDef.color;
+          ctx.fillRect(36, camY + 28, 3, 2);
+          ctx.fillRect(51, camY + 28, 3, 2);
+        } else {
+          ctx.drawImage(getBossCamCanvas(), 18, camY + 8, 58, 58);
+          ctx.fillStyle = 'rgba(0,0,0,0.72)';
+          ctx.fillRect(13, camY + 3, 68, 62);
+        }
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 6px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(activeBossDef.name.split(' ')[0], 10 + camW / 2, camY + 75);
+        ctx.fillStyle = activeBossDef.color;
+        ctx.fillText(`ELO ${activeBossDef.elo}`, 10 + camW / 2, camY + 83);
+
+        // Right Player Webcam Panel
+        const rCamX = LOW_W - camW - 10;
+        ctx.fillStyle = '#11161d';
+        ctx.fillRect(rCamX, camY, camW, camH);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rCamX, camY, camW, camH);
+        if (player) {
+          ctx.drawImage(WHITE_SPRITES[player.pieceId] || WHITE_SPRITES.pawn, rCamX + 18, camY + 12, 40, 40);
+        }
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 6px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ТЫ · БЕЗ АПГР.', rCamX + camW / 2, camY + 75);
+        ctx.fillStyle = '#4eff8b';
+        ctx.fillText('ДУЭЛЬ-БЛАСТЕР', rCamX + camW / 2, camY + 83);
+
+        // Bottom Speed Chess Clock Bar
+        const fmtClk = (sec) => {
+          const s = Math.max(0, sec);
+          const m = Math.floor(s / 60);
+          const r = (s % 60).toFixed(1).padStart(4, '0');
+          return `${m}:${r}`;
+        };
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(bx, by, 108, 18);
+        ctx.fillRect(142, LOW_H - 22, 92, 16);
+        ctx.fillStyle = '#191919';
+        ctx.fillRect(246, LOW_H - 22, 92, 16);
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#09030f';
+        ctx.fillText(fmtClk(bossClock), 188, LOW_H - 10);
+        ctx.fillStyle = '#ffe24a';
+        ctx.fillText(fmtClk(playerClock), 292, LOW_H - 10);
+
+        ctx.save();
+        const sh = settings.fx ? shake : 0;
+        const shx = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        const shy = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        const boxW = 280;
+        const boxH = 198;
+        const boxX = Math.round((LOW_W - boxW) / 2);
+        const boxY = 30;
+        // Scale DUEL_BOX coordinates cleanly into the center Speed Chess box!
+        const sx = boxW / DUEL_BOX.w;
+        const sy = boxH / DUEL_BOX.h;
+        ctx.translate(boxX + shx, boxY + shy);
+        ctx.scale(sx, sy);
+        ctx.translate(-DUEL_BOX.x, -DUEL_BOX.y);
+
+        // Green & white Speed Chess battle box!
+        ctx.fillStyle = '#13211a';
+        ctx.fillRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+        ctx.strokeStyle = '#9cd16f';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+      } else {
+        // Classic Undertale black void + crisp white battle box!
         ctx.fillStyle = '#000000';
-        ctx.font = 'bold 7px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(boss.gm.quote, bx + 5, by + 11);
+        ctx.fillRect(0, 0, LOW_W, LOW_H);
+        ctx.save();
+        const sh = settings.fx ? shake : 0;
+        const shx = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        const shy = sh > 0.2 ? Math.round(rand(-sh, sh)) : 0;
+        ctx.translate(Math.round(LOW_W / 2 - camX + shx), Math.round(LOW_H / 2 - camY + shy));
+
+        // Crisp Undertale white bordered box
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(DUEL_BOX.x, DUEL_BOX.y, DUEL_BOX.w, DUEL_BOX.h);
+
+        // Subtle speech bubble next to Grandmaster
+        const boss = enemies.find((en) => en.isBoss);
+        if (boss && boss.gm) {
+          const bx = Math.round(boss.x + 22);
+          const by = Math.round(boss.y - 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, by, 108, 18);
+          ctx.fillStyle = '#000000';
+          ctx.font = 'bold 7px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(boss.gm.quote, bx + 5, by + 11);
+        }
       }
     } else if (state === 'playing' || state === 'dying') {
       const sh = settings.fx ? shake : 0;
@@ -3256,6 +5349,7 @@
     if (!isDuelFloor) {
       drawMap();
       ctx.drawImage(decalCanvas, 0, 0);
+      if (mission && state === 'playing' && !stageClearTimer) drawEvents();
     }
 
     if (state === 'menu') {
@@ -3295,6 +5389,17 @@
           ctx.beginPath();
           ctx.arc(Math.round(e.jump.tx), Math.round(e.jump.ty), 14, 0, Math.PI * 2);
           ctx.stroke();
+        }
+        if (interference?.target === e) {
+          ctx.save();
+          ctx.strokeStyle = '#73eaff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#73eaff';
+          for (let i=0; i<interference.hits; i++) ctx.fillRect(e.x-5+i*6, e.y+14, 4, 3);
+          ctx.restore();
         }
         const hop = e.jump ? 0 : Math.abs(Math.sin(e.phase * 7.5)) * 2.6;
         const wobble = e.jump ? 0 : Math.sin(e.phase * 7.5) * 0.14;
@@ -3373,12 +5478,57 @@
         }
       }
 
-      // Bullets
+      // Airborne spinning shell casings & dropped magazines
+      for (const s of shells) {
+        const sy = Math.round(s.y - s.z);
+        ctx.save();
+        ctx.translate(Math.round(s.x), sy);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = '#09030f';
+        ctx.fillRect(-s.w / 2 - 1, -s.h / 2 - 1, s.w + 2, s.h + 2);
+        ctx.fillStyle = s.color;
+        ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+        ctx.restore();
+      }
+
+      // Reload progress bar above player when reloading
+      if (player && player.reloading > 0 && player.reloadDur > 0) {
+        const pct = clamp(1 - player.reloading / player.reloadDur, 0, 1);
+        const bw = 18;
+        const bx = Math.round(player.x - bw / 2);
+        const by = Math.round(player.y - 16);
+        ctx.fillStyle = '#09030f';
+        ctx.fillRect(bx - 1, by - 1, bw + 2, 4);
+        ctx.fillStyle = '#331d47';
+        ctx.fillRect(bx, by, bw, 2);
+        ctx.fillStyle = '#ffe24a';
+        ctx.fillRect(bx, by, Math.round(bw * pct), 2);
+      }
+
+      // Real oriented pixel bullets (brass/copper/tracer slugs instead of flat squares!)
       for (const b of bullets) {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(Math.round(b.x - b.r - 1), Math.round(b.y - b.r - 1), Math.round(b.r * 2 + 2), Math.round(b.r * 2 + 2));
-        ctx.fillStyle = b.color;
-        ctx.fillRect(Math.round(b.x - b.r), Math.round(b.y - b.r), Math.round(b.r * 2), Math.round(b.r * 2));
+        const ang = Math.atan2(b.vy, b.vx);
+        const isEnemy = b.team === 'enemy';
+        const len = Math.max(5, Math.min(9, Math.round(b.r * 2.4)));
+        const wid = Math.max(2, Math.min(4, Math.round(b.r * 1.15)));
+        ctx.save();
+        ctx.translate(Math.round(b.x), Math.round(b.y));
+        ctx.rotate(ang);
+        // Subtle tracer streak behind bullet
+        if (!settings.lite) {
+          ctx.fillStyle = isEnemy ? 'rgba(255,59,78,0.45)' : 'rgba(255,215,90,0.45)';
+          ctx.fillRect(-len - 4, -Math.floor(wid / 2), 5, Math.max(1, wid - 1));
+        }
+        // Crisp dark outline
+        ctx.fillStyle = '#09030f';
+        ctx.fillRect(-Math.round(len / 2) - 1, -Math.round(wid / 2) - 1, len + 2, wid + 2);
+        // Main metallic body (copper/brass for player, glowing crimson/orange for enemy)
+        ctx.fillStyle = isEnemy ? (b.color || '#ff3b4e') : (b.color === '#ff2e93' || b.color === '#7cb5ff' || b.color === '#ff8a47' ? b.color : '#e0a938');
+        ctx.fillRect(-Math.round(len / 2), -Math.round(wid / 2), len, wid);
+        // Bright white-hot bullet tip
+        ctx.fillStyle = isEnemy ? '#ffd6dc' : '#fff8dc';
+        ctx.fillRect(Math.round(len / 2) - 2, -Math.floor(wid / 2), 2, wid);
+        ctx.restore();
       }
 
       // Particles
@@ -3587,11 +5737,17 @@
       muteBtn.textContent = m ? '🔇' : '🔊';
       return;
     }
+    if (e.code === 'KeyC' && state === 'playing') {
+      startReload();
+    }
     if (e.code === 'KeyR' && (state === 'playing' || state === 'dying' || state === 'gameover' || state === 'paused')) {
       quickRestart();
       return;
     }
+    if (state === 'archive' && e.code === 'Escape') { closeArchive(); return; }
     if (state === 'cutscene') {
+      if (['Space', 'Enter', 'Escape'].includes(e.code)) e.preventDefault();
+      if (e.repeat) return;
       if (e.code === 'Space' || e.code === 'Enter') { advanceCutscene(); return; }
       if (e.code === 'Escape') { finishCutscene(); return; }
       return;
@@ -3617,6 +5773,12 @@
     else if (e.code === 'Digit4') selectPiece('rook');
     else if (e.code === 'Digit5') selectPiece('queen');
     else if (e.code === 'Digit6') selectPiece('king');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit7') selectPiece('archbishop');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit8') selectPiece('chancellor');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit9') selectPiece('superknight');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit0') selectPiece('rose');
+    else if (world === 2 && world2Unlocked && e.code === 'Minus') selectPiece('unicorn');
+    else if (world === 2 && world2Unlocked && e.code === 'Equal') selectPiece('wfa');
   });
 
   window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -3639,7 +5801,8 @@
   }, { passive: true });
 
   document.getElementById('startBtn').addEventListener('click', startGame);
-  if (storyBtn) storyBtn.addEventListener('click', startCutscene);
+  if (storyBtn) storyBtn.addEventListener('click', () => { sfx.unlock(); openArchive(); });
+  document.getElementById('closeArchive').addEventListener('click', closeArchive);
   if (nextDialogBtn) nextDialogBtn.addEventListener('click', advanceCutscene);
   if (skipCutsceneBtn) skipCutsceneBtn.addEventListener('click', finishCutscene);
   document.getElementById('resumeBtn').addEventListener('click', togglePause);
@@ -3651,9 +5814,30 @@
   upgradeBtn.addEventListener('click', openUpgradeShop);
   closeUpgradeBtn.addEventListener('click', closeUpgradeShop);
   if (closeUpgradeX) closeUpgradeX.addEventListener('click', closeUpgradeShop);
-  if (cdRestartBtn) cdRestartBtn.addEventListener('click', () => { if (cdGm) startRealChessDuel(cdGm); });
+  if (cdRestartBtn) cdRestartBtn.addEventListener('click', () => {
+    if (pendingTape) return;
+    if (cdPuzzleMode && activePuzzle) startPuzzle(activePuzzle);
+    else if (cdGm) startRealChessDuel(cdGm);
+  });
 
+  const restoreBtn = document.getElementById('restoreSaveBtn');
+  let restoreArmed = false;
+  restoreBtn.onclick = () => {
+    if (state !== 'menu' || !loadSaveData(LEGACY_KEY)) return;
+    if (!restoreArmed) {
+      restoreArmed = true;
+      restoreBtn.textContent = 'ЗАМЕНИТЬ ТЕКУЩУЮ ИГРУ?';
+      return;
+    }
+    closeSettings();
+    continueGame(LEGACY_KEY);
+    saveGame();
+  };
   const openSettings = () => {
+    const backup = loadSaveData(LEGACY_KEY);
+    restoreArmed = false;
+    restoreBtn.parentElement.classList.toggle('hidden', state !== 'menu' || !backup);
+    if (backup) restoreBtn.textContent = 'ВЕРНУТЬ ЭТ. ' + backup.floorNum;
     sfx.unlock();
     applySettings();
     if (settingsOverlay) settingsOverlay.classList.remove('hidden');
@@ -3666,6 +5850,7 @@
   if (closeSettingsBtn) closeSettingsBtn.addEventListener('click', closeSettings);
   if (closeSettingsX) closeSettingsX.addEventListener('click', closeSettings);
   if (setMusicBtn) setMusicBtn.addEventListener('click', () => { settings.music = !settings.music; saveSettings(); applySettings(); });
+  setVoiceBtn.addEventListener('click', () => { settings.voice = !settings.voice; saveSettings(); applySettings(); });
   if (setSfxBtn) setSfxBtn.addEventListener('click', () => { settings.sfx = !settings.sfx; saveSettings(); applySettings(); });
   if (setFxBtn) setFxBtn.addEventListener('click', () => { settings.fx = !settings.fx; saveSettings(); applySettings(); });
   if (setCrtBtn) setCrtBtn.addEventListener('click', () => { settings.crt = !settings.crt; saveSettings(); applySettings(); });
@@ -3705,11 +5890,58 @@
     muteBtn.textContent = m ? '🔇' : '🔊';
   });
 
+  function releaseControls() {
+    mouse.down = false;
+    keys.clear();
+    Object.assign(touchState, { x: 0, y: 0, fire: false, sprint: false, joyId: null });
+    if (joyKnob) joyKnob.style.transform = '';
+    for (const btn of [btnFire, btnSprint]) btn?.classList.remove('pressed');
+  }
+
+  function backgroundGame() {
+    releaseControls();
+    if (state === 'playing') togglePause();
+    silenceCommentator();
+    sfx.bgm?.pause();
+    sfx.fullScreamAudio?.pause();
+    if (sfx.ctx?.state === 'running') sfx.ctx.suspend().catch(() => {});
+  }
+  function foregroundGame() {
+    if (document.hidden) return;
+    resize();
+    last = performance.now();
+    sfx.syncMusic();
+    if (sfx.ctx?.state === 'suspended') sfx.ctx.resume().catch(() => {});
+  }
+  window.visualViewport?.addEventListener('resize', resize);
+  window.addEventListener('pagehide', backgroundGame);
+  window.addEventListener('pageshow', foregroundGame);
+  window.addEventListener('gamebackground', backgroundGame);
+  window.addEventListener('gameforeground', foregroundGame);
+  document.addEventListener('visibilitychange', () => document.hidden ? backgroundGame() : foregroundGame());
+  window.addEventListener('androidback', event => {
+    if (state === 'menu' && settingsOverlay.classList.contains('hidden') && puzzlesOverlay.classList.contains('hidden')) return;
+    event.preventDefault();
+    if (!settingsOverlay.classList.contains('hidden')) closeSettings();
+    else if (state === 'archive') closeArchive();
+    else if (state === 'upgrade') closeUpgradeShop();
+    else if (state === 'playing' || state === 'paused') togglePause();
+    else if (!puzzlesOverlay.classList.contains('hidden')) closePuzzlesMenu();
+    else if (state === 'cutscene') finishCutscene();
+    else if (state === 'gameover') goToMenu();
+    else if (state === 'chessduel' && cdPuzzleMode) cdCloseBtn.click();
+  });
+  if (isTouchDevice) {
+    upgradeBtn.textContent = 'АПГРЕЙД';
+    document.body.classList.add('touch-mode');
+  }
+
   // Mobile multi-touch virtual joystick & action buttons
   if (touchJoystick) {
-    const joyMax = 34;
+
     const handleJoyMove = (clientX, clientY) => {
       const rect = touchJoystick.getBoundingClientRect();
+      const joyMax = Math.max(12, (rect.width - joyKnob.offsetWidth) / 2);
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       let dx = clientX - cx;
@@ -3764,7 +5996,313 @@
     btnSlowMo.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); triggerSlowMo(); }, { passive: false });
   }
 
+  // ==================== 10 GRANDMASTER CHESS PUZZLES ====================
+  let cdPuzzleMode = false;
+  let activePuzzle = null;
+  const CHESS_PUZZLES = [
+    {
+      id: 'tal', title: '1. Михаил Таль', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК соперника — король открыт на h8',
+      hint: 'Мат в 1 ход ферзём!',
+      explanation: 'Таль жертвует всё ради атаки: Qg7# или Qh7# — классический матовый финал!',
+      pieces: [['b', 'k', 0, 7], ['w', 'k', 2, 5], ['w', 'q', 1, 5], ['w', 'r', 7, 6]],
+      solutions: [[1, 5, 0, 6], [1, 5, 1, 7]],
+    },
+    {
+      id: 'hikaru', title: '2. Хикару Накамура', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '□ ВЫНУЖДЕНО: чёрные не защитили 8-ю горизонталь',
+      hint: 'Линейный мат ладьёй!',
+      explanation: 'Молниеносный удар Хикару: ладья пробивает 8-ю линию — некуда бежать!',
+      pieces: [['b', 'k', 0, 6], ['b', 'p', 1, 5], ['b', 'p', 1, 6], ['b', 'p', 1, 7], ['w', 'k', 7, 6], ['w', 'r', 4, 4]],
+      solutions: [[4, 4, 0, 4]],
+    },
+    {
+      id: 'sindarov', title: '3. Жавохир Синдаров', badgeType: 'great', badgeText: '! ОТЛИЧНЫЙ ХОД',
+      oppLast: '?! НЕТОЧНОСТЬ: король зажат в углу',
+      hint: 'Поставь мат ферзём рядом с королём!',
+      explanation: 'Синдаров точно находит матовую клетку при поддержке своего короля!',
+      pieces: [['b', 'k', 0, 0], ['w', 'k', 2, 1], ['w', 'q', 3, 2]],
+      solutions: [[3, 2, 1, 1], [3, 2, 0, 2], [3, 2, 1, 2]],
+    },
+    {
+      id: 'kasparov', title: '4. Гарри Каспаров', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК: защита последней линии рухнула',
+      hint: 'Ладья и слон работают вместе — мат в 1!',
+      explanation: 'Фирменный расчёт Каспарова: точный удар с контролем поля отступления!',
+      pieces: [['b', 'k', 0, 4], ['b', 'p', 1, 3], ['b', 'p', 1, 5], ['w', 'k', 7, 4], ['w', 'r', 3, 0], ['w', 'b', 3, 7]],
+      solutions: [[3, 0, 0, 0]],
+    },
+    {
+      id: 'karpov', title: '5. Анатолий Карпов', badgeType: 'best', badgeText: '★ ЛУЧШИЙ ХОД',
+      oppLast: '□ ВЫНУЖДЕНО: цугцванг в углу доски',
+      hint: 'Удушение двумя ладьями!',
+      explanation: 'Железная логика Карпова: две ладьи полностью отрезают короля и ставят мат!',
+      pieces: [['b', 'k', 0, 7], ['w', 'k', 7, 0], ['w', 'r', 1, 2], ['w', 'r', 2, 1]],
+      solutions: [[2, 1, 0, 1]],
+    },
+    {
+      id: 'gukesh', title: '6. Гукеш (Gukesh D)', badgeType: 'great', badgeText: '! ОТЛИЧНЫЙ ХОД',
+      oppLast: '? ОШИБКА: слабая диагональ a1-h8',
+      hint: 'Удар ферзём по диагонали!',
+      explanation: 'Хладнокровный расчёт чемпиона мира Гукеша: диагональный мат в один ход!',
+      pieces: [['b', 'k', 0, 7], ['b', 'p', 1, 6], ['w', 'k', 7, 6], ['w', 'q', 2, 5], ['w', 'b', 3, 4]],
+      solutions: [[2, 5, 1, 6]],
+    },
+    {
+      id: 'fischer', title: '7. Бобби Фишер', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК в «Игре века» — король без прикрытия',
+      hint: 'Коронный мат Фишера конём и ферзём!',
+      explanation: 'Знаменитая геометрия Фишера: конь закрывает все пути к бегству, ферзь ставит мат!',
+      pieces: [['b', 'k', 0, 6], ['b', 'p', 1, 7], ['w', 'k', 7, 4], ['w', 'n', 2, 5], ['w', 'q', 3, 6]],
+      solutions: [[3, 6, 1, 6]],
+    },
+    {
+      id: 'morphy', title: '8. Пол Морфи', badgeType: 'forced', badgeText: '□ ВЫНУЖДЕНО',
+      oppLast: '?? ЗЕВОК: пешка заблокировала отступление',
+      hint: 'Классический мат на e8!',
+      explanation: 'Урок развития Пола Морфи: открытая вертикаль решает партию мгновенно!',
+      pieces: [['b', 'k', 0, 4], ['b', 'p', 1, 4], ['b', 'b', 0, 3], ['b', 'n', 0, 5], ['w', 'k', 7, 4], ['w', 'r', 5, 4]],
+      solutions: [[5, 4, 0, 4]],
+    },
+    {
+      id: 'capablanca', title: '9. Х. Р. Капабланка', badgeType: 'best', badgeText: '★ ЛУЧШИЙ ХОД',
+      oppLast: '?! НЕТОЧНОСТЬ: король попал на край',
+      hint: 'Простое и неотразимое решение!',
+      explanation: 'Кристальная чистота Капабланки: король и ладья дают учебный мат!',
+      pieces: [['b', 'k', 0, 3], ['w', 'k', 2, 3], ['w', 'r', 4, 0]],
+      solutions: [[4, 0, 0, 0]],
+    },
+    {
+      id: 'botvinnik', title: '10. Михаил Ботвинник', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК: двойной удар по королю',
+      hint: 'Спёртый / зажатый мат в 1 ход!',
+      explanation: 'Школа Ботвинника: точная фиксация цели перед решающим ударом!',
+      pieces: [['b', 'k', 0, 7], ['b', 'r', 0, 6], ['b', 'p', 1, 6], ['b', 'p', 1, 7], ['w', 'k', 7, 0], ['w', 'n', 2, 6]],
+      solutions: [[2, 6, 1, 5]],
+    },
+  ];
+
+  function showCdBadge(type, text) {
+    if (!cdBadge) return;
+    cdBadge.className = 'cd-badge ' + (type || 'brilliant');
+    cdBadge.textContent = text;
+    cdBadge.classList.remove('hidden');
+  }
+
+  function renderPuzzlesMenu() {
+    if (!puzzlesGrid) return;
+    puzzlesGrid.innerHTML = '';
+    for (const b of BOSS_LIST) {
+      const done = defeatedBosses.has(b.id);
+      const card = document.createElement('button');
+      card.className = 'puzzle-card' + (done ? ' solved' : '');
+      card.innerHTML = `
+        <div class="puzzle-top" style="align-items:center;gap:8px;">
+          <div style="position:relative;width:36px;height:36px;flex-shrink:0;border:2px solid ${b.color};overflow:hidden;background:#07020c;">
+            <img src="img/gm/${b.id}.jpg" alt="${b.name}" style="width:100%;height:100%;object-fit:cover;filter:brightness(0.22) contrast(1.6);" />
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.68) 65%,rgba(0,0,0,0.35) 100%);"></div>
+            <span style="position:absolute;top:14px;left:11px;width:3px;height:2px;background:${b.color};box-shadow:10px 0 0 ${b.color};"></span>
+          </div>
+          <span style="flex:1;min-width:0;">${done ? '✓ ' : ''}${b.name}</span>
+          <span class="puzzle-badge">${b.elo}</span>
+        </div>
+        <div class="puzzle-sub">1v1 КОРОБКА · ${b.hp} HP · БЕЗ АПГРЕЙДОВ · «${b.quote}»</div>
+      `;
+      card.addEventListener('click', () => startBossBoxBattle(b));
+      puzzlesGrid.appendChild(card);
+    }
+  }
+
+  function startBossBoxBattle(bossDef, fromFloor = false) {
+    resetEvents();
+    sfx.unlock();
+    bossRushMode = true;
+    bossFromFloor = fromFloor;
+    activeBossDef = bossDef;
+    isDuelFloor = true;
+    resize();
+    bossClock = 60;
+    playerClock = 60;
+    pendingSpawns = [];
+    bullets = [];
+    beams = [];
+    particles = [];
+    popups = [];
+    screenBlood = [];
+    shells = [];
+    enemies = [];
+    combo = 0;
+    comboTimer = 0;
+    stageClearTimer = 0;
+
+    if (puzzlesOverlay) puzzlesOverlay.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    state = 'playing';
+    document.body.classList.add('no-cursor');
+    syncTouchVisibility();
+
+    const cx = DUEL_BOX.x + DUEL_BOX.w / 2;
+    const cy = DUEL_BOX.y + DUEL_BOX.h / 2;
+    player = {
+      x: cx,
+      y: DUEL_BOX.y + DUEL_BOX.h - 36,
+      vx: 0, vy: 0, r: 7, angle: -Math.PI / 2,
+      pieceId: selectedMask,
+      weaponId: selectedWeapon,
+      abilityId: selectedAbility,
+      hp: 6,
+      maxHp: 6,
+      energy: 100, maxEnergy: 100,
+      stamina: 100, maxStamina: 100,
+      exhausted: false, isMoving: false, isSprinting: false,
+      walkCycle: 0, recoil: 0, fireCd: 0, shotCount: 0,
+      invuln: 0.6, flash: 0, dash: null, jump: null,
+      slowMo: 0, slowMoCd: 0,
+      ammo: 18, maxAmmo: 18, reloading: 0, reloadDur: 0.85,
+      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, archbishop: 0, chancellor: 0, superknight: 0, rose: 0, unicorn: 0, wfa: 0 },
+    };
+    camX = cx;
+    camY = cy;
+    enemies.push({
+      type: bossDef.style === 'magnus' ? 'king' : bossDef.style === 'kasparov' ? 'rook' : 'queen',
+      gm: bossDef,
+      gmName: bossDef.name,
+      gmColor: bossDef.color,
+      gmStyle: bossDef.style,
+      isBoss: true,
+      x: cx,
+      y: DUEL_BOX.y + 40,
+      vx: 0, vy: 0, r: 12,
+      hp: bossDef.hp,
+      maxHp: bossDef.hp,
+      dmg: 1,
+      speed: 78,
+      fireCd: 0.7,
+      telegraph: 0, telegraphAngle: 0, flash: 0, stun: 0, jump: null,
+      phase: 0,
+      score: 2500,
+    });
+    updatePieceBarUI();
+    updateHUD(true);
+    showBanner(`${bossDef.name}`, '1v1 · ДУЭЛЬ-БЛАСТЕР · БЕЗ АПГРЕЙДОВ');
+  }
+
+  function openPuzzlesMenu() {
+    sfx.unlock();
+    renderPuzzlesMenu();
+    if (puzzlesOverlay) puzzlesOverlay.classList.remove('hidden');
+  }
+
+  function closePuzzlesMenu() {
+    if (puzzlesOverlay) puzzlesOverlay.classList.add('hidden');
+  }
+
+  function startPuzzle(pz) {
+    cdPuzzleMode = true;
+    activePuzzle = pz;
+    cdOver = false;
+    cdTurn = 'w';
+    cdSelected = null;
+    cdLegal = [];
+    cdBoard = makeEmptyBoard();
+    for (const [c, t, r, col] of pz.pieces) {
+      cdBoard[r][col] = { c, t };
+    }
+    if (puzzlesOverlay) puzzlesOverlay.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    chessDuelOverlay.classList.remove('hidden');
+    cdTitle.textContent = pz.title;
+    cdStatus.textContent = pz.hint;
+    cdStatus.classList.remove('check');
+    showCdBadge(pz.badgeType === 'forced' ? 'forced' : 'mistake', pz.oppLast);
+    if (cdNote) cdNote.classList.add('hidden');
+    if (cdNextBtn) cdNextBtn.classList.add('hidden');
+    if (cdCloseBtn) cdCloseBtn.classList.remove('hidden');
+    if (cdHintText) cdHintText.textContent = 'ПАЗЛ (+$150)';
+    state = 'duel';
+    document.body.classList.remove('no-cursor');
+    syncTouchVisibility();
+    renderChessBoard();
+  }
+
+  // ==================== FLOOR 100 MAGNUS ELO SELECTOR ====================
+  const ELO_TIERS = [
+    { elo: 1500, name: 'ЛЮБИТЕЛЬ', desc: '+10% урон · +20% прыжок коня', buffs: { dmgMul: 1.1, jumpMul: 1.2, extraBounce: 0, bonusHp: 0, fireMul: 1.0 } },
+    { elo: 2000, name: 'КМС', desc: '+25% урон · +40% прыжок коня', buffs: { dmgMul: 1.25, jumpMul: 1.4, extraBounce: 0, bonusHp: 0, fireMul: 1.08 } },
+    { elo: 2500, name: 'ГРОССМЕЙСТЕР', desc: '+45% урон · +65% прыжок · +1 рикошет', buffs: { dmgMul: 1.45, jumpMul: 1.65, extraBounce: 1, bonusHp: 0, fireMul: 1.15 } },
+    { elo: 2882, name: 'ПИК МАГНУСА', desc: '+75% урон · +95% прыжок · +2 рикошета · +1 HP', buffs: { dmgMul: 1.75, jumpMul: 1.95, extraBounce: 2, bonusHp: 1, fireMul: 1.25 } },
+    { elo: 3500, name: 'STOCKFISH-БОГ', desc: '+120% урон · x2.2 прыжок · +3 рикошета · +2 HP', buffs: { dmgMul: 2.2, jumpMul: 2.2, extraBounce: 3, bonusHp: 2, fireMul: 1.35 } },
+  ];
+
+  function openEloSelector() {
+    if (!eloOverlay || !eloGrid) return;
+    state = 'duel';
+    document.body.classList.remove('no-cursor');
+    syncTouchVisibility();
+    eloGrid.innerHTML = '';
+    for (const t of ELO_TIERS) {
+      const btn = document.createElement('button');
+      btn.className = 'elo-card';
+      btn.innerHTML = `<div class="elo-num">${t.elo} ELO</div><div class="elo-name">${t.name}</div><div class="elo-buff">${t.desc}</div>`;
+      btn.addEventListener('click', () => {
+        magnusElo = t.elo;
+        pieceBuffs = { ...t.buffs };
+        eloOverlay.classList.add('hidden');
+        saveGame();
+        startRealChessDuel({ name: `МАГНУС КАРЛСЕН (${t.elo} ELO)`, style: 'magnus', elo: t.elo });
+      });
+      eloGrid.appendChild(btn);
+    }
+    eloOverlay.classList.remove('hidden');
+  }
+
+  // Bind new buttons safely
+  if (ammoBtn) ammoBtn.addEventListener('click', () => { sfx.unlock(); startReload(); });
+  if (continueBtn) continueBtn.addEventListener('click', continueGame);
+  if (worldBtn) worldBtn.addEventListener('click', () => {
+    world = world === 2 ? 1 : 2;
+    if (world !== 2 && PIECE_MAP[selectedMask]?.world === 2) {
+      selectedMask = 'pawn';
+      selectedWeapon = 'pawn';
+      selectedAbility = 'pawn';
+    }
+    syncContinueBtn();
+    buildUI();
+  });
+  if (puzzlesBtn) puzzlesBtn.addEventListener('click', openPuzzlesMenu);
+  if (closePuzzlesX) closePuzzlesX.addEventListener('click', closePuzzlesMenu);
+  if (closePuzzlesBtn) closePuzzlesBtn.addEventListener('click', closePuzzlesMenu);
+  if (setTrackBtn) setTrackBtn.addEventListener('click', () => {
+    settings.track = (settings.track + 1) % TRACK_LABELS.length;
+    saveSettings();
+    applySettings();
+    sfx.unlock();
+  });
+  if (cdCloseBtn) cdCloseBtn.addEventListener('click', () => {
+    cdPuzzleMode = false;
+    activePuzzle = null;
+    chessDuelOverlay.classList.add('hidden');
+    if (cdBadge) cdBadge.classList.add('hidden');
+    if (cdNote) cdNote.classList.add('hidden');
+    if (cdNextBtn) cdNextBtn.classList.add('hidden');
+    cdCloseBtn.classList.add('hidden');
+    goToMenu();
+  });
+  if (cdNextBtn) cdNextBtn.addEventListener('click', () => {
+    if (!activePuzzle) return;
+    const idx = CHESS_PUZZLES.findIndex((p) => p.id === activePuzzle.id);
+    const next = CHESS_PUZZLES[(idx + 1) % CHESS_PUZZLES.length];
+    startPuzzle(next);
+  });
+  syncContinueBtn();
   buildUI();
   resize();
   requestAnimationFrame(loop);
+  if ('serviceWorker' in navigator && ['https:', 'http:'].includes(location.protocol)) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 })();
