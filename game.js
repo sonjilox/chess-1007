@@ -5040,6 +5040,12 @@
     else if (e.code === 'Digit4') selectPiece('rook');
     else if (e.code === 'Digit5') selectPiece('queen');
     else if (e.code === 'Digit6') selectPiece('king');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit7') selectPiece('archbishop');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit8') selectPiece('chancellor');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit9') selectPiece('superknight');
+    else if (world === 2 && world2Unlocked && e.code === 'Digit0') selectPiece('rose');
+    else if (world === 2 && world2Unlocked && e.code === 'Minus') selectPiece('unicorn');
+    else if (world === 2 && world2Unlocked && e.code === 'Equal') selectPiece('wfa');
   });
 
   window.addEventListener('keyup', (e) => keys.delete(e.code));
