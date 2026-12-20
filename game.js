@@ -2690,8 +2690,31 @@
     syncTouchVisibility();
   }
 
+  function getUpgradeCompletionPct() {
+    let bought = 0;
+    let total = 0;
+    for (const u of UPGRADE_DEFS) {
+      bought += upgrades[u.id] || 0;
+      total += u.max;
+    }
+    return total > 0 ? Math.floor((bought / total) * 100) : 0;
+  }
+
+  function getUpgradeSynergyBonus() {
+    const pct = getUpgradeCompletionPct();
+    if (pct >= 100) return 1.00;
+    if (pct >= 75) return 0.75;
+    if (pct >= 50) return 0.50;
+    if (pct >= 25) return 0.25;
+    return 0;
+  }
+
   function renderUpgradeShop() {
-    shopCashText.textContent = `$${cash}`;
+    const pct = getUpgradeCompletionPct();
+    const synBonus = Math.round(getUpgradeSynergyBonus() * 100);
+    shopCashText.textContent = synBonus > 0
+      ? `$${cash}  ·  АПГР: ${pct}%  (+${synBonus}% К СИЛЕ!)`
+      : `$${cash}  ·  АПГР: ${pct}%`;
     upgradeGrid.innerHTML = '';
     for (const u of UPGRADE_DEFS) {
       const lvl = upgrades[u.id];
@@ -2714,9 +2737,17 @@
       btn.disabled = isMax || cash < cost;
       btn.addEventListener('click', () => {
         if (isMax || cash < cost) return;
+        const prevSyn = getUpgradeSynergyBonus();
         cash -= cost;
         upgrades[u.id]++;
         sfx.switch();
+        const newSyn = getUpgradeSynergyBonus();
+        if (newSyn > prevSyn && player) {
+          const bonusPct = Math.round(newSyn * 100);
+          sfx.clear();
+          addPopup(player.x, player.y - 22, `АПГРЕЙДЫ +${bonusPct}%!`, '#ffe24a');
+          showBanner(`ПОРОГ ${bonusPct}%!`, `ВСЕ АПГРЕЙДЫ СИЛЬНЕЕ НА +${bonusPct}%`);
+        }
         if (u.id === 'armor' && player) {
           player.maxHp = PIECE_MAP[player.pieceId].baseHp + upgrades.armor;
           player.hp = player.maxHp;
@@ -3055,18 +3086,19 @@
     const ang = p.angle;
     const mx = p.x + Math.cos(ang) * 9;
     const my = p.y + Math.sin(ang) * 9;
-    const dmgMult = 1 + upgrades.dmg * 0.28;
-    const spdMult = Math.pow(0.84, upgrades.spd);
-    const extraShots = upgrades.multi;
-    const extraPierce = upgrades.pierce;
-    const bRadiusBoost = upgrades.dmg * 0.35;
+    const synMul = 1 + getUpgradeSynergyBonus();
+    const dmgMult = 1 + upgrades.dmg * 0.28 * synMul;
+    const spdMult = Math.pow(0.84, upgrades.spd * synMul);
+    const extraShots = Math.round(upgrades.multi * synMul);
+    const extraPierce = Math.round(upgrades.pierce * synMul);
+    const bRadiusBoost = upgrades.dmg * 0.35 * synMul;
     const pawnBerserk = p.pieceId === 'pawn' && (p.berserkTimer || 0) > 0;
     const strikeDmgMul = getComboMultiplier(combo) >= 10 ? 2 : 1; // Exact x2 dmg at x10+ strike!
     let cd = spec.fireRate * spdMult * (p.slowMo > 0 ? 0.65 : 1) * (pawnBerserk ? 0.72 : 1);
 
     const shootAngle = (opts) => {
-      const isCrit = Math.random() < upgrades.crit * 0.12;
-      const spdBoost = 1 + upgrades.fastBullet * 0.2;
+      const isCrit = Math.random() < Math.min(0.85, upgrades.crit * 0.12 * synMul);
+      const spdBoost = 1 + upgrades.fastBullet * 0.2 * synMul;
       addBullet({
         ...opts,
         vx: opts.vx * spdBoost,
@@ -3075,8 +3107,8 @@
         r: (opts.r || 2.5) + bRadiusBoost + (isCrit ? 1 : 0),
         color: isCrit ? '#ffffff' : opts.color,
         pierce: (opts.pierce || 0) + extraPierce,
-        bounces: (opts.bounces || 0) + upgrades.bounce,
-        splash: (opts.splash || 0) + (upgrades.splash > 0 ? 18 + upgrades.splash * 6 : 0),
+        bounces: (opts.bounces || 0) + Math.round(upgrades.bounce * synMul),
+        splash: (opts.splash || 0) + (upgrades.splash > 0 ? Math.round((18 + upgrades.splash * 6) * synMul) : 0),
       });
     };
 
