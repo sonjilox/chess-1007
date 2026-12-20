@@ -2556,6 +2556,12 @@
       ? Math.max(24, player ? player.maxHp * 5 : 24)
       : Math.round(420 * (1 + (floorNum - 1) * 0.1) * gm.hpMul * diffMult);
     const bossDmg = settings.diff === 'hard' ? 1 : Math.min(12, Math.max(1, Math.round((1 + Math.floor(floorNum / 6)) * diffMult)));
+    // Scale enemies by +25% / +50% / +75% / +100% when player owns 25/50/75/100% of upgrades!
+    const enemySynMul = 1 + getUpgradeSynergyBonus();
+    eHp = Math.max(1, Math.round(eHp * enemySynMul));
+    eDmg = Math.max(1, Math.round(eDmg * enemySynMul));
+    eSpd = Math.round(eSpd * (1 + getUpgradeSynergyBonus() * 0.25));
+
     enemies.push({
       type: gm.style === 'magnus' ? 'king' : gm.style === 'kasparov' ? 'rook' : 'queen',
       gm,
@@ -2618,6 +2624,12 @@
       eDmg = Math.min(4, floorDmg + heavyBonus);
       eSpd = baseSpd;
     }
+
+    // Scale enemies by +25% / +50% / +75% / +100% when player owns 25/50/75/100% of upgrades!
+    const enemySynMul = 1 + getUpgradeSynergyBonus();
+    eHp = Math.max(1, Math.round(eHp * enemySynMul));
+    eDmg = Math.max(1, Math.round(eDmg * enemySynMul));
+    eSpd = Math.round(eSpd * (1 + getUpgradeSynergyBonus() * 0.25));
 
     enemies.push({
       type,
@@ -2713,7 +2725,7 @@
     const pct = getUpgradeCompletionPct();
     const synBonus = Math.round(getUpgradeSynergyBonus() * 100);
     shopCashText.textContent = synBonus > 0
-      ? `$${cash}  ·  АПГР: ${pct}%  (+${synBonus}% К СИЛЕ!)`
+      ? `$${cash}  ·  АПГР: ${pct}%  (ВРАГИ +${synBonus}%)`
       : `$${cash}  ·  АПГР: ${pct}%`;
     upgradeGrid.innerHTML = '';
     for (const u of UPGRADE_DEFS) {
@@ -2744,9 +2756,15 @@
         const newSyn = getUpgradeSynergyBonus();
         if (newSyn > prevSyn && player) {
           const bonusPct = Math.round(newSyn * 100);
-          sfx.clear();
-          addPopup(player.x, player.y - 22, `АПГРЕЙДЫ +${bonusPct}%!`, '#ffe24a');
-          showBanner(`ПОРОГ ${bonusPct}%!`, `ВСЕ АПГРЕЙДЫ СИЛЬНЕЕ НА +${bonusPct}%`);
+          const ratio = (1 + newSyn) / (1 + prevSyn);
+          for (const e of enemies) {
+            e.maxHp = Math.max(1, Math.round(e.maxHp * ratio));
+            e.hp = Math.max(1, Math.round(e.hp * ratio));
+            e.dmg = Math.max(1, Math.round((e.dmg || 1) * ratio));
+          }
+          sfx.hurt();
+          addPopup(player.x, player.y - 22, `ВРАГИ +${bonusPct}%!`, '#ff3b4e');
+          showBanner(`ПОРОГ ${bonusPct}%!`, `ВРАГИ СТАЛИ СИЛЬНЕЕ НА +${bonusPct}%`);
         }
         if (u.id === 'armor' && player) {
           player.maxHp = PIECE_MAP[player.pieceId].baseHp + upgrades.armor;
@@ -3086,19 +3104,18 @@
     const ang = p.angle;
     const mx = p.x + Math.cos(ang) * 9;
     const my = p.y + Math.sin(ang) * 9;
-    const synMul = 1 + getUpgradeSynergyBonus();
-    const dmgMult = 1 + upgrades.dmg * 0.28 * synMul;
-    const spdMult = Math.pow(0.84, upgrades.spd * synMul);
-    const extraShots = Math.round(upgrades.multi * synMul);
-    const extraPierce = Math.round(upgrades.pierce * synMul);
-    const bRadiusBoost = upgrades.dmg * 0.35 * synMul;
+    const dmgMult = 1 + upgrades.dmg * 0.28;
+    const spdMult = Math.pow(0.84, upgrades.spd);
+    const extraShots = upgrades.multi;
+    const extraPierce = upgrades.pierce;
+    const bRadiusBoost = upgrades.dmg * 0.35;
     const pawnBerserk = p.pieceId === 'pawn' && (p.berserkTimer || 0) > 0;
     const strikeDmgMul = getComboMultiplier(combo) >= 10 ? 2 : 1; // Exact x2 dmg at x10+ strike!
     let cd = spec.fireRate * spdMult * (p.slowMo > 0 ? 0.65 : 1) * (pawnBerserk ? 0.72 : 1);
 
     const shootAngle = (opts) => {
-      const isCrit = Math.random() < Math.min(0.85, upgrades.crit * 0.12 * synMul);
-      const spdBoost = 1 + upgrades.fastBullet * 0.2 * synMul;
+      const isCrit = Math.random() < upgrades.crit * 0.12;
+      const spdBoost = 1 + upgrades.fastBullet * 0.2;
       addBullet({
         ...opts,
         vx: opts.vx * spdBoost,
@@ -3107,8 +3124,8 @@
         r: (opts.r || 2.5) + bRadiusBoost + (isCrit ? 1 : 0),
         color: isCrit ? '#ffffff' : opts.color,
         pierce: (opts.pierce || 0) + extraPierce,
-        bounces: (opts.bounces || 0) + Math.round(upgrades.bounce * synMul),
-        splash: (opts.splash || 0) + (upgrades.splash > 0 ? Math.round((18 + upgrades.splash * 6) * synMul) : 0),
+        bounces: (opts.bounces || 0) + upgrades.bounce,
+        splash: (opts.splash || 0) + (upgrades.splash > 0 ? 18 + upgrades.splash * 6 : 0),
       });
     };
 
