@@ -39,6 +39,7 @@
       </div>
 
       <div class="hud-box hud-center">
+        <div id="missionHud" hidden></div>
         <div class="score-line">
           <span id="floorText" class="floor-tag">ЭТ.1</span>
           <span id="scoreText" class="score-num">00000</span>
@@ -189,6 +190,10 @@
             <button id="setSfxBtn" class="set-toggle on">ВКЛ</button>
           </div>
           <div class="set-row">
+            <span>ГОЛОС МАГНУСА</span>
+            <button id="setVoiceBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
             <span>ТРЯСКА И КРОВЬ</span>
             <button id="setFxBtn" class="set-toggle on">ВКЛ</button>
           </div>
@@ -204,6 +209,10 @@
             <span>СЛОЖНОСТЬ</span>
             <button id="setDiffBtn" class="set-toggle diff">НОРМА</button>
           </div>
+          <div class="set-row hidden">
+            <span>КОПИЯ 1.0</span>
+            <button id="restoreSaveBtn" class="px-btn-ghost px-btn-xs">ВЕРНУТЬ</button>
+          </div>
           <div class="set-row">
             <span>РЕКОРД</span>
             <button id="resetBestBtn" class="px-btn-ghost px-btn-xs">СБРОСИТЬ</button>
@@ -215,18 +224,25 @@
       </div>
     </div>
 
-    <!-- Dream Story Cutscene: Magnus Carlsen & Chess -1000 -->
+    <div id="tapeArchive" class="overlay cutscene-overlay hidden">
+      <div class="tape-box">
+        <h2>КАССЕТА №1007</h2>
+        <p>Записи открываются по мере прохождения.</p>
+        <div id="tapeList"></div>
+        <button class="px-btn-sec" id="closeArchive">В МЕНЮ</button>
+      </div>
+    </div>
     <div id="cutsceneOverlay" class="overlay cutscene-overlay hidden">
       <div class="dream-box">
-        <div class="dream-tag" id="dreamTag">СОН · 03:33</div>
+        <div class="dream-tag" id="dreamTag">КАССЕТА №1007</div>
         <div class="portrait-frame">
-          <canvas id="magnusCanvas" width="24" height="24"></canvas>
+          <canvas id="storyCanvas" width="32" height="32"></canvas>
         </div>
         <div class="dialog-box">
-          <div class="dialog-speaker" id="dialogSpeaker">МАГНУС КАРЛСЕН</div>
+          <div class="dialog-speaker" id="dialogSpeaker">ТЫ</div>
           <div class="dialog-text" id="dialogText"></div>
           <div class="dialog-actions">
-            <button id="skipCutsceneBtn" class="px-btn-ghost">ПРОПУСТИТЬ [ESC]</button>
+            <button id="skipCutsceneBtn" class="px-btn-ghost">ПРОПУСТИТЬ</button>
             <button id="nextDialogBtn" class="px-btn-sec">ДАЛЕЕ [SPACE]</button>
           </div>
         </div>
@@ -254,10 +270,10 @@
 
     <!-- Magnus Anti-Hold Warning Toast -->
     <div id="magnusToast" class="magnus-toast hidden">
-      <canvas id="magnusToastCanvas" width="24" height="24"></canvas>
       <div class="magnus-toast-body">
-        <div class="magnus-toast-title">МАГНУС КАРЛСЕН</div>
-        <div id="magnusToastText" class="magnus-toast-text">«Не читери! Врагам x2 HP!»</div>
+        <div class="magnus-toast-title">МАГНУС · В ЭФИРЕ</div>
+        <div id="magnusToastText" class="magnus-toast-text"></div>
+        <div id="magnusHint"></div>
       </div>
     </div>
 
@@ -300,42 +316,6 @@
         <h2 id="eloTitle">ВЫБЕРИ ELO МАГНУСА</h2>
         <p class="elo-sub">Чем выше ELO — тем сильнее твои фигуры (прыжок коня, урон, рикошет и HP).</p>
         <div id="eloGrid" class="elo-grid"></div>
-      </div>
-    </div>
-
-    <!-- 3D Magnus Anger & Pawn Revenge Cutscene -->
-    <div id="revengeOverlay" class="overlay revenge-overlay hidden">
-      <div class="rev-stage" id="revStage">
-        <div class="rev-tag" id="revTag">ФИНАЛ · 2D</div>
-        <div class="rev-3d-scene" id="rev3dScene">
-          <div class="rev-cube" id="revCube">
-            <div class="rev-face f-front"><canvas id="revFaceFront" width="24" height="24"></canvas></div>
-            <div class="rev-face f-back"><canvas id="revFaceBack" width="24" height="24"></canvas></div>
-            <div class="rev-face f-right"></div>
-            <div class="rev-face f-left"></div>
-            <div class="rev-face f-top"></div>
-            <div class="rev-face f-bottom"></div>
-          </div>
-          <div class="rev-table"></div>
-        </div>
-        <div class="rev-water-scene hidden" id="revWaterScene">
-          <div class="water-glass"><div class="water-liquid"></div></div>
-        </div>
-        <div class="rev-flashback-scene hidden" id="revFlashbackScene">
-          <div class="fb-scream">АААА! ЗА ЧТО?!</div>
-          <div class="fb-pieces" id="fbPieces">♟ ♞ ♝ ♜ ♛ ♚</div>
-        </div>
-        <div class="rev-pawn-scene hidden" id="revPawnScene">
-          <canvas id="revPawnCanvas" width="24" height="24"></canvas>
-        </div>
-        <div class="dialog-box rev-dialog">
-          <div class="dialog-speaker" id="revSpeaker">МАГНУС КАРЛСЕН [2D]</div>
-          <div class="dialog-text" id="revText"></div>
-          <div class="dialog-actions">
-            <button id="revSkipBtn" class="px-btn-ghost">ПРОПУСТИТЬ</button>
-            <button id="revNextBtn" class="px-btn-sec">ДАЛЕЕ</button>
-          </div>
-        </div>
       </div>
     </div>
 

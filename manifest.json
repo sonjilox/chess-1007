@@ -3,7 +3,7 @@
   "short_name": "chess-1007",
   "description": "Пиксельный шахматный шутер в стиле Hotline Miami с настоящими шахматными дуэлями против гроссмейстеров.",
   "start_url": "./index.html",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "landscape",
   "background_color": "#0f0718",
   "theme_color": "#0f0718",
@@ -13,5 +13,7 @@
       "sizes": "192x192",
       "type": "image/png"
     }
-  ]
+  ],
+  "scope": "./",
+  "lang": "ru"
 }
