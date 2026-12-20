@@ -1574,6 +1574,7 @@
   };
   let isDuelFloor = false;
   let bossRushMode = false;
+  let bossFromFloor = false;
   let activeBossDef = null;
   let bossClock = 60;
   let playerClock = 60;
@@ -2175,10 +2176,10 @@
     }
     selectedMagnusEloPending = false;
     if (isDuelFloor) {
-      const gm = num === 100
-        ? { name: `МАГНУС КАРЛСЕН (${magnusElo} ELO)`, style: 'magnus', elo: magnusElo }
-        : GRANDMASTERS[(Math.floor(num / 10) - 1) % GRANDMASTERS.length];
-      startRealChessDuel(gm);
+      const bossDef = num === 100
+        ? { id: 'magnus', name: `МАГНУС КАРЛСЕН`, elo: magnusElo, style: 'magnus', color: '#ffe24a', hp: 820, quote: 'Один на один.' }
+        : BOSS_LIST[(Math.floor(num / 10) - 1) % BOSS_LIST.length];
+      startBossBoxBattle(bossDef, true);
       return;
     }
 
@@ -2867,6 +2868,7 @@
 
   function goToMenu() {
     bossRushMode = false;
+    bossFromFloor = false;
     activeBossDef = null;
     isDuelFloor = false;
     state = 'menu';
@@ -3747,18 +3749,30 @@
       if (bossRushMode && activeBossDef) {
         if (stageClearTimer === 0) {
           defeatedBosses.add(activeBossDef.id);
-          cash += 400;
+          const reward = bossFromFloor ? 650 : 400;
+          cash += reward;
           score += 2500;
           sfx.clear();
           saveGame();
-          showBanner(`${activeBossDef.name} ПОВЕРЖЕН!`, '+$400 · SPEED CHESS 1v1');
+          showBanner(`${activeBossDef.name} ПОВЕРЖЕН!`, `+$${reward} · SPEED CHESS 1v1`);
         }
         stageClearTimer += dt;
-        if (stageClearTimer > 1.8) {
+        if (stageClearTimer > 1.75) {
+          const wasFloor = bossFromFloor;
           bossRushMode = false;
+          bossFromFloor = false;
           activeBossDef = null;
           isDuelFloor = false;
-          goToMenu();
+          if (wasFloor && floorNum === 100) {
+            world2Unlocked = true;
+            world = 2;
+            saveGame();
+            startRevengeCutscene();
+          } else if (wasFloor) {
+            loadFloor(floorNum + 1, false);
+          } else {
+            goToMenu();
+          }
         }
         return;
       }
@@ -5253,9 +5267,10 @@
     }
   }
 
-  function startBossBoxBattle(bossDef) {
+  function startBossBoxBattle(bossDef, fromFloor = false) {
     sfx.unlock();
     bossRushMode = true;
+    bossFromFloor = fromFloor;
     activeBossDef = bossDef;
     isDuelFloor = true;
     bossClock = 60;
@@ -5391,7 +5406,7 @@
         selectedMagnusEloPending = true;
         eloOverlay.classList.add('hidden');
         saveGame();
-        startRealChessDuel({ name: `МАГНУС КАРЛСЕН (${t.elo} ELO)`, style: 'magnus', elo: t.elo });
+        startBossBoxBattle({ id: 'magnus', name: 'МАГНУС КАРЛСЕН', elo: t.elo, style: 'magnus', color: '#ffe24a', hp: 820, quote: 'Один на один.' }, true);
       });
       eloGrid.appendChild(btn);
     }
