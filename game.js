@@ -3008,7 +3008,9 @@
     const extraShots = upgrades.multi;
     const extraPierce = upgrades.pierce;
     const bRadiusBoost = upgrades.dmg * 0.35;
-    let cd = spec.fireRate * spdMult * (p.slowMo > 0 ? 0.65 : 1);
+    const pawnBerserk = p.pieceId === 'pawn' && (p.berserkTimer || 0) > 0;
+    const strikeDmgMul = getComboMultiplier(combo) >= 10 ? 2 : 1; // Exact x2 dmg at x10+ strike!
+    let cd = spec.fireRate * spdMult * (p.slowMo > 0 ? 0.65 : 1) * (pawnBerserk ? 0.72 : 1);
 
     const shootAngle = (opts) => {
       const isCrit = Math.random() < upgrades.crit * 0.12;
@@ -3017,7 +3019,7 @@
         ...opts,
         vx: opts.vx * spdBoost,
         vy: opts.vy * spdBoost,
-        dmg: Math.round((opts.dmg || 14) * dmgMult * (isCrit ? 2 : 1)),
+        dmg: Math.round((opts.dmg || 14) * dmgMult * strikeDmgMul * (isCrit ? 2 : 1)),
         r: (opts.r || 2.5) + bRadiusBoost + (isCrit ? 1 : 0),
         color: isCrit ? '#ffffff' : opts.color,
         pierce: (opts.pierce || 0) + extraPierce,
@@ -3055,6 +3057,15 @@
       for (const off of fanAngles) {
         const a = ang + off;
         shootAngle({ team: 'player', x: mx, y: my, vx: Math.cos(a) * 225, vy: Math.sin(a) * 225, r: 4, dmg: 38, color: '#ff8a47', splash: 26 + upgrades.dmg * 4 });
+      }
+      // Rook signature: close-range shockwave pushes nearby enemies back!
+      for (const e of enemies) {
+        const ed = dist(p.x, p.y, e.x, e.y);
+        if (ed < 68) {
+          const ka = Math.atan2(e.y - p.y, e.x - p.x);
+          e.vx += Math.cos(ka) * 110;
+          e.vy += Math.sin(ka) * 110;
+        }
       }
       shake = Math.max(shake, 6);
     } else if (wId === 'queen') {
@@ -3303,6 +3314,19 @@
 
       // Screen blood splatter effects + +1 HP heal on strikes (max x20!)
       addScreenBlood(Math.min(2.2, 0.45 + mult * 0.1));
+      // Unique signature passives ("изюминки") on kill for each piece!
+      if (player.pieceId === 'pawn' && kills % 4 === 0) {
+        player.berserkTimer = 3.0;
+        addPopup(player.x, player.y - 20, 'БЕРСЕРК!', '#ffe24a');
+      } else if (player.pieceId === 'queen') {
+        for (let qk = 0; qk < 6; qk++) {
+          const qa = hitAngle + (qk / 6) * Math.PI * 2;
+          addBullet({ team: 'player', x: e.x, y: e.y, vx: Math.cos(qa) * 200, vy: Math.sin(qa) * 200, r: 2.2, dmg: Math.round(14 * (getComboMultiplier(combo) >= 10 ? 2 : 1)), color: '#ff2e93', life: 0.4 });
+        }
+      } else if (player.pieceId === 'king' && kills % 10 === 0 && player.hp < player.maxHp) {
+        player.hp = Math.min(player.maxHp, player.hp + 1);
+        addPopup(player.x, player.y - 18, '+1 HP КОРОЛЯ', '#ffe24a');
+      }
       if (combo >= 2 || e.isBoss || e.type === 'queen' || e.type === 'king') {
         if (combo === 2 || combo === 4 || (combo >= 6 && combo % 2 === 0)) {
           if (player.hp < player.maxHp) {
@@ -3311,12 +3335,14 @@
             spawnPixels(player.x, player.y, '#4eff8b', 8, 65);
             addPopup(player.x, player.y - 12, '+1 HP', '#4eff8b');
           }
-          if (combo === 2) {
-            strikeBanner = { text: `СТРАЙК! x${mult}`, life: 0.9, maxLife: 0.9 };
-          } else if (combo === 4) {
-            strikeBanner = { text: `МЕГА-СТРАЙК! x${mult}`, life: 1.0, maxLife: 1.0 };
+          if (mult >= 15) {
+            strikeBanner = { text: `HOLY KILLS x${mult}!`, life: 1.15, maxLife: 1.15 };
+          } else if (mult >= 10) {
+            strikeBanner = { text: `SSADISTIC x${mult}!`, life: 1.05, maxLife: 1.05 };
+          } else if (mult >= 5) {
+            strikeBanner = { text: `SADISTIC x${mult}!`, life: 1.0, maxLife: 1.0 };
           } else {
-            strikeBanner = { text: `РЕЗНЯ x${mult}!`, life: 1.05, maxLife: 1.05 };
+            strikeBanner = { text: `BRUTAL x${mult}!`, life: 0.9, maxLife: 0.9 };
           }
         }
       }
@@ -3538,6 +3564,7 @@
     if (p.invuln > 0) p.invuln -= dt;
     if (p.flash > 0) p.flash -= dt;
     if (p.fireCd > 0) p.fireCd -= dt;
+    if (p.berserkTimer > 0) p.berserkTimer = Math.max(0, p.berserkTimer - dt);
     if (p.reloading > 0) {
       p.reloading -= dt;
       if (p.reloading <= 0) {
@@ -3753,7 +3780,8 @@
           nx = Math.cos(e.detourAngle);
           ny = Math.sin(e.detourAngle);
         }
-        moveWithWallCheck(e, nx * e.speed * dt, ny * e.speed * dt);
+        const auraSlow = (player && player.pieceId === 'king' && d < 95) ? 0.7 : 1;
+        moveWithWallCheck(e, nx * e.speed * auraSlow * dt, ny * e.speed * auraSlow * dt);
         // Safety slide if squeezed on a corner by another enemy
         const moved = Math.hypot(e.x - prevX, e.y - prevY);
         if (moved < e.speed * dt * 0.22 && d > 28) {
@@ -3892,6 +3920,7 @@
           // Ricochet bullets bounce cleanly without damaging or deforming walls!
           b.vx *= -1;
           b.bounces--;
+          if (b.team === 'player' && player && player.pieceId === 'bishop') b.dmg = Math.round(b.dmg * 1.45);
           spawnPixels(b.x, b.y, '#ffe24a', 2, 40);
         } else {
           deformWall(nx, b.y, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
@@ -3906,6 +3935,7 @@
           // Ricochet bullets bounce cleanly without damaging or deforming walls!
           b.vy *= -1;
           b.bounces--;
+          if (b.team === 'player' && player && player.pieceId === 'bishop') b.dmg = Math.round(b.dmg * 1.45);
           spawnPixels(b.x, b.y, '#ffe24a', 2, 40);
         } else {
           deformWall(b.x, ny, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
