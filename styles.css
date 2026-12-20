@@ -1316,54 +1316,6 @@ body.lite-mode * {
   margin-bottom: 18px;
 }
 
-.dead-panel {
-  border-color: var(--red);
-  box-shadow: 8px 8px 0 var(--ink), 0 0 0 4px var(--yellow);
-}
-
-.dead-kicker {
-  color: var(--red);
-}
-
-.dead-title {
-  color: var(--white) !important;
-  text-shadow: 4px 4px 0 var(--red) !important;
-}
-
-.dead-stats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.dead-stats div {
-  background: #230f36;
-  border: 2px solid #592e7e;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dead-stats span {
-  font-size: 10px;
-  color: var(--dim);
-}
-
-.dead-stats strong {
-  font-size: 20px;
-  color: var(--yellow);
-}
-
-.restart-flash {
-  font-size: 12px;
-  color: var(--cyan);
-  letter-spacing: 1px;
-  margin-bottom: 14px;
-  animation: blink 0.9s steps(2, start) infinite;
-}
-
 .modal-btns {
   display: flex;
   flex-direction: column;
@@ -1678,10 +1630,6 @@ body.lite-mode * {
   .modal-btns { flex-shrink: 0; gap: 5px; }
   .modal-btns .px-btn-primary { font-size: 13px; padding: 8px 18px; }
   .modal-btns .px-btn-sec, .modal-btns .px-btn-ghost { font-size: 11px; padding: 6px 14px; }
-  .dead-stats { gap: 5px; margin-bottom: 8px; }
-  .dead-stats div { padding: 4px; }
-  .dead-stats strong { font-size: 15px; }
-  .restart-flash { font-size: 10px; margin-bottom: 6px; }
 
   /* Compact horizontal cutscene layout for landscape phones */
   .dream-box {
@@ -2246,3 +2194,91 @@ body.lite-mode * {
 .touch-mode .piece-slot { padding: 1px; }
 .touch-mode .piece-slot .slot-key { display: none; }
 .touch-mode .piece-slot canvas { width: 26px; height: 26px; }
+
+/* Results occupy the lower half, leaving the checkmate lettering visible. */
+#gameOverOverlay {
+  background: transparent;
+  padding-top: 50dvh;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.dead-panel {
+  width: min(490px, 94vw);
+  margin: auto;
+  padding: 0 6px 8px;
+  text-align: center;
+}
+#gameOverOverlay:not(.still) .dead-panel { animation: reveal-score .28s ease-out both; }
+@keyframes reveal-score {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.dead-stats {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  margin-bottom: clamp(10px, 3vh, 22px);
+  background: #10061ef0;
+  border: 2px solid #94416f;
+  box-shadow: 4px 4px #090416;
+}
+.dead-stats div { padding: clamp(6px, 1.7vh, 14px) 2px; min-width: 0; }
+.dead-stats div + div { border-left: 1px solid #722951; }
+.dead-stats span { display: block; font-size: 11px; color: #f69abd; letter-spacing: 1px; }
+.dead-stats strong { font-size: clamp(14px, 4vw, 22px); color: #fff3da; }
+.dead-stats div:first-child strong { color: var(--yellow); }
+.dead-panel .modal-btns { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
+.dead-panel .modal-btns button {
+  min-height: 42px;
+  padding: 8px 4px;
+  font-size: clamp(13px, 2.6vw, 18px);
+  letter-spacing: 1px;
+}
+#menuOverBtn { color: var(--cyan); background: #160925; border-color: var(--cyan); }
+.touch-mode .retry-key { display: none; }
+@media (max-width: 420px) and (orientation: portrait) {
+  .dead-stats { grid-template-columns: repeat(2, 1fr); }
+  .dead-stats div:nth-child(odd) { border-left: none; }
+  .dead-stats strong { font-size: 20px; }
+}
+@media (max-height: 330px) {
+  .dead-stats strong { font-size: 15px; }
+  .dead-stats div { padding: 3px 2px; }
+  #gameOverOverlay { padding-top: 48vh; }
+}
+
+/* Leave the final position visible, including discovered and double checks. */
+.checkmated .cb-sq:not(.mate-attacker):not(.fallen-king) { filter: brightness(.52); }
+.checkmated .mate-attacker { box-shadow: inset 0 0 0 3px #ffbf53; }
+.checkmated .fallen-king { background: #b41649 !important; box-shadow: inset 0 0 0 3px #ff5276; }
+.mate-ray {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  height: 3px;
+  background: #ffcf61;
+  box-shadow: 0 0 8px #ff3770;
+  transform-origin: left center;
+  transform: rotate(var(--angle));
+}
+.checkmated .fallen-king canvas, .checkmated .mate-attacker canvas { z-index: 2; }
+.checkmated .fallen-king canvas { transform: rotate(90deg); }
+.checkmated:not(.quiet-mate) .mate-ray { animation: mate-line .32s ease-out both; }
+.checkmated:not(.quiet-mate) .fallen-king canvas { animation: king-fall .74s .25s both; }
+@keyframes mate-line {
+  from { transform: rotate(var(--angle)) scaleX(0); }
+  to { transform: rotate(var(--angle)) scaleX(1); }
+}
+@keyframes king-fall {
+  0% { transform: rotate(0); }
+  18% { transform: translateY(-6%) rotate(-12deg); }
+  65% { transform: translateY(12%) rotate(100deg); }
+  80% { transform: translateY(-4%) rotate(78deg); }
+  100% { transform: rotate(90deg); }
+}
+.chess-duel-box:has(.checkmated) .cd-status {
+  animation: none;
+  background: #ff4470;
+  color: #12061e;
+  padding: 3px 9px;
+  font-size: 14px;
+}
