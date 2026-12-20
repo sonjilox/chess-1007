@@ -11,7 +11,10 @@
   const MAP_H = MAP_ROWS * TILE;
   const BEST_KEY = 'gambit_miami_best_v1';
   const SET_KEY = 'gambit_miami_settings_v1';
-  let settings = { music: true, sfx: true, fx: true, crt: true, lite: false, diff: 'normal' }; // easy | normal | hard
+  const SAVE_KEY = 'chess_1007_save_v1';
+  const PUZZLES_KEY = 'chess_1007_puzzles_v1';
+  let settings = { music: true, sfx: true, fx: true, crt: true, lite: false, diff: 'normal', track: 0 }; // track: 0,1,2=MP3, 3=synth
+  const TRACK_LABELS = ['ТРЕК 1', 'ТРЕК 2', 'ТРЕК 3', 'СИНТ'];
   try {
     const saved = JSON.parse(localStorage.getItem(SET_KEY) || 'null');
     if (saved) settings = { ...settings, ...saved };
@@ -32,6 +35,7 @@
     document.body.classList.toggle('no-crt', !settings.crt || settings.lite);
     document.body.classList.toggle('lite-mode', !!settings.lite);
     if (setMusicBtn) { setMusicBtn.textContent = settings.music ? 'ВКЛ' : 'ВЫКЛ'; setMusicBtn.classList.toggle('on', settings.music); }
+    if (typeof setTrackBtn !== 'undefined' && setTrackBtn) { setTrackBtn.textContent = TRACK_LABELS[settings.track % TRACK_LABELS.length] || 'ТРЕК 1'; }
     if (setSfxBtn) { setSfxBtn.textContent = settings.sfx ? 'ВКЛ' : 'ВЫКЛ'; setSfxBtn.classList.toggle('on', settings.sfx); }
     if (setFxBtn) { setFxBtn.textContent = settings.fx ? 'ВКЛ' : 'ВЫКЛ'; setFxBtn.classList.toggle('on', settings.fx); }
     if (setCrtBtn) { setCrtBtn.textContent = settings.crt ? 'ВКЛ' : 'ВЫКЛ'; setCrtBtn.classList.toggle('on', settings.crt); }
@@ -40,41 +44,76 @@
       setDiffBtn.textContent = DIFF_LABELS[settings.diff] || 'НОРМА';
     }
     if (muteBtn) muteBtn.textContent = (!settings.music && !settings.sfx) ? '🔇' : '🔊';
+    if (typeof sfx !== 'undefined' && sfx) sfx.syncMusic();
   };
 
   // ==================== CHESS MASKS / PIECES ====================
-  const PIECES = [
+  const CLASSIC_PIECES = [
     {
-      id: 'pawn', key: '1', name: 'ПЕШКА', role: 'УЗИ · РЫВОК',
+      id: 'pawn', key: '1', name: 'ПЕШКА', role: 'УЗИ · РЫВОК', world: 1,
       abilityName: 'ПРОРЫВ', abilityHint: 'РЫВОК+ЩИТ',
       baseHp: 3, speed: 118, fireRate: 0.13, cooldown: 1.8, energyCost: 0, abilityEnergy: 0, accent: '#ffe24a',
     },
     {
-      id: 'knight', key: '2', name: 'КОНЬ', role: 'ДРОБОВИК · ПРЫЖОК',
+      id: 'knight', key: '2', name: 'КОНЬ', role: 'ДРОБОВИК · ПРЫЖОК', world: 1,
       abilityName: 'ХОД КОНЁМ', abilityHint: 'УДАР СВЕРХУ',
       baseHp: 4, speed: 112, fireRate: 0.48, cooldown: 2.6, energyCost: 0, abilityEnergy: 0, accent: '#19f0e8',
     },
     {
-      id: 'bishop', key: '3', name: 'СЛОН', role: 'РИКОШЕТ · X-ЛУЧ',
+      id: 'bishop', key: '3', name: 'СЛОН', role: 'РИКОШЕТ · X-ЛУЧ', world: 1,
       abilityName: 'X-ЛУЧ', abilityHint: '4 ЛУЧА',
       baseHp: 4, speed: 120, fireRate: 0.30, cooldown: 3.3, energyCost: 0, abilityEnergy: 10, accent: '#7cb5ff',
     },
     {
-      id: 'rook', key: '4', name: 'ЛАДЬЯ', role: 'ПУШКА · ТАРАН',
+      id: 'rook', key: '4', name: 'ЛАДЬЯ', role: 'ПУШКА · ТАРАН', world: 1,
       abilityName: 'РОКИРОВКА', abilityHint: 'ТАРАН',
       baseHp: 6, speed: 96, fireRate: 0.54, cooldown: 3.4, energyCost: 0, abilityEnergy: 10, accent: '#ff8a47',
     },
     {
-      id: 'queen', key: '5', name: 'ФЕРЗЬ', role: 'ШТОРМ · КОЛЬЦО',
+      id: 'queen', key: '5', name: 'ФЕРЗЬ', role: 'ШТОРМ · КОЛЬЦО', world: 1,
       abilityName: 'МАТ-КОЛЬЦО', abilityHint: '12 КЛИНКОВ',
       baseHp: 5, speed: 116, fireRate: 0.16, cooldown: 4.0, energyCost: 3.5, abilityEnergy: 20, accent: '#ff2e93',
     },
     {
-      id: 'king', key: '6', name: 'КОРОЛЬ', role: 'СФЕРА · ЩИТ',
+      id: 'king', key: '6', name: 'КОРОЛЬ', role: 'СФЕРА · ЩИТ', world: 1,
       abilityName: 'ИМПУЛЬС', abilityHint: 'СТЕРЕТЬ ПУЛИ',
       baseHp: 7, speed: 100, fireRate: 0.38, cooldown: 4.6, energyCost: 0, abilityEnergy: 15, accent: '#ffe24a',
     },
   ];
+  // World 2: "Большие шахматы" (Fairy Chess pieces unlocked after Floor 100 Magnus duel!)
+  const FAIRY_PIECES = [
+    {
+      id: 'archbishop', key: '7', name: 'АРХИЕПИСКОП', role: 'NB · ПРИНЦЕССА (1)', world: 2,
+      abilityName: 'СЛОН+КОНЬ', abilityHint: 'ПРЫЖОК+ЛУЧ',
+      baseHp: 5, speed: 120, fireRate: 0.28, cooldown: 2.5, energyCost: 0, abilityEnergy: 8, accent: '#5cc8ff',
+    },
+    {
+      id: 'chancellor', key: '8', name: 'КАНЦЛЕР', role: 'RN · ИМПЕРАТРИЦА (1)', world: 2,
+      abilityName: 'ЛАДЬЯ+КОНЬ', abilityHint: 'ТАРАН+УДАР',
+      baseHp: 6, speed: 106, fireRate: 0.42, cooldown: 2.7, energyCost: 0, abilityEnergy: 10, accent: '#ff8a47',
+    },
+    {
+      id: 'superknight', key: '9', name: 'СУПЕРКОНЬ', role: 'NLJ · БУЙВОЛ (1)', world: 2,
+      abilityName: 'МЕГА-ПРЫЖОК', abilityHint: '2x1/3x1/3x2',
+      baseHp: 5, speed: 118, fireRate: 0.36, cooldown: 2.2, energyCost: 0, abilityEnergy: 0, accent: '#19f0e8',
+    },
+    {
+      id: 'rose', key: '0', name: 'РОЗА', role: 'qN · ЦЕПЬ ПРЫЖКОВ (1)', world: 2,
+      abilityName: 'ВОСЬМИУГОЛЬНИК', abilityHint: 'СЕРИЯ РЫВКОВ',
+      baseHp: 4, speed: 126, fireRate: 0.22, cooldown: 3.1, energyCost: 0, abilityEnergy: 12, accent: '#ff2e93',
+    },
+    {
+      id: 'unicorn', key: '-', name: 'ЕДИНОРОГ', role: 'FD · ПРЫГУН (2)', world: 2,
+      abilityName: 'ФАЗОВЫЙ ШАГ', abilityHint: 'ДИАГ/ПРЯМОЙ',
+      baseHp: 4, speed: 124, fireRate: 0.26, cooldown: 2.4, energyCost: 0, abilityEnergy: 8, accent: '#d46bff',
+    },
+    {
+      id: 'wfa', key: '=', name: 'WFA', role: 'СЛОН / СОЛДАТ (2)', world: 2,
+      abilityName: 'СКАЧОК x2', abilityHint: 'КОРОЛЬ+ПРЫЖОК',
+      baseHp: 5, speed: 112, fireRate: 0.30, cooldown: 2.5, energyCost: 0, abilityEnergy: 6, accent: '#4eff8b',
+    },
+  ];
+  const PIECES = [...CLASSIC_PIECES, ...FAIRY_PIECES];
   const PIECE_MAP = Object.fromEntries(PIECES.map((p) => [p.id, p]));
 
   // ==================== HANDCRAFTED 14x14 PIXEL SPRITES ====================
@@ -224,6 +263,102 @@
       '.OOOOOOOOOOOOO',
       '..............',
     ],
+    archbishop: [
+      '......OO......',
+      '.....OAAO.....',
+      '....OHHBAO....',
+      '...OHBBBAO....',
+      '..OHHBBBSO....',
+      '...OHBBBSO....',
+      '....OBBBSO....',
+      '...OHBBBSSO...',
+      '....OBBSSO....',
+      '...OHBBBSSO...',
+      '..OHBBBBBSSO..',
+      '..OOOOOOOOOO..',
+      '..............',
+      '..............',
+    ],
+    chancellor: [
+      '..OO..OO..OO..',
+      '..OBOOBBOOBO..',
+      '..OBHBBBBBBO..',
+      '...OHBBBBAAO..',
+      '..OHBBBBBSSO..',
+      '...OBBBBBSSO..',
+      '....OBBSSO....',
+      '...OHBBBSSO...',
+      '...OBBBBSSO...',
+      '..OHBBBBBBSSO.',
+      '..OBBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    superknight: [
+      '....OOOOOO....',
+      '...OHAAAAAO...',
+      '..OHBBBBBBBO..',
+      '.OHBOOBBBBBSO.',
+      '.OHBBBBBBBBSO.',
+      '..OOOBBBBBBSO.',
+      '.....OBBBBBBO.',
+      '....OHBBBBSSO.',
+      '...OHBBBBSSOO.',
+      '...OBBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    rose: [
+      '.....OOOO.....',
+      '...OOAAAAOO...',
+      '..OAHHHHHHAO..',
+      '.OAHBAOOABHAO.',
+      '.OAHBAAAAHBHO.',
+      '.OABHAAAABSAO.',
+      '..OAHBBBBHAO..',
+      '...OOABBAOO...',
+      '....OHBBSSO...',
+      '...OHBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    unicorn: [
+      '......OO......',
+      '.....OAAO.....',
+      '....OAHHO.....',
+      '...OOHHBBBO...',
+      '..OHBBOBBBBO..',
+      '..OHBBBBBBBSO.',
+      '...OOBBBBBBSO.',
+      '....OHBBBBSSO.',
+      '...OHBBBBSSO..',
+      '...OBBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
+    wfa: [
+      '.....OOOO.....',
+      '....OAAAAO....',
+      '...OHHBBHHO...',
+      '...OOBBBBOO...',
+      '....OHBBSSO...',
+      '..OOOBBBBSOOO.',
+      '.OHHBBBBBBHHO.',
+      '..OOHBBBBSSOO.',
+      '...OBBBBBSSO..',
+      '..OHBBBBBBSSO.',
+      '..OBBBBBBBSSO.',
+      '..OOOOOOOOOOO.',
+      '..............',
+      '..............',
+    ],
   };
 
   function createSpriteCanvas(pieceId, palette) {
@@ -358,8 +493,18 @@
     ],
   };
 
+  // Weapon fallback mapping for World 2 fairy-chess pieces
+  const WEAPON_ART_ALIAS = {
+    archbishop: 'bishop',
+    chancellor: 'rook',
+    superknight: 'knight',
+    rose: 'queen',
+    unicorn: 'cyber',
+    wfa: 'palach',
+  };
   function buildWeaponSprite(id, accent) {
-    const rows = WEAPON_ART[id] || WEAPON_ART.pawn;
+    const key = WEAPON_ART_ALIAS[id] || id;
+    const rows = WEAPON_ART[key] || WEAPON_ART.pawn;
     const h = rows.length;
     const w = rows[0].length;
     const c = document.createElement('canvas');
@@ -631,13 +776,59 @@
   ];
   const LOCATION_MAP = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
 
-  // ==================== AUDIO + SYNTHWAVE BEAT ====================
+  // ==================== AUDIO + REAL MP3 TRACKS + SYNTHWAVE FALLBACK ====================
   class RetroAudio {
     constructor() {
       this.ctx = null;
       this.muted = false;
       this.beatStep = 0;
       this.beatTimer = 0;
+      this.tracks = ['audio/track1.mp3', 'audio/track2.mp3', 'audio/track3.mp3'];
+      this.mp3Failed = false;
+      this.bgm = null;
+      this.currentTrack = -1;
+      this.initBgm();
+    }
+
+    initBgm() {
+      try {
+        this.bgm = new Audio();
+        this.bgm.preload = 'none';
+        this.bgm.volume = 0.55;
+        this.bgm.addEventListener('ended', () => {
+          if (settings.track < 3 && settings.music && !this.muted) {
+            const next = (this.currentTrack + 1) % this.tracks.length;
+            this.playTrack(next);
+          }
+        });
+        this.bgm.addEventListener('error', () => {
+          this.mp3Failed = true;
+        });
+      } catch {
+        this.bgm = null;
+        this.mp3Failed = true;
+      }
+    }
+
+    playTrack(idx) {
+      if (!this.bgm || this.mp3Failed) return;
+      const target = idx % this.tracks.length;
+      if (this.currentTrack !== target || !this.bgm.src) {
+        this.currentTrack = target;
+        this.bgm.src = this.tracks[target];
+      }
+      if (settings.music && !this.muted && settings.track < 3) {
+        this.bgm.play().catch(() => {});
+      }
+    }
+
+    syncMusic() {
+      if (!this.bgm) return;
+      if (this.muted || !settings.music || settings.track >= 3) {
+        try { this.bgm.pause(); } catch {}
+      } else {
+        this.playTrack(settings.track);
+      }
     }
 
     unlock() {
@@ -649,10 +840,12 @@
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      this.syncMusic();
     }
 
     toggleMute() {
       this.muted = !this.muted;
+      this.syncMusic();
       return this.muted;
     }
 
@@ -694,10 +887,15 @@
       s.start(t);
     }
 
-    // Full Hotline Miami-inspired 3-track procedural synthwave soundtrack
+    // Use real MP3 playlist when track 0-2 is active; fallback to synthwave on track 3 or error
     tickBeat(dt, active, trackIdx = 0) {
-      if (this.muted || !settings.music || !this.ctx) return;
-      if (!active) return;
+      if (this.muted || !settings.music || !active) return;
+      const useMp3 = settings.track < 3 && this.bgm && !this.mp3Failed;
+      if (useMp3) {
+        if (this.bgm.paused) this.playTrack(settings.track);
+        return;
+      }
+      if (!this.ctx) return;
 
       const track = trackIdx % 3;
       const stepDur = track === 0 ? 0.118 : track === 1 ? 0.113 : 0.108; // ~127-139 BPM 16th notes
@@ -816,6 +1014,104 @@
   const ctx = lowCanvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
 
+  // Static floor tile cache (1 drawImage instead of 1428 fillRects per frame!)
+  const mapCanvas = document.createElement('canvas');
+  mapCanvas.width = MAP_W;
+  mapCanvas.height = MAP_H;
+  const mctx = mapCanvas.getContext('2d');
+  mctx.imageSmoothingEnabled = false;
+
+  // Smart BFS flow-field distance map for enemy wall-avoidance pathfinding
+  let flowDist = new Int16Array(MAP_COLS * MAP_ROWS);
+  let lastFlowTx = -1;
+  let lastFlowTy = -1;
+  const bfsQueue = new Int16Array(MAP_COLS * MAP_ROWS);
+
+  function rebuildMapCache() {
+    if (!currentMap || !palette) return;
+    for (let ty = 0; ty < MAP_ROWS; ty++) {
+      for (let tx = 0; tx < MAP_COLS; tx++) {
+        const x = tx * TILE;
+        const y = ty * TILE;
+        if (currentMap[ty][tx] === '#') {
+          mctx.fillStyle = palette.wall;
+          mctx.fillRect(x, y, TILE, TILE);
+          mctx.fillStyle = palette.wallTop;
+          mctx.fillRect(x, y, TILE, 3);
+          mctx.fillStyle = 'rgba(255,255,255,0.08)';
+          mctx.fillRect(x + 2, y + 4, TILE - 4, TILE - 6);
+        } else {
+          mctx.fillStyle = (tx + ty) % 2 === 0 ? palette.t1 : palette.t2;
+          mctx.fillRect(x, y, TILE, TILE);
+          mctx.fillStyle = 'rgba(255,255,255,0.04)';
+          mctx.fillRect(x, y, 2, 2);
+        }
+      }
+    }
+    lastFlowTx = -1;
+    lastFlowTy = -1;
+  }
+
+  function computeFlowField(ptx, pty) {
+    if (ptx === lastFlowTx && pty === lastFlowTy) return;
+    lastFlowTx = ptx;
+    lastFlowTy = pty;
+    flowDist.fill(32000);
+    if (ptx < 0 || pty < 0 || ptx >= MAP_COLS || pty >= MAP_ROWS) return;
+    if (isWallTile(ptx, pty)) return;
+    let head = 0;
+    let tail = 0;
+    const startIdx = pty * MAP_COLS + ptx;
+    flowDist[startIdx] = 0;
+    bfsQueue[tail++] = startIdx;
+    const dirs = [-1, 0, 1, 0, 0, -1, 0, 1];
+    while (head < tail) {
+      const idx = bfsQueue[head++];
+      const cx = idx % MAP_COLS;
+      const cy = (idx - cx) / MAP_COLS;
+      const nd = flowDist[idx] + 1;
+      for (let d = 0; d < 8; d += 2) {
+        const nx = cx + dirs[d];
+        const ny = cy + dirs[d + 1];
+        if (nx < 0 || ny < 0 || nx >= MAP_COLS || ny >= MAP_ROWS) continue;
+        if (isWallTile(nx, ny)) continue;
+        const nIdx = ny * MAP_COLS + nx;
+        if (nd < flowDist[nIdx]) {
+          flowDist[nIdx] = nd;
+          bfsQueue[tail++] = nIdx;
+        }
+      }
+    }
+  }
+
+  function getFlowDir(x, y) {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    if (tx < 0 || ty < 0 || tx >= MAP_COLS || ty >= MAP_ROWS) return null;
+    let bestD = flowDist[ty * MAP_COLS + tx];
+    let bx = 0;
+    let by = 0;
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        if (ox === 0 && oy === 0) continue;
+        const nx = tx + ox;
+        const ny = ty + oy;
+        if (nx < 0 || ny < 0 || nx >= MAP_COLS || ny >= MAP_ROWS) continue;
+        if (isWallTile(nx, ny)) continue;
+        if (ox !== 0 && oy !== 0 && (isWallTile(tx + ox, ty) || isWallTile(tx, ty + oy))) continue;
+        const d = flowDist[ny * MAP_COLS + nx];
+        if (d < bestD) {
+          bestD = d;
+          bx = nx * TILE + TILE / 2 - x;
+          by = ny * TILE + TILE / 2 - y;
+        }
+      }
+    }
+    const len = Math.hypot(bx, by);
+    if (len < 0.001) return null;
+    return { x: bx / len, y: by / len };
+  }
+
   // Persistent floor decal canvas (blood/paint/shards stay all floor!)
   const decalCanvas = document.createElement('canvas');
   decalCanvas.width = MAP_W;
@@ -845,7 +1141,36 @@
   const closeSettingsBtn = document.getElementById('closeSettingsBtn');
   const closeSettingsX = document.getElementById('closeSettingsX');
   const setMusicBtn = document.getElementById('setMusicBtn');
+  const setTrackBtn = document.getElementById('setTrackBtn');
   const setSfxBtn = document.getElementById('setSfxBtn');
+  const continueBtn = document.getElementById('continueBtn');
+  const worldBtn = document.getElementById('worldBtn');
+  const puzzlesBtn = document.getElementById('puzzlesBtn');
+  const puzzlesOverlay = document.getElementById('puzzlesOverlay');
+  const puzzlesGrid = document.getElementById('puzzlesGrid');
+  const closePuzzlesX = document.getElementById('closePuzzlesX');
+  const closePuzzlesBtn = document.getElementById('closePuzzlesBtn');
+  const eloOverlay = document.getElementById('eloOverlay');
+  const eloGrid = document.getElementById('eloGrid');
+  const cdBadge = document.getElementById('cdBadge');
+  const cdNote = document.getElementById('cdNote');
+  const cdNextBtn = document.getElementById('cdNextBtn');
+  const cdCloseBtn = document.getElementById('cdCloseBtn');
+  const cdHintText = document.getElementById('cdHintText');
+  const revengeOverlay = document.getElementById('revengeOverlay');
+  const revTag = document.getElementById('revTag');
+  const rev3dScene = document.getElementById('rev3dScene');
+  const revCube = document.getElementById('revCube');
+  const revFaceFront = document.getElementById('revFaceFront');
+  const revFaceBack = document.getElementById('revFaceBack');
+  const revWaterScene = document.getElementById('revWaterScene');
+  const revFlashbackScene = document.getElementById('revFlashbackScene');
+  const revPawnScene = document.getElementById('revPawnScene');
+  const revPawnCanvas = document.getElementById('revPawnCanvas');
+  const revSpeaker = document.getElementById('revSpeaker');
+  const revText = document.getElementById('revText');
+  const revSkipBtn = document.getElementById('revSkipBtn');
+  const revNextBtn = document.getElementById('revNextBtn');
   const setFxBtn = document.getElementById('setFxBtn');
   const setCrtBtn = document.getElementById('setCrtBtn');
   const setLiteBtn = document.getElementById('setLiteBtn');
@@ -1123,6 +1448,103 @@
     h: 224,
   };
   let isDuelFloor = false;
+  let pendingSpawns = [];
+  let world = 1;
+  let world2Unlocked = false;
+  let revengeMode = false;
+  let magnusElo = 2500;
+  let selectedMagnusEloPending = false;
+  let pieceBuffs = { dmgMul: 1, jumpMul: 1, extraBounce: 0, bonusHp: 0, fireMul: 1 };
+  let solvedPuzzles = new Set();
+  try {
+    const sp = JSON.parse(localStorage.getItem(PUZZLES_KEY) || '[]');
+    if (Array.isArray(sp)) solvedPuzzles = new Set(sp);
+  } catch {}
+  try {
+    const meta = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (meta && meta.world2Unlocked) world2Unlocked = true;
+    if (meta && meta.revengeMode) revengeMode = true;
+  } catch {}
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        floorNum,
+        score,
+        cash,
+        kills,
+        selectedMask,
+        selectedLocation,
+        upgrades,
+        world,
+        world2Unlocked,
+        revengeMode,
+        magnusElo,
+        pieceBuffs,
+        ts: Date.now(),
+      }));
+    } catch {}
+    syncContinueBtn();
+  }
+
+  function loadSaveData() {
+    try {
+      return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  function syncContinueBtn() {
+    const data = loadSaveData();
+    if (continueBtn) {
+      if (data && data.floorNum >= 1) {
+        const tag = data.revengeMode ? 'МЕСТЬ' : data.world === 2 ? 'МИР 2' : 'ЭТ.' + data.floorNum;
+        continueBtn.textContent = `↻ ПРОДОЛЖИТЬ (${tag} · ЭТ.${data.floorNum})`;
+        continueBtn.classList.remove('hidden');
+      } else {
+        continueBtn.classList.add('hidden');
+      }
+    }
+    if (worldBtn) {
+      if (world2Unlocked) {
+        worldBtn.classList.remove('hidden');
+        worldBtn.textContent = world === 2 ? 'МИР 2: БОЛЬШИЕ ✓' : 'МИР 2: БОЛЬШИЕ';
+      } else {
+        worldBtn.classList.add('hidden');
+      }
+    }
+  }
+
+  function continueGame() {
+    const data = loadSaveData();
+    if (!data) { startGame(); return; }
+    sfx.unlock();
+    floorNum = Math.max(1, data.floorNum || 1);
+    score = data.score || 0;
+    cash = data.cash || 0;
+    kills = data.kills || 0;
+    selectedMask = PIECE_MAP[data.selectedMask] ? data.selectedMask : 'pawn';
+    selectedWeapon = selectedMask;
+    selectedAbility = selectedMask;
+    if (data.selectedLocation && LOCATION_MAP[data.selectedLocation]) selectedLocation = data.selectedLocation;
+    if (data.upgrades) upgrades = { ...upgrades, ...data.upgrades };
+    world = data.world || 1;
+    world2Unlocked = !!data.world2Unlocked;
+    revengeMode = !!data.revengeMode;
+    magnusElo = data.magnusElo || 2500;
+    if (data.pieceBuffs) pieceBuffs = { ...pieceBuffs, ...data.pieceBuffs };
+    storySeen = true;
+    menuOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    state = 'playing';
+    document.body.classList.add('no-cursor');
+    syncTouchVisibility();
+    loadFloor(floorNum, false);
+  }
 
   // Strikes enabled, capped strictly at x20!
   function getMaxComboMult() { return 20; }
@@ -1458,6 +1880,7 @@
     const floorDef = loc.floors[(num - 1) % loc.floors.length];
     palette = floorDef.palette;
     currentMap = floorDef.map;
+    rebuildMapCache();
     dctx.clearRect(0, 0, MAP_W, MAP_H);
 
     bullets = [];
@@ -1466,6 +1889,7 @@
     popups = [];
     screenBlood = [];
     strikeBanner = null;
+    pendingSpawns = [];
     fireHoldTime = 0;
     magnusCooldown = 0;
     magnusToastTimer = 0;
@@ -1526,15 +1950,17 @@
       jump: null,
       slowMo: 0,
       slowMoCd: 0,
-      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0 },
+      cooldowns: { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0, archbishop: 0, chancellor: 0, superknight: 0, rose: 0, unicorn: 0, wfa: 0 },
     };
 
     camX = px;
     camY = py;
 
-    // Spawn larger, more active enemy chess squad across the big map
+    // Performance-friendly wave queue (prevents lag past floor 20 on weak phones!)
     const valid = floorTiles.filter((t) => dist(t.x, t.y, px, py) > 105);
-    const total = Math.min(valid.length, 10 + num * 3);
+    const desiredTotal = Math.min(48, Math.round(10 + Math.min(num, 20) * 1.4 + Math.max(0, num - 20) * 0.45));
+    const total = Math.min(Math.max(valid.length, 6), desiredTotal);
+    const maxActive = settings.lite ? 9 : 14;
     const types = ['pawn', 'pawn', 'rook', 'bishop', 'knight'];
     if (num >= 2) types.push('rook', 'bishop', 'knight');
     if (num >= 3) types.push('king');
@@ -1545,10 +1971,17 @@
       [valid[i], valid[j]] = [valid[j], valid[i]];
     }
 
-    // Every 10th floor: REAL Chess Endgame Duel vs Grandmaster (few pieces = fast checkmate!)
+    // Floor 100: Magnus Carlsen ELO Selector duel!
     isDuelFloor = (num % 10 === 0);
+    if (num === 100 && !isRetry && !selectedMagnusEloPending) {
+      openEloSelector();
+      return;
+    }
+    selectedMagnusEloPending = false;
     if (isDuelFloor) {
-      const gm = GRANDMASTERS[(Math.floor(num / 10) - 1) % GRANDMASTERS.length];
+      const gm = num === 100
+        ? { name: `МАГНУС КАРЛСЕН (${magnusElo} ELO)`, style: 'magnus', elo: magnusElo }
+        : GRANDMASTERS[(Math.floor(num / 10) - 1) % GRANDMASTERS.length];
       startRealChessDuel(gm);
       return;
     }
@@ -1558,15 +1991,18 @@
       addPopup(player.x, player.y - 16, `+${upgrades.regen} HP`, '#4eff8b');
     }
     for (let i = 0; i < total; i++) {
-      const spot = valid[i];
+      const spot = valid[i % valid.length];
       let type = types[randInt(0, types.length - 1)];
       if (num % 3 === 0 && i === 0) type = 'queen';
-      spawnEnemy(type, spot.x, spot.y);
+      if (i < maxActive) spawnEnemy(type, spot.x, spot.y);
+      else pendingSpawns.push({ type, x: spot.x, y: spot.y });
     }
+    computeFlowField(Math.floor(px / TILE), Math.floor(py / TILE));
+    if (num > 1 && !isRetry) saveGame();
 
     updatePieceBarUI();
-    updateHUD();
-    showBanner(`${loc.name} · ЭТ.${num}`, isRetry ? 'ДУБЛЬ ДВА' : `${floorDef.name} · ЗАЧИСТИ ВСЕХ`);
+    updateHUD(true);
+    showBanner(`${loc.name} · ЭТ.${num}`, isRetry ? 'ДУБЛЬ ДВА' : `${floorDef.name} · ${total} ВРАГОВ`);
   }
 
   // ==================== REAL CHESS ENDGAME DUEL (every 10th floor!) ====================
@@ -1769,12 +2205,51 @@
 
   function finishChessDuel(won) {
     cdOver = true;
+    if (cdPuzzleMode && activePuzzle) {
+      if (won) {
+        sfx.clear();
+        const first = !solvedPuzzles.has(activePuzzle.id);
+        if (first) {
+          solvedPuzzles.add(activePuzzle.id);
+          try { localStorage.setItem(PUZZLES_KEY, JSON.stringify([...solvedPuzzles])); } catch {}
+          cash += 150;
+          score += 500;
+        }
+        cdStatus.textContent = first ? 'РЕШЕНО! (+$150)' : 'РЕШЕНО!';
+        cdStatus.classList.remove('check');
+        showCdBadge(activePuzzle.badgeType, activePuzzle.badgeText);
+        if (cdNote) {
+          cdNote.textContent = activePuzzle.explanation;
+          cdNote.classList.remove('hidden');
+        }
+        if (cdNextBtn) cdNextBtn.classList.remove('hidden');
+        if (cdCloseBtn) cdCloseBtn.classList.remove('hidden');
+        renderPuzzlesMenu();
+      } else {
+        sfx.defeat();
+        cdStatus.textContent = 'НЕВЕРНО! ПОПРОБУЙ ЕЩЁ';
+        cdStatus.classList.add('check');
+        showCdBadge('blunder', '?? ЗЕВОК');
+      }
+      return;
+    }
     if (won) {
       sfx.clear();
       cash += 650;
       score += 2000;
       cdStatus.textContent = 'МАТ! ПОБЕДА (+$650)';
       cdStatus.classList.remove('check');
+      if (floorNum === 100) {
+        world2Unlocked = true;
+        world = 2;
+        saveGame();
+        setTimeout(() => {
+          chessDuelOverlay.classList.add('hidden');
+          startRevengeCutscene();
+        }, 1250);
+        return;
+      }
+      saveGame();
       setTimeout(() => {
         chessDuelOverlay.classList.add('hidden');
         state = 'playing';
@@ -1794,7 +2269,25 @@
     const p = cdBoard[r][c];
 
     if (cdSelected && cdLegal.some((m) => m.r === r && m.c === c)) {
-      cdBoard = applyMoveOn(cdBoard, cdSelected.r, cdSelected.c, r, c);
+      const fr = cdSelected.r;
+      const fc = cdSelected.c;
+      if (cdPuzzleMode && activePuzzle) {
+        const isSol = activePuzzle.solutions.some(([sr, sc, tr, tc]) => sr === fr && sc === fc && tr === r && tc === c);
+        cdBoard = applyMoveOn(cdBoard, fr, fc, r, c);
+        cdSelected = null;
+        cdLegal = [];
+        sfx.switch();
+        renderChessBoard();
+        const bMoves = allLegalMoves(cdBoard, 'b');
+        const bCheck = isInCheck(cdBoard, 'b');
+        if (isSol || (bCheck && bMoves.length === 0)) {
+          finishChessDuel(true);
+        } else {
+          finishChessDuel(false);
+        }
+        return;
+      }
+      cdBoard = applyMoveOn(cdBoard, fr, fc, r, c);
       cdSelected = null;
       cdLegal = [];
       sfx.switch();
@@ -2138,6 +2631,12 @@
   }
 
   function addBullet(opts) {
+    const cap = settings.lite ? 70 : 140;
+    if (bullets.length >= cap) {
+      // Drop oldest enemy bullet if needed so player shots always feel responsive
+      if (opts.team === 'enemy') return;
+      bullets.shift();
+    }
     bullets.push({
       team: opts.team,
       x: opts.x,
@@ -2630,10 +3129,19 @@
       camY += (targetCamY - camY) * Math.min(1, dt * 7);
     }
 
+    // Replenish from reinforcement queue (keeps floor 20-100+ silky smooth on phones!)
+    const maxActive = settings.lite ? 9 : 14;
+    if (pendingSpawns.length > 0 && enemies.length < maxActive) {
+      const nxt = pendingSpawns.shift();
+      spawnEnemy(nxt.type, nxt.x, nxt.y);
+      spawnPixels(nxt.x, nxt.y, '#ff2e93', 6, 65);
+    }
+
     // Floor clear check
-    if (enemies.length === 0) {
+    if (enemies.length === 0 && pendingSpawns.length === 0) {
       if (stageClearTimer === 0) {
         sfx.clear();
+        saveGame();
         showBanner('ЭТАЖ ЗАЧИЩЕН!', `ДАЛЕЕ: ЭТАЖ ${floorNum + 1}`);
       }
       stageClearTimer += dt;
@@ -2782,6 +3290,10 @@
   }
 
   function updateEnemies(dt) {
+    // Refresh BFS flow-field only when player changes tile (near-zero CPU cost!)
+    if (player && !isDuelFloor) {
+      computeFlowField(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
+    }
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hp <= 0) { enemies.splice(i, 1); continue; }
@@ -2828,26 +3340,40 @@
       } else {
         const prevX = e.x;
         const prevY = e.y;
-        const strafe = Math.sin(e.phase * 2.2) * (e.type === 'bishop' ? 0.85 : e.type === 'rook' ? 0.3 : 0.45);
-        let nx = (dx / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) - (dy / d) * strafe;
-        let ny = (dy / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) + (dx / d) * strafe;
+        const hasLos = d < 240 && hasLineOfSight(e.x, e.y, player.x, player.y);
+        let nx = 0;
+        let ny = 0;
+        if (!hasLos) {
+          // Smart BFS pathfinding ("ход мысль"): smoothly navigate around walls & through doorways!
+          const fd = getFlowDir(e.x, e.y);
+          if (fd) {
+            nx = fd.x;
+            ny = fd.y;
+          } else {
+            nx = dx / d;
+            ny = dy / d;
+          }
+        } else {
+          const strafe = Math.sin(e.phase * 2.2) * (e.type === 'bishop' ? 0.85 : e.type === 'rook' ? 0.3 : 0.45);
+          nx = (dx / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) - (dy / d) * strafe;
+          ny = (dy / d) * (d > 58 ? 1 : d < 36 ? -0.5 : 0.2) + (dx / d) * strafe;
+        }
         if (e.detourTimer > 0) {
           e.detourTimer -= dt;
           nx = Math.cos(e.detourAngle);
           ny = Math.sin(e.detourAngle);
         }
         moveWithWallCheck(e, nx * e.speed * dt, ny * e.speed * dt);
-        // If blocked by a wall, slide perpendicular around the corner instead of sticking!
+        // Safety slide if squeezed on a corner by another enemy
         const moved = Math.hypot(e.x - prevX, e.y - prevY);
-        if (moved < e.speed * dt * 0.28 && d > 28) {
+        if (moved < e.speed * dt * 0.22 && d > 28) {
           e.stuckTime = (e.stuckTime || 0) + dt;
-          if (e.stuckTime > 0.18) {
-            const perp = Math.atan2(dy, dx) + (e.detourSign || (Math.random() < 0.5 ? 1 : -1)) * (Math.PI / 2);
+          if (e.stuckTime > 0.2) {
+            const perp = Math.atan2(ny, nx) + (e.detourSign || (Math.random() < 0.5 ? 1 : -1)) * (Math.PI / 2);
             e.detourAngle = perp;
-            e.detourTimer = 0.55;
+            e.detourTimer = 0.38;
             e.detourSign = -(e.detourSign || 1);
             e.stuckTime = 0;
-            // Safety push out if overlapping wall tile edge
             resolveCircleWalls(e, e.r);
           }
         } else {
@@ -3035,60 +3561,66 @@
     }
   }
 
-  function updateHUD() {
+  let _lastHp = -1, _lastMaxHp = -1, _lastScore = -1, _lastCash = -1, _lastEnemies = -1, _lastCombo = -1, _lastFloor = -1, _hudTick = 0;
+  function updateHUD(force = false) {
     if (!player) return;
-    hpPips.innerHTML = '';
-    const critical = player.hp === 1;
-    for (let i = 0; i < player.maxHp; i++) {
-      const pip = document.createElement('div');
-      pip.className = 'hp-pip' + (i >= player.hp ? ' empty' : critical ? ' critical' : '');
-      hpPips.appendChild(pip);
+    _hudTick++;
+    if (!force && settings.lite && (_hudTick % 3 !== 0)) return;
+    if (force || player.hp !== _lastHp || player.maxHp !== _lastMaxHp) {
+      _lastHp = player.hp;
+      _lastMaxHp = player.maxHp;
+      hpPips.innerHTML = '';
+      const critical = player.hp === 1;
+      for (let i = 0; i < player.maxHp; i++) {
+        const pip = document.createElement('div');
+        pip.className = 'hp-pip' + (i >= player.hp ? ' empty' : critical ? ' critical' : '');
+        hpPips.appendChild(pip);
+      }
     }
     energyFill.style.width = `${clamp((player.energy / player.maxEnergy) * 100, 0, 100)}%`;
     if (staminaFill) {
       staminaFill.style.width = `${clamp((player.stamina / player.maxStamina) * 100, 0, 100)}%`;
       staminaFill.classList.toggle('tired', !!player.exhausted);
     }
-    const loc = LOCATION_MAP[selectedLocation] || LOCATIONS[0];
-    floorText.textContent = `${loc.name}·${floorNum}`;
-    scoreText.textContent = String(score).padStart(5, '0');
-    cashText.textContent = `$${cash}`;
-    upgradeBtn.classList.toggle('ready', canAffordAnyUpgrade());
-    enemiesLeftText.textContent = String(enemies.length);
-    if (combo >= 2) {
-      comboText.classList.remove('hidden');
-      comboText.textContent = `x${getComboMultiplier(combo)}`;
-    } else {
-      comboText.classList.add('hidden');
+    if (force || floorNum !== _lastFloor) {
+      _lastFloor = floorNum;
+      const loc = LOCATION_MAP[selectedLocation] || LOCATIONS[0];
+      floorText.textContent = `${loc.name}·${floorNum}`;
+    }
+    if (force || score !== _lastScore) {
+      _lastScore = score;
+      scoreText.textContent = String(score).padStart(5, '0');
+    }
+    if (force || cash !== _lastCash) {
+      _lastCash = cash;
+      cashText.textContent = `$${cash}`;
+      upgradeBtn.classList.toggle('ready', canAffordAnyUpgrade());
+    }
+    const leftCount = enemies.length + pendingSpawns.length;
+    if (force || leftCount !== _lastEnemies) {
+      _lastEnemies = leftCount;
+      enemiesLeftText.textContent = String(leftCount);
+    }
+    if (force || combo !== _lastCombo) {
+      _lastCombo = combo;
+      if (combo >= 2) {
+        comboText.classList.remove('hidden');
+        comboText.textContent = `x${getComboMultiplier(combo)}`;
+      } else {
+        comboText.classList.add('hidden');
+      }
     }
     const abId = player.abilityId || player.pieceId;
     const spec = PIECE_MAP[abId];
-    const ready = clamp(1 - player.cooldowns[abId] / spec.cooldown, 0, 1);
-    abilityFill.style.height = `${ready * 100}%`;
+    if (spec) {
+      const ready = clamp(1 - (player.cooldowns[abId] || 0) / spec.cooldown, 0, 1);
+      abilityFill.style.height = `${ready * 100}%`;
+    }
   }
 
   // ==================== PIXEL RENDER ====================
   function drawMap() {
-    for (let ty = 0; ty < MAP_ROWS; ty++) {
-      for (let tx = 0; tx < MAP_COLS; tx++) {
-        const x = tx * TILE;
-        const y = ty * TILE;
-        if (currentMap[ty][tx] === '#') {
-          ctx.fillStyle = palette.wall;
-          ctx.fillRect(x, y, TILE, TILE);
-          ctx.fillStyle = palette.wallTop;
-          ctx.fillRect(x, y, TILE, 3);
-          ctx.fillStyle = 'rgba(255,255,255,0.08)';
-          ctx.fillRect(x + 2, y + 4, TILE - 4, TILE - 6);
-        } else {
-          ctx.fillStyle = (tx + ty) % 2 === 0 ? palette.t1 : palette.t2;
-          ctx.fillRect(x, y, TILE, TILE);
-          // subtle tile grid corner
-          ctx.fillStyle = 'rgba(255,255,255,0.04)';
-          ctx.fillRect(x, y, 2, 2);
-        }
-      }
-    }
+    ctx.drawImage(mapCanvas, 0, 0);
   }
 
   function drawHotlineMenuBackdrop() {
@@ -3651,7 +4183,10 @@
   upgradeBtn.addEventListener('click', openUpgradeShop);
   closeUpgradeBtn.addEventListener('click', closeUpgradeShop);
   if (closeUpgradeX) closeUpgradeX.addEventListener('click', closeUpgradeShop);
-  if (cdRestartBtn) cdRestartBtn.addEventListener('click', () => { if (cdGm) startRealChessDuel(cdGm); });
+  if (cdRestartBtn) cdRestartBtn.addEventListener('click', () => {
+    if (cdPuzzleMode && activePuzzle) startPuzzle(activePuzzle);
+    else if (cdGm) startRealChessDuel(cdGm);
+  });
 
   const openSettings = () => {
     sfx.unlock();
@@ -3764,6 +4299,322 @@
     btnSlowMo.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); triggerSlowMo(); }, { passive: false });
   }
 
+  // ==================== 10 GRANDMASTER CHESS PUZZLES ====================
+  let cdPuzzleMode = false;
+  let activePuzzle = null;
+  const CHESS_PUZZLES = [
+    {
+      id: 'tal', title: '1. Михаил Таль', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК соперника — король открыт на h8',
+      hint: 'Мат в 1 ход ферзём!',
+      explanation: 'Таль жертвует всё ради атаки: Qg7# или Qh7# — классический матовый финал!',
+      pieces: [['b', 'k', 0, 7], ['w', 'k', 2, 5], ['w', 'q', 1, 5], ['w', 'r', 7, 6]],
+      solutions: [[1, 5, 0, 6], [1, 5, 1, 7]],
+    },
+    {
+      id: 'hikaru', title: '2. Хикару Накамура', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '□ ВЫНУЖДЕНО: чёрные не защитили 8-ю горизонталь',
+      hint: 'Линейный мат ладьёй!',
+      explanation: 'Молниеносный удар Хикару: ладья пробивает 8-ю линию — некуда бежать!',
+      pieces: [['b', 'k', 0, 6], ['b', 'p', 1, 5], ['b', 'p', 1, 6], ['b', 'p', 1, 7], ['w', 'k', 7, 6], ['w', 'r', 4, 4]],
+      solutions: [[4, 4, 0, 4]],
+    },
+    {
+      id: 'sindarov', title: '3. Жавохир Синдаров', badgeType: 'great', badgeText: '! ОТЛИЧНЫЙ ХОД',
+      oppLast: '?! НЕТОЧНОСТЬ: король зажат в углу',
+      hint: 'Поставь мат ферзём рядом с королём!',
+      explanation: 'Синдаров точно находит матовую клетку при поддержке своего короля!',
+      pieces: [['b', 'k', 0, 0], ['w', 'k', 2, 1], ['w', 'q', 3, 2]],
+      solutions: [[3, 2, 1, 1], [3, 2, 0, 2], [3, 2, 1, 2]],
+    },
+    {
+      id: 'kasparov', title: '4. Гарри Каспаров', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК: защита последней линии рухнула',
+      hint: 'Ладья и слон работают вместе — мат в 1!',
+      explanation: 'Фирменный расчёт Каспарова: точный удар с контролем поля отступления!',
+      pieces: [['b', 'k', 0, 4], ['b', 'p', 1, 3], ['b', 'p', 1, 5], ['w', 'k', 7, 4], ['w', 'r', 3, 0], ['w', 'b', 3, 7]],
+      solutions: [[3, 0, 0, 0]],
+    },
+    {
+      id: 'karpov', title: '5. Анатолий Карпов', badgeType: 'best', badgeText: '★ ЛУЧШИЙ ХОД',
+      oppLast: '□ ВЫНУЖДЕНО: цугцванг в углу доски',
+      hint: 'Удушение двумя ладьями!',
+      explanation: 'Железная логика Карпова: две ладьи полностью отрезают короля и ставят мат!',
+      pieces: [['b', 'k', 0, 7], ['w', 'k', 7, 0], ['w', 'r', 1, 2], ['w', 'r', 2, 1]],
+      solutions: [[2, 1, 0, 1]],
+    },
+    {
+      id: 'gukesh', title: '6. Гукеш (Gukesh D)', badgeType: 'great', badgeText: '! ОТЛИЧНЫЙ ХОД',
+      oppLast: '? ОШИБКА: слабая диагональ a1-h8',
+      hint: 'Удар ферзём по диагонали!',
+      explanation: 'Хладнокровный расчёт чемпиона мира Гукеша: диагональный мат в один ход!',
+      pieces: [['b', 'k', 0, 7], ['b', 'p', 1, 6], ['w', 'k', 7, 6], ['w', 'q', 2, 5], ['w', 'b', 3, 4]],
+      solutions: [[2, 5, 1, 6]],
+    },
+    {
+      id: 'fischer', title: '7. Бобби Фишер', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК в «Игре века» — король без прикрытия',
+      hint: 'Коронный мат Фишера конём и ферзём!',
+      explanation: 'Знаменитая геометрия Фишера: конь закрывает все пути к бегству, ферзь ставит мат!',
+      pieces: [['b', 'k', 0, 6], ['b', 'p', 1, 7], ['w', 'k', 7, 4], ['w', 'n', 2, 5], ['w', 'q', 3, 6]],
+      solutions: [[3, 6, 1, 6]],
+    },
+    {
+      id: 'morphy', title: '8. Пол Морфи', badgeType: 'forced', badgeText: '□ ВЫНУЖДЕНО',
+      oppLast: '?? ЗЕВОК: пешка заблокировала отступление',
+      hint: 'Классический мат на e8!',
+      explanation: 'Урок развития Пола Морфи: открытая вертикаль решает партию мгновенно!',
+      pieces: [['b', 'k', 0, 4], ['b', 'p', 1, 4], ['b', 'b', 0, 3], ['b', 'n', 0, 5], ['w', 'k', 7, 4], ['w', 'r', 5, 4]],
+      solutions: [[5, 4, 0, 4]],
+    },
+    {
+      id: 'capablanca', title: '9. Х. Р. Капабланка', badgeType: 'best', badgeText: '★ ЛУЧШИЙ ХОД',
+      oppLast: '?! НЕТОЧНОСТЬ: король попал на край',
+      hint: 'Простое и неотразимое решение!',
+      explanation: 'Кристальная чистота Капабланки: король и ладья дают учебный мат!',
+      pieces: [['b', 'k', 0, 3], ['w', 'k', 2, 3], ['w', 'r', 4, 0]],
+      solutions: [[4, 0, 0, 0]],
+    },
+    {
+      id: 'botvinnik', title: '10. Михаил Ботвинник', badgeType: 'brilliant', badgeText: '!! БРИЛЛИАНТОВЫЙ ХОД',
+      oppLast: '?? ЗЕВОК: двойной удар по королю',
+      hint: 'Спёртый / зажатый мат в 1 ход!',
+      explanation: 'Школа Ботвинника: точная фиксация цели перед решающим ударом!',
+      pieces: [['b', 'k', 0, 7], ['b', 'r', 0, 6], ['b', 'p', 1, 6], ['b', 'p', 1, 7], ['w', 'k', 7, 0], ['w', 'n', 2, 6]],
+      solutions: [[2, 6, 1, 5]],
+    },
+  ];
+
+  function showCdBadge(type, text) {
+    if (!cdBadge) return;
+    cdBadge.className = 'cd-badge ' + (type || 'brilliant');
+    cdBadge.textContent = text;
+    cdBadge.classList.remove('hidden');
+  }
+
+  function renderPuzzlesMenu() {
+    if (!puzzlesGrid) return;
+    puzzlesGrid.innerHTML = '';
+    for (const p of CHESS_PUZZLES) {
+      const done = solvedPuzzles.has(p.id);
+      const card = document.createElement('button');
+      card.className = 'puzzle-card' + (done ? ' solved' : '');
+      const bCls = p.badgeType === 'blunder' ? 'blunder' : p.badgeType === 'mistake' ? 'mistake' : p.badgeType === 'forced' ? 'forced' : p.badgeType === 'best' ? 'best' : p.badgeType === 'great' ? 'great' : '';
+      card.innerHTML = `
+        <div class="puzzle-top">
+          <span>${done ? '✓ ' : ''}${p.title}</span>
+          <span class="puzzle-badge ${bCls}">${p.badgeText.split(' ')[0]}</span>
+        </div>
+        <div class="puzzle-sub">${p.oppLast}</div>
+      `;
+      card.addEventListener('click', () => startPuzzle(p));
+      puzzlesGrid.appendChild(card);
+    }
+  }
+
+  function openPuzzlesMenu() {
+    sfx.unlock();
+    renderPuzzlesMenu();
+    if (puzzlesOverlay) puzzlesOverlay.classList.remove('hidden');
+  }
+
+  function closePuzzlesMenu() {
+    if (puzzlesOverlay) puzzlesOverlay.classList.add('hidden');
+  }
+
+  function startPuzzle(pz) {
+    cdPuzzleMode = true;
+    activePuzzle = pz;
+    cdOver = false;
+    cdTurn = 'w';
+    cdSelected = null;
+    cdLegal = [];
+    cdBoard = makeEmptyBoard();
+    for (const [c, t, r, col] of pz.pieces) {
+      cdBoard[r][col] = { c, t };
+    }
+    if (puzzlesOverlay) puzzlesOverlay.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    chessDuelOverlay.classList.remove('hidden');
+    cdTitle.textContent = pz.title;
+    cdStatus.textContent = pz.hint;
+    cdStatus.classList.remove('check');
+    showCdBadge(pz.badgeType === 'forced' ? 'forced' : 'mistake', pz.oppLast);
+    if (cdNote) cdNote.classList.add('hidden');
+    if (cdNextBtn) cdNextBtn.classList.add('hidden');
+    if (cdCloseBtn) cdCloseBtn.classList.remove('hidden');
+    if (cdHintText) cdHintText.textContent = 'ПАЗЛ (+$150)';
+    state = 'duel';
+    document.body.classList.remove('no-cursor');
+    syncTouchVisibility();
+    renderChessBoard();
+  }
+
+  // ==================== FLOOR 100 MAGNUS ELO SELECTOR ====================
+  const ELO_TIERS = [
+    { elo: 1500, name: 'ЛЮБИТЕЛЬ', desc: '+10% урон · +20% прыжок коня', buffs: { dmgMul: 1.1, jumpMul: 1.2, extraBounce: 0, bonusHp: 0, fireMul: 1.0 } },
+    { elo: 2000, name: 'КМС', desc: '+25% урон · +40% прыжок коня', buffs: { dmgMul: 1.25, jumpMul: 1.4, extraBounce: 0, bonusHp: 0, fireMul: 1.08 } },
+    { elo: 2500, name: 'ГРОССМЕЙСТЕР', desc: '+45% урон · +65% прыжок · +1 рикошет', buffs: { dmgMul: 1.45, jumpMul: 1.65, extraBounce: 1, bonusHp: 0, fireMul: 1.15 } },
+    { elo: 2882, name: 'ПИК МАГНУСА', desc: '+75% урон · +95% прыжок · +2 рикошета · +1 HP', buffs: { dmgMul: 1.75, jumpMul: 1.95, extraBounce: 2, bonusHp: 1, fireMul: 1.25 } },
+    { elo: 3500, name: 'STOCKFISH-БОГ', desc: '+120% урон · x2.2 прыжок · +3 рикошета · +2 HP', buffs: { dmgMul: 2.2, jumpMul: 2.2, extraBounce: 3, bonusHp: 2, fireMul: 1.35 } },
+  ];
+
+  function openEloSelector() {
+    if (!eloOverlay || !eloGrid) return;
+    state = 'duel';
+    document.body.classList.remove('no-cursor');
+    syncTouchVisibility();
+    eloGrid.innerHTML = '';
+    for (const t of ELO_TIERS) {
+      const btn = document.createElement('button');
+      btn.className = 'elo-card';
+      btn.innerHTML = `<div class="elo-num">${t.elo} ELO</div><div class="elo-name">${t.name}</div><div class="elo-buff">${t.desc}</div>`;
+      btn.addEventListener('click', () => {
+        magnusElo = t.elo;
+        pieceBuffs = { ...t.buffs };
+        selectedMagnusEloPending = true;
+        eloOverlay.classList.add('hidden');
+        saveGame();
+        startRealChessDuel({ name: `МАГНУС КАРЛСЕН (${t.elo} ELO)`, style: 'magnus', elo: t.elo });
+      });
+      eloGrid.appendChild(btn);
+    }
+    eloOverlay.classList.remove('hidden');
+  }
+
+  // ==================== 3D MAGNUS ANGER & PAWN REVENGE CUTSCENE ====================
+  let revStep = 0;
+  const REV_STEPS = [
+    { tag: 'ЭТАЖ 100 · 3D ЯРОСТЬ', speaker: 'МАГНУС КАРЛСЕН [3D]', text: 'КАК?! ТЫ ПОСТАВИЛ МНЕ МАТ?! ЭТО НЕВОЗМОЖНО!', mode: '3d' },
+    { tag: 'УДАР ПО СТОЛУ', speaker: 'МАГНУС КАРЛСЕН [3D]', text: '*БАААМ!* ОН В ЯРОСТИ БЬЁТ ПО ШАХМАТНОМУ СТОЛУ!', mode: 'slam' },
+    { tag: 'ПРОБУЖДЕНИЕ', speaker: '...', text: 'Ты резко открываешь глаза в тёмной комнате. Весь в холодном поту…', mode: 'wake' },
+    { tag: 'КУХНЯ · 04:12', speaker: 'ТЫ', text: 'Ты пьёшь воду после этого безумного сна. Вроде бы всё закончилось…', mode: 'water' },
+    { tag: 'ФЛЕШБЭК', speaker: 'ГОЛОСА ФИГУР', text: 'Но резко ты вспоминаешь, как ты их убил. И КАК ОНИ КРИЧАЛИ…', mode: 'flashback' },
+    { tag: 'ТЕМНОТА', speaker: '...', text: 'Голова кружится. Пол уходит из-под ног. Ты теряешь сознание…', mode: 'blackout' },
+    { tag: 'МЕСТЬ ПЕШКИ', speaker: 'ЧЁРНАЯ ПЕШКА', text: 'Теперь на месте Магнуса — Я. Я отомщу за ВСЕХ. Всё начинается по новой.', mode: 'pawn' },
+  ];
+
+  function drawRevengePawn() {
+    if (!revPawnCanvas) return;
+    const g = revPawnCanvas.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, 24, 24);
+    g.drawImage(BLACK_SPRITES.pawn, 2, 3, 20, 20);
+    // Glowing vengeful red eyes!
+    g.fillStyle = '#ff1e42';
+    g.fillRect(9, 8, 2, 2);
+    g.fillRect(13, 8, 2, 2);
+    g.fillStyle = '#ffffff';
+    g.fillRect(9, 8, 1, 1);
+    g.fillRect(13, 8, 1, 1);
+  }
+
+  function renderRevStep() {
+    const s = REV_STEPS[revStep];
+    if (!s || !revengeOverlay) return;
+    revTag.textContent = s.tag;
+    revSpeaker.textContent = s.speaker;
+    revText.textContent = s.text;
+    revengeOverlay.classList.remove('wake-blue', 'flash-red', 'blackout', 'shake-slam');
+    rev3dScene.classList.add('hidden');
+    revWaterScene.classList.add('hidden');
+    revFlashbackScene.classList.add('hidden');
+    revPawnScene.classList.add('hidden');
+    revCube.classList.remove('angry-slam');
+
+    if (s.mode === '3d' || s.mode === 'slam') {
+      rev3dScene.classList.remove('hidden');
+      drawMagnusPortrait(false, revFaceFront);
+      drawMagnusPortrait(true, revFaceBack);
+      if (s.mode === 'slam') {
+        revCube.classList.add('angry-slam');
+        revengeOverlay.classList.add('shake-slam');
+        sfx.slam();
+      }
+    } else if (s.mode === 'wake') {
+      revengeOverlay.classList.add('wake-blue');
+    } else if (s.mode === 'water') {
+      revengeOverlay.classList.add('wake-blue');
+      revWaterScene.classList.remove('hidden');
+    } else if (s.mode === 'flashback') {
+      revengeOverlay.classList.add('flash-red');
+      revFlashbackScene.classList.remove('hidden');
+      sfx.hurt();
+    } else if (s.mode === 'blackout') {
+      revengeOverlay.classList.add('blackout');
+      sfx.heartbeat();
+    } else if (s.mode === 'pawn') {
+      revPawnScene.classList.remove('hidden');
+      drawRevengePawn();
+      sfx.defeat();
+    }
+  }
+
+  function startRevengeCutscene() {
+    if (!revengeOverlay) { finishRevengeCutscene(); return; }
+    state = 'cutscene_rev';
+    revStep = 0;
+    document.body.classList.remove('no-cursor');
+    syncTouchVisibility();
+    revengeOverlay.classList.remove('hidden');
+    renderRevStep();
+  }
+
+  function finishRevengeCutscene() {
+    if (revengeOverlay) revengeOverlay.classList.add('hidden');
+    revengeMode = true;
+    world2Unlocked = true;
+    world = 2;
+    floorNum = 1;
+    saveGame();
+    syncContinueBtn();
+    state = 'playing';
+    document.body.classList.add('no-cursor');
+    syncTouchVisibility();
+    loadFloor(1, false);
+    showBanner('МИР 2 · МЕСТЬ ПЕШКИ', 'БОЛЬШИЕ ШАХМАТЫ ОТКРЫТЫ!');
+  }
+
+  // Bind new buttons safely
+  if (continueBtn) continueBtn.addEventListener('click', continueGame);
+  if (worldBtn) worldBtn.addEventListener('click', () => {
+    world = world === 2 ? 1 : 2;
+    saveGame();
+    syncContinueBtn();
+  });
+  if (puzzlesBtn) puzzlesBtn.addEventListener('click', openPuzzlesMenu);
+  if (closePuzzlesX) closePuzzlesX.addEventListener('click', closePuzzlesMenu);
+  if (closePuzzlesBtn) closePuzzlesBtn.addEventListener('click', closePuzzlesMenu);
+  if (setTrackBtn) setTrackBtn.addEventListener('click', () => {
+    settings.track = (settings.track + 1) % TRACK_LABELS.length;
+    saveSettings();
+    applySettings();
+    sfx.unlock();
+  });
+  if (cdCloseBtn) cdCloseBtn.addEventListener('click', () => {
+    cdPuzzleMode = false;
+    activePuzzle = null;
+    chessDuelOverlay.classList.add('hidden');
+    if (cdBadge) cdBadge.classList.add('hidden');
+    if (cdNote) cdNote.classList.add('hidden');
+    if (cdNextBtn) cdNextBtn.classList.add('hidden');
+    cdCloseBtn.classList.add('hidden');
+    goToMenu();
+  });
+  if (cdNextBtn) cdNextBtn.addEventListener('click', () => {
+    if (!activePuzzle) return;
+    const idx = CHESS_PUZZLES.findIndex((p) => p.id === activePuzzle.id);
+    const next = CHESS_PUZZLES[(idx + 1) % CHESS_PUZZLES.length];
+    startPuzzle(next);
+  });
+  if (revNextBtn) revNextBtn.addEventListener('click', () => {
+    revStep++;
+    if (revStep >= REV_STEPS.length) finishRevengeCutscene();
+    else renderRevStep();
+  });
+  if (revSkipBtn) revSkipBtn.addEventListener('click', finishRevengeCutscene);
+
+  syncContinueBtn();
   buildUI();
   resize();
   requestAnimationFrame(loop);

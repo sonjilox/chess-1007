@@ -92,6 +92,7 @@
         </div>
 
         <nav class="hm-list">
+          <button id="continueBtn" class="hm-item hm-continue hidden">↻ ПРОДОЛЖИТЬ</button>
           <button id="startBtn" class="hm-item hm-play">▶ ИГРАТЬ</button>
 
           <div class="hm-item hm-cycle">
@@ -106,6 +107,8 @@
             <button class="hm-arr" id="nextMapBtn" aria-label="Следующая карта">▶</button>
           </div>
 
+          <button id="puzzlesBtn" class="hm-item">ПАЗЛЫ (10)</button>
+          <button id="worldBtn" class="hm-item hm-world hidden">МИР 2: БОЛЬШИЕ</button>
           <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
           <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
         </nav>
@@ -175,6 +178,10 @@
           <div class="set-row">
             <span>МУЗЫКА</span>
             <button id="setMusicBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>ТРЕК</span>
+            <button id="setTrackBtn" class="set-toggle diff">ТРЕК 1</button>
           </div>
           <div class="set-row">
             <span>ЗВУКИ (SFX)</span>
@@ -260,10 +267,73 @@
           <div class="cd-title" id="cdTitle">ЭТ.10 · МИХАИЛ ТАЛЬ</div>
           <div class="cd-status" id="cdStatus">ТВОЙ ХОД (БЕЛЫЕ)</div>
         </div>
+        <div id="cdBadge" class="cd-badge hidden">!! БРИЛЛИАНТОВЫЙ ХОД</div>
         <div id="chessBoardEl" class="chess-board"></div>
+        <div id="cdNote" class="cd-note hidden"></div>
         <div class="cd-footer">
           <button id="cdRestartBtn" class="px-btn-sec px-btn-sm">ЗАНОВО</button>
-          <span class="cd-hint">МАТ = ПОБЕДА (+$650)</span>
+          <button id="cdNextBtn" class="px-btn-primary px-btn-sm hidden">ДАЛЕЕ</button>
+          <button id="cdCloseBtn" class="px-btn-ghost px-btn-sm hidden">ЗАКРЫТЬ</button>
+          <span class="cd-hint" id="cdHintText">МАТ = ПОБЕДА (+$650)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10 Grandmaster Chess Puzzles Menu -->
+    <div id="puzzlesOverlay" class="overlay hidden">
+      <div class="modal-panel puzzles-panel">
+        <button id="closePuzzlesX" class="modal-close-x" title="Закрыть">✕</button>
+        <div class="modal-kicker">// ЛЕГЕНДЫ ШАХМАТ</div>
+        <h2>ПАЗЛЫ (10)</h2>
+        <div id="puzzlesGrid" class="puzzles-grid"></div>
+        <div class="modal-btns">
+          <button id="closePuzzlesBtn" class="px-btn-primary">← НАЗАД</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floor 100 Magnus Carlsen ELO Selector -->
+    <div id="eloOverlay" class="overlay hidden">
+      <div class="modal-panel elo-panel">
+        <div class="modal-kicker">// ЭТАЖ 100 · ШАНС</div>
+        <h2 id="eloTitle">ВЫБЕРИ ELO МАГНУСА</h2>
+        <p class="elo-sub">Чем выше ELO — тем сильнее твои фигуры (прыжок коня, урон, рикошет и HP).</p>
+        <div id="eloGrid" class="elo-grid"></div>
+      </div>
+    </div>
+
+    <!-- 3D Magnus Anger & Pawn Revenge Cutscene -->
+    <div id="revengeOverlay" class="overlay revenge-overlay hidden">
+      <div class="rev-stage" id="revStage">
+        <div class="rev-tag" id="revTag">ФИНАЛ · 3D</div>
+        <div class="rev-3d-scene" id="rev3dScene">
+          <div class="rev-cube" id="revCube">
+            <div class="rev-face f-front"><canvas id="revFaceFront" width="24" height="24"></canvas></div>
+            <div class="rev-face f-back"><canvas id="revFaceBack" width="24" height="24"></canvas></div>
+            <div class="rev-face f-right"></div>
+            <div class="rev-face f-left"></div>
+            <div class="rev-face f-top"></div>
+            <div class="rev-face f-bottom"></div>
+          </div>
+          <div class="rev-table"></div>
+        </div>
+        <div class="rev-water-scene hidden" id="revWaterScene">
+          <div class="water-glass"><div class="water-liquid"></div></div>
+        </div>
+        <div class="rev-flashback-scene hidden" id="revFlashbackScene">
+          <div class="fb-scream">АААА! ЗА ЧТО?!</div>
+          <div class="fb-pieces" id="fbPieces">♟ ♞ ♝ ♜ ♛ ♚</div>
+        </div>
+        <div class="rev-pawn-scene hidden" id="revPawnScene">
+          <canvas id="revPawnCanvas" width="24" height="24"></canvas>
+        </div>
+        <div class="dialog-box rev-dialog">
+          <div class="dialog-speaker" id="revSpeaker">МАГНУС КАРЛСЕН [3D]</div>
+          <div class="dialog-text" id="revText"></div>
+          <div class="dialog-actions">
+            <button id="revSkipBtn" class="px-btn-ghost">ПРОПУСТИТЬ</button>
+            <button id="revNextBtn" class="px-btn-sec">ДАЛЕЕ</button>
+          </div>
         </div>
       </div>
     </div>
