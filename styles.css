@@ -2253,3 +2253,76 @@ body.lite-mode .filmCaption.typing #dialogText::after { animation: none; }
   .tape-box h2 {font-size:17px;}
   #fullFilm {font-size:12px;}
 }
+
+/* Hero Showcase (Piece + Weapon selectors like user sketch) */
+.hm-hero-stage {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
+  margin: 4px 0 8px;
+}
+.hm-hero-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 138px;
+  padding: 6px 8px;
+  background: rgba(16, 7, 28, 0.82);
+  border: 2px solid var(--pink);
+  box-shadow: 0 0 0 2px #000, 3px 3px 0 #000;
+}
+.hm-hero-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.hm-hero-name {
+  font: bold 12px/1.1 'Courier New', monospace;
+  color: var(--yellow);
+  letter-spacing: 0.6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.hm-hero-canvas-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 82px;
+  height: 76px;
+}
+.hm-hero-canvas-wrap canvas {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.7));
+}
+.hm-hero-canvas-wrap.hm-weapon-wrap canvas {
+  width: 78px;
+  height: 46px;
+}
+.hm-row-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+.hm-row-pair .hm-item {
+  width: 100%;
+  min-width: 0;
+  padding-left: 6px;
+  padding-right: 6px;
+  font-size: clamp(11px, 1.8vw, 14px);
+}
+@media (max-height: 520px), (max-width: 700px) {
+  .hm-hero-stage { gap: 8px; margin: 2px 0 4px; }
+  .hm-hero-card { min-width: 112px; padding: 4px 6px; }
+  .hm-hero-canvas-wrap { width: 58px; height: 50px; }
+  .hm-hero-canvas-wrap canvas { width: 48px; height: 48px; }
+  .hm-hero-canvas-wrap.hm-weapon-wrap canvas { width: 56px; height: 34px; }
+  .hm-hero-name { font-size: 10px; }
+}

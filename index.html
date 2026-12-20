@@ -82,15 +82,37 @@
 
     <!-- Authentic Hotline Miami–Style Fullscreen Title Menu -->
     <div id="menuOverlay" class="overlay hm-menu">
-      <div class="hm-vhs">REC ● 1.16.1</div>
+      <div class="hm-vhs">REC ● 1.17</div>
       <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
 
       <div class="hm-center">
         <h1 class="hm-logo" data-text="chess-1007">chess-1007</h1>
 
-        <div class="hm-preview-row">
-          <canvas id="previewPieceCanvas" width="14" height="14"></canvas>
-          <span id="previewPieceName" class="hm-preview-label">ПЕШКА · 3 HP</span>
+        <!-- Hero Showcase: Piece (left) + Weapon (right) with inline arrows -->
+        <div class="hm-hero-stage">
+          <div class="hm-hero-card">
+            <div class="hm-hero-head">
+              <button class="hm-arr" id="prevPieceBtn" aria-label="Предыдущая фигура">◀</button>
+              <strong id="selPieceVal" class="hm-hero-name">ПЕШКА</strong>
+              <button class="hm-arr" id="nextPieceBtn" aria-label="Следующая фигура">▶</button>
+            </div>
+            <div class="hm-hero-canvas-wrap">
+              <canvas id="previewPieceCanvas" width="14" height="14"></canvas>
+            </div>
+            <span id="previewPieceName" class="hm-preview-label">3 HP</span>
+          </div>
+
+          <div class="hm-hero-card">
+            <div class="hm-hero-head">
+              <button class="hm-arr" id="prevWeaponBtn" aria-label="Предыдущее оружие">◀</button>
+              <strong id="selWeaponVal" class="hm-hero-name">УЗИ</strong>
+              <button class="hm-arr" id="nextWeaponBtn" aria-label="Следующее оружие">▶</button>
+            </div>
+            <div class="hm-hero-canvas-wrap hm-weapon-wrap">
+              <canvas id="previewWeaponCanvas" width="24" height="14"></canvas>
+            </div>
+            <span id="previewWeaponLvl" class="hm-preview-label">ОРУЖИЕ</span>
+          </div>
         </div>
 
         <nav class="hm-list">
@@ -98,9 +120,21 @@
           <button id="startBtn" class="hm-item hm-play">▶ ИГРАТЬ</button>
 
           <div class="hm-item hm-cycle">
-            <button class="hm-arr" id="prevPieceBtn" aria-label="Предыдущая фигура">◀</button>
-            <span class="hm-cycle-text">ФИГУРА: <strong id="selPieceVal">ПЕШКА</strong></span>
-            <button class="hm-arr" id="nextPieceBtn" aria-label="Следующая фигура">▶</button>
+            <button class="hm-arr" id="prevAbilityBtn" aria-label="Предыдущий навык">◀</button>
+            <span class="hm-cycle-text">НАВЫК: <strong id="selAbilityVal">ПРОРЫВ</strong></span>
+            <button class="hm-arr" id="nextAbilityBtn" aria-label="Следующий навык">▶</button>
+          </div>
+
+          <div class="hm-item hm-cycle">
+            <button class="hm-arr" id="prevColorBtn" aria-label="Предыдущий цвет">◀</button>
+            <span class="hm-cycle-text">СТИЛЬ: <strong id="selColorVal">КЛАССИКА</strong></span>
+            <button class="hm-arr" id="nextColorBtn" aria-label="Следующий цвет">▶</button>
+          </div>
+
+          <div class="hm-item hm-cycle">
+            <button class="hm-arr" id="prevHatBtn" aria-label="Предыдущий аксессуар">◀</button>
+            <span class="hm-cycle-text">ДЕТАЛЬ: <strong id="selHatVal">НЕТ</strong></span>
+            <button class="hm-arr" id="nextHatBtn" aria-label="Следующий аксессуар">▶</button>
           </div>
 
           <div class="hm-item hm-cycle">
@@ -109,17 +143,16 @@
             <button class="hm-arr" id="nextMapBtn" aria-label="Следующая карта">▶</button>
           </div>
 
-          <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
+          <div class="hm-row-pair">
+            <button id="menuUpgradeBtn" class="hm-item">УЛУЧШЕНИЯ</button>
+            <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
+          </div>
           <button id="worldBtn" class="hm-item hm-world hidden">МИР 2: БОЛЬШИЕ</button>
-          <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
-          <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
+          <div class="hm-row-pair">
+            <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
+            <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
+          </div>
         </nav>
-
-        <div class="hm-sub-info">
-          <span>ОРУЖИЕ: <strong id="selWeaponVal">УЗИ</strong></span>
-          <span>·</span>
-          <span>НАВЫК: <strong id="selAbilityVal">ПРОРЫВ</strong></span>
-        </div>
       </div>
     </div>
 

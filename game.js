@@ -388,17 +388,96 @@
     return c;
   }
 
+  const PIECE_COLORS = [
+    { id: 'classic', name: 'КЛАССИКА', B: '#f2e8d5', H: '#ffffff', S: '#baa8c9', A: null },
+    { id: 'gold',    name: 'ЗОЛОТО',   B: '#ffd452', H: '#fff6b0', S: '#b87414', A: '#ff2e93' },
+    { id: 'neon',    name: 'НЕОН',     B: '#19f0e8', H: '#b8fffb', S: '#0f7f8c', A: '#ffe24a' },
+    { id: 'crimson', name: 'ОГОНЬ',    B: '#ff5268', H: '#ffb8c2', S: '#8f1b32', A: '#ffe24a' },
+    { id: 'emerald', name: 'ИЗУМРУД',  B: '#4eff8b', H: '#c9ffdc', S: '#1a8244', A: '#19f0e8' },
+    { id: 'violet',  name: 'ФИОЛЕТ',   B: '#b97aff', H: '#ebd4ff', S: '#55298a', A: '#ff2e93' },
+  ];
+  const PIECE_HATS = [
+    { id: 'none',   name: 'НЕТ' },
+    { id: 'crown',  name: 'КОРОНА' },
+    { id: 'cap',    name: 'КЕПКА' },
+    { id: 'shades', name: 'ОЧКИ' },
+    { id: 'halo',   name: 'НИМБ' },
+  ];
+  const CUSTOM_KEY = 'chess_1007_custom_v1';
+  let customColorIdx = 0;
+  let customHatIdx = 0;
+  try {
+    const sc = JSON.parse(localStorage.getItem(CUSTOM_KEY) || 'null');
+    if (sc) {
+      if (typeof sc.colorIdx === 'number') customColorIdx = sc.colorIdx % PIECE_COLORS.length;
+      if (typeof sc.hatIdx === 'number') customHatIdx = sc.hatIdx % PIECE_HATS.length;
+    }
+  } catch {}
+  function saveCustom() {
+    try {
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify({
+        colorIdx: customColorIdx,
+        hatIdx: customHatIdx,
+        mask: selectedMask,
+        weapon: selectedWeapon,
+        ability: selectedAbility,
+      }));
+    } catch {}
+  }
+
+  function rebuildWhiteSprites() {
+    const skin = PIECE_COLORS[customColorIdx] || PIECE_COLORS[0];
+    for (const p of PIECES) {
+      WHITE_SPRITES[p.id] = createSpriteCanvas(p.id, {
+        O: '#09030f',
+        B: skin.B,
+        H: skin.H,
+        S: skin.S,
+        A: skin.A || p.accent,
+      });
+    }
+  }
+
+  function drawPieceHat(g, x, y, size) {
+    const hat = PIECE_HATS[customHatIdx]?.id || 'none';
+    if (hat === 'none') return;
+    const s = size / 14;
+    g.save();
+    if (hat === 'crown') {
+      g.fillStyle = '#09030f';
+      g.fillRect(Math.round(x + 2 * s), Math.round(y - 2 * s), Math.round(10 * s), Math.round(4 * s));
+      g.fillStyle = '#ffe24a';
+      g.fillRect(Math.round(x + 3 * s), Math.round(y - 1 * s), Math.round(8 * s), Math.round(2 * s));
+      g.fillRect(Math.round(x + 3 * s), Math.round(y - 3 * s), Math.round(2 * s), Math.round(2 * s));
+      g.fillRect(Math.round(x + 6 * s), Math.round(y - 3 * s), Math.round(2 * s), Math.round(2 * s));
+      g.fillRect(Math.round(x + 9 * s), Math.round(y - 3 * s), Math.round(2 * s), Math.round(2 * s));
+    } else if (hat === 'cap') {
+      g.fillStyle = '#09030f';
+      g.fillRect(Math.round(x + 2 * s), Math.round(y - 1 * s), Math.round(11 * s), Math.round(3 * s));
+      g.fillStyle = '#ff2e93';
+      g.fillRect(Math.round(x + 3 * s), Math.round(y - 2 * s), Math.round(7 * s), Math.round(3 * s));
+      g.fillRect(Math.round(x + 8 * s), Math.round(y), Math.round(5 * s), Math.round(2 * s));
+    } else if (hat === 'shades') {
+      g.fillStyle = '#09030f';
+      g.fillRect(Math.round(x + 3 * s), Math.round(y + 4 * s), Math.round(8 * s), Math.round(3 * s));
+      g.fillStyle = '#19f0e8';
+      g.fillRect(Math.round(x + 4 * s), Math.round(y + 5 * s), Math.round(2 * s), Math.round(1 * s));
+      g.fillRect(Math.round(x + 8 * s), Math.round(y + 5 * s), Math.round(2 * s), Math.round(1 * s));
+    } else if (hat === 'halo') {
+      g.strokeStyle = '#ffe24a';
+      g.lineWidth = Math.max(1, s * 0.9);
+      g.beginPath();
+      g.ellipse(x + 7 * s, y - 1 * s, 5 * s, 1.8 * s, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+
   const WHITE_SPRITES = {};
   const BLACK_SPRITES = {};
   const FLASH_SPRITES = {};
+  rebuildWhiteSprites();
   for (const p of PIECES) {
-    WHITE_SPRITES[p.id] = createSpriteCanvas(p.id, {
-      O: '#09030f',
-      B: '#f2e8d5',
-      H: '#ffffff',
-      S: '#baa8c9',
-      A: p.accent,
-    });
     BLACK_SPRITES[p.id] = createSpriteCanvas(p.id, {
       O: '#07020c',
       B: '#2d1c3d',
@@ -2252,9 +2331,14 @@
     dmg: 0, spd: 0, multi: 0, pierce: 0, armor: 0,
     moveSpd: 0, stamina: 0, bounce: 0, vamp: 0, crit: 0, cooldown: 0,
     greed: 0, bonusCash: 0, shield: 0, fastBullet: 0, splash: 0, regen: 0, execute: 0,
+    weaponDmg: 0, weaponMag: 0, skillPow: 0, skillCd: 0,
   };
 
   const UPGRADE_DEFS = [
+    { id: 'weaponDmg', name: 'ОРУЖИЕ: УРОН +', desc: '+25% урон выбранного оружия', max: 5, baseCost: 130, step: 95 },
+    { id: 'weaponMag', name: 'ОРУЖИЕ: МАГАЗИН', desc: '+4 патрона и быстрее перезарядка', max: 5, baseCost: 120, step: 90 },
+    { id: 'skillPow', name: 'НАВЫК: МОЩЬ +', desc: '+25% сила и урон навыка', max: 5, baseCost: 160, step: 120 },
+    { id: 'skillCd', name: 'НАВЫК: ОТКАТ -', desc: '-16% перезарядка навыка', max: 4, baseCost: 170, step: 130 },
     { id: 'dmg', name: 'КАЛИБР +', desc: '+28% урона, крупнее пули', max: 5, baseCost: 120, step: 90 },
     { id: 'spd', name: 'ТЕМП ОГНЯ', desc: '+18% скорострельности', max: 5, baseCost: 140, step: 100 },
     { id: 'multi', name: 'МУЛЬТИ-СТВОЛ', desc: '+1 доп. пуля в залпе', max: 4, baseCost: 220, step: 180 },
@@ -2648,11 +2732,33 @@
     const g = previewPieceCanvas.getContext('2d');
     g.clearRect(0, 0, 14, 14);
     g.drawImage(WHITE_SPRITES[selectedMask], 0, 0);
+    drawPieceHat(g, 0, 0, 14);
+    const pw = document.getElementById('previewWeaponCanvas');
+    if (pw) {
+      const wg = pw.getContext('2d');
+      wg.imageSmoothingEnabled = false;
+      wg.clearRect(0, 0, pw.width, pw.height);
+      const wSpr = WEAPON_SPRITES[selectedWeapon] || WEAPON_SPRITES.pawn;
+      if (wSpr) {
+        const dx = Math.round((pw.width - wSpr.width) / 2);
+        const dy = Math.round((pw.height - wSpr.height) / 2);
+        wg.drawImage(wSpr, dx, dy);
+      }
+    }
     const pSpec = PIECE_MAP[selectedMask];
-    previewPieceName.textContent = `${pSpec.name} · ${pSpec.baseHp} HP`;
-    selPieceVal.textContent = `${pSpec.name} (${pSpec.baseHp} HP)`;
-    selWeaponVal.textContent = WEAPON_MAP[selectedMask].name;
-    selAbilityVal.textContent = ABILITY_MAP[selectedMask].name;
+    previewPieceName.textContent = `${pSpec.baseHp} HP`;
+    selPieceVal.textContent = pSpec.name;
+    selWeaponVal.textContent = (WEAPON_MAP[selectedWeapon] || WEAPON_MAP.pawn).name;
+    selAbilityVal.textContent = (ABILITY_MAP[selectedAbility] || ABILITY_MAP.pawn).name;
+    const wLvlEl = document.getElementById('previewWeaponLvl');
+    if (wLvlEl) {
+      const wl = (upgrades.weaponDmg || 0) + (upgrades.weaponMag || 0);
+      wLvlEl.textContent = wl > 0 ? `УР. +${wl}` : 'ОРУЖИЕ';
+    }
+    const scEl = document.getElementById('selColorVal');
+    if (scEl) scEl.textContent = (PIECE_COLORS[customColorIdx] || PIECE_COLORS[0]).name;
+    const shEl = document.getElementById('selHatVal');
+    if (shEl) shEl.textContent = (PIECE_HATS[customHatIdx] || PIECE_HATS[0]).name;
     if (selMapVal) selMapVal.textContent = LOCATION_MAP[selectedLocation].name;
   }
 
@@ -3186,7 +3292,7 @@
           cash += 180;
           addPopup(secretChest.x, secretChest.y - 14, 'СУНДУК 1007: +$180!', '#ffe24a');
         } else if (r === 1) {
-          const avail = UPGRADES.filter(u => (upgrades[u.id] || 0) < u.max);
+          const avail = UPGRADE_DEFS.filter(u => (upgrades[u.id] || 0) < u.max);
           if (avail.length) {
             const pickU = avail[randInt(0, avail.length - 1)];
             upgrades[pickU.id] = (upgrades[pickU.id] || 0) + 1;
@@ -4159,6 +4265,7 @@
       dmg: 0, spd: 0, multi: 0, pierce: 0, armor: 0,
       moveSpd: 0, stamina: 0, bounce: 0, vamp: 0, crit: 0, cooldown: 0,
       greed: 0, bonusCash: 0, shield: 0, fastBullet: 0, splash: 0, regen: 0, execute: 0,
+      weaponDmg: 0, weaponMag: 0, skillPow: 0, skillCd: 0,
     };
     menuOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
@@ -4171,12 +4278,15 @@
     loadFloor(1, false);
   }
 
-  function openUpgradeShop() {
-    if (bossRushMode) {
+  let upgradeReturnState = 'playing';
+  function openUpgradeShop(fromMenu = false) {
+    if (!fromMenu && bossRushMode) {
       if (player) addPopup(player.x, player.y - 16, 'БЕЗ АПГРЕЙДОВ!', '#ff3b4e');
       return;
     }
-    if (state !== 'playing') return;
+    if (!fromMenu && state !== 'playing') return;
+    if (fromMenu && state !== 'menu') return;
+    upgradeReturnState = fromMenu ? 'menu' : 'playing';
     state = 'upgrade';
     mouse.down = false;
     document.body.classList.remove('no-cursor');
@@ -4187,9 +4297,10 @@
 
   function closeUpgradeShop() {
     if (state !== 'upgrade') return;
-    state = 'playing';
-    document.body.classList.add('no-cursor');
+    state = upgradeReturnState || 'playing';
+    if (state === 'playing') document.body.classList.add('no-cursor');
     upgradeOverlay.classList.add('hidden');
+    if (state === 'menu') renderMenuPreview();
     syncTouchVisibility();
   }
 
@@ -4578,9 +4689,10 @@
     if (!player || player.reloading > 0) return;
     const wId = player.weaponId || player.pieceId;
     const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
-    if (player.ammo >= cfg.mag) return;
-    player.maxAmmo = cfg.mag;
-    player.reloadDur = cfg.time * Math.pow(0.88, upgrades.spd);
+    const maxMag = cfg.mag + (upgrades.weaponMag || 0) * 4;
+    if (player.ammo >= maxMag) return;
+    player.maxAmmo = maxMag;
+    player.reloadDur = cfg.time * Math.pow(0.88, upgrades.spd) * Math.pow(0.88, upgrades.weaponMag || 0);
     player.reloading = player.reloadDur;
     sfx.reloadStart();
     // Drop empty magazine!
@@ -4593,9 +4705,10 @@
     const wId = p.weaponId || p.pieceId;
     const spec = PIECE_MAP[wId];
     const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
-    if (p.maxAmmo !== cfg.mag) {
-      p.maxAmmo = cfg.mag;
-      p.ammo = Math.min(p.ammo || cfg.mag, cfg.mag);
+    const maxMag = cfg.mag + (upgrades.weaponMag || 0) * 4;
+    if (p.maxAmmo !== maxMag) {
+      p.maxAmmo = maxMag;
+      p.ammo = Math.min(p.ammo || maxMag, maxMag);
     }
     if (p.reloading > 0) return;
     if (p.ammo <= 0) { startReload(); return; }
@@ -4624,7 +4737,7 @@
       return;
     }
 
-    const dmgMult = 1 + upgrades.dmg * 0.28;
+    const dmgMult = (1 + upgrades.dmg * 0.28) * (1 + (upgrades.weaponDmg || 0) * 0.25);
     const spdMult = Math.pow(0.84, upgrades.spd);
     const extraShots = upgrades.multi;
     const extraPierce = upgrades.pierce;
@@ -4772,7 +4885,7 @@
     const spec = PIECE_MAP[abId];
     if (p.cooldowns[abId] > 0 || p.energy < spec.abilityEnergy) return;
     p.energy -= spec.abilityEnergy;
-    p.cooldowns[abId] = spec.cooldown * Math.pow(0.85, upgrades.cooldown);
+    p.cooldowns[abId] = spec.cooldown * Math.pow(0.85, upgrades.cooldown) * Math.pow(0.84, upgrades.skillCd || 0);
     sfx.ability();
 
     const dx = Math.cos(p.angle);
@@ -4826,11 +4939,12 @@
       shake = Math.max(shake, 5.5);
     } else if (abId === 'joker') {
       // Blink teleport + leave explosive decoy burst behind!
+      const sPow = 1 + (upgrades.skillPow || 0) * 0.25;
       const ox = p.x;
       const oy = p.y;
       spawnPixels(ox, oy, '#ff47d1', 16, 110);
       for (const e of enemies) {
-        if (dist(ox, oy, e.x, e.y) < 54) damageEnemy(e, 36, Math.atan2(e.y - oy, e.x - ox));
+        if (dist(ox, oy, e.x, e.y) < 54 * Math.min(1.8, 1 + (upgrades.skillPow || 0) * 0.12)) damageEnemy(e, Math.round(36 * sPow), Math.atan2(e.y - oy, e.x - ox));
       }
       const safe = findLandingOverWall(p, p.x + dx * 82, p.y + dy * 82);
       p.x = safe.x;
@@ -4842,27 +4956,31 @@
       shake = Math.max(shake, 6);
     } else if (abId === 'palach') {
       // 360° crimson blade whirl shredding nearby foes!
-      for (let k = 0; k < 14; k++) {
-        const a = (k / 14) * Math.PI * 2;
-        addBullet({ team: 'player', x: p.x, y: p.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 4, dmg: 30, color: '#ff3b4e', pierce: 2, life: 0.42 });
+      const sPow = 1 + (upgrades.skillPow || 0) * 0.25;
+      const blades = 14 + (upgrades.skillPow || 0) * 2;
+      for (let k = 0; k < blades; k++) {
+        const a = (k / blades) * Math.PI * 2;
+        addBullet({ team: 'player', x: p.x, y: p.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 4, dmg: Math.round(30 * sPow), color: '#ff3b4e', pierce: 2, life: 0.42 });
       }
       stampSplatter(p.x, p.y, 0, '#d61c4e', 20);
       addPopup(p.x, p.y - 10, 'ВИХРЬ!', '#ff3b4e');
       shake = Math.max(shake, 8);
     } else if (abId === 'cyber') {
       // EMP shockwave: wipes enemy bullets + stuns everyone nearby!
+      const sPow = 1 + (upgrades.skillPow || 0) * 0.25;
+      const empR = 110 + (upgrades.skillPow || 0) * 16;
       let cleared = 0;
       for (let i = bullets.length - 1; i >= 0; i--) {
-        if (bullets[i].team === 'enemy' && dist(p.x, p.y, bullets[i].x, bullets[i].y) < 110) {
+        if (bullets[i].team === 'enemy' && dist(p.x, p.y, bullets[i].x, bullets[i].y) < empR) {
           spawnPixels(bullets[i].x, bullets[i].y, '#19f0e8', 3, 45);
           bullets.splice(i, 1);
           cleared++;
         }
       }
       for (const e of enemies) {
-        if (dist(p.x, p.y, e.x, e.y) < 110) {
-          e.stun = 1.6;
-          damageEnemy(e, 28, Math.atan2(e.y - p.y, e.x - p.x));
+        if (dist(p.x, p.y, e.x, e.y) < empR) {
+          e.stun = 1.6 + (upgrades.skillPow || 0) * 0.25;
+          damageEnemy(e, Math.round(28 * sPow), Math.atan2(e.y - p.y, e.x - p.x));
         }
       }
       spawnPixels(p.x, p.y, '#19f0e8', 22, 130);
@@ -6271,6 +6389,7 @@
           ctx.rotate(walkTilt);
           ctx.scale(1 - breath, 1 + breath);
           ctx.drawImage(spr, -8, -8, 16, 16);
+          drawPieceHat(ctx, -8, -8, 16);
           ctx.restore();
 
           // Detailed handcrafted pixel-art weapon sprite rotating toward target!
@@ -6674,14 +6793,68 @@
   document.getElementById('prevPieceBtn').addEventListener('click', () => {
     sfx.unlock(); sfx.switch();
     selectedMask = cycleSel(PIECES, selectedMask, -1);
-    selectedWeapon = selectedMask; selectedAbility = selectedMask;
+    saveCustom();
     renderMenuPreview();
   });
   document.getElementById('nextPieceBtn').addEventListener('click', () => {
     sfx.unlock(); sfx.switch();
     selectedMask = cycleSel(PIECES, selectedMask, 1);
-    selectedWeapon = selectedMask; selectedAbility = selectedMask;
+    saveCustom();
     renderMenuPreview();
+  });
+  document.getElementById('prevWeaponBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedWeapon = cycleSel(WEAPONS, selectedWeapon, -1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('nextWeaponBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedWeapon = cycleSel(WEAPONS, selectedWeapon, 1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('prevAbilityBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedAbility = cycleSel(ABILITIES, selectedAbility, -1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('nextAbilityBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    selectedAbility = cycleSel(ABILITIES, selectedAbility, 1);
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('prevColorBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customColorIdx = (customColorIdx - 1 + PIECE_COLORS.length) % PIECE_COLORS.length;
+    rebuildWhiteSprites();
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('nextColorBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customColorIdx = (customColorIdx + 1) % PIECE_COLORS.length;
+    rebuildWhiteSprites();
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('prevHatBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customHatIdx = (customHatIdx - 1 + PIECE_HATS.length) % PIECE_HATS.length;
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('nextHatBtn')?.addEventListener('click', () => {
+    sfx.unlock(); sfx.switch();
+    customHatIdx = (customHatIdx + 1) % PIECE_HATS.length;
+    saveCustom();
+    renderMenuPreview();
+  });
+  document.getElementById('menuUpgradeBtn')?.addEventListener('click', () => {
+    sfx.unlock();
+    openUpgradeShop(true);
   });
   document.getElementById('prevMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); selectedLocation = cycleSel(LOCATIONS, selectedLocation, -1); renderMenuPreview(); });
   document.getElementById('nextMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); selectedLocation = cycleSel(LOCATIONS, selectedLocation, 1); renderMenuPreview(); });
