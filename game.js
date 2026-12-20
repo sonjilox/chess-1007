@@ -1590,6 +1590,12 @@
     { id: 'magnus', name: 'МАГНУС КАРЛСЕН', elo: 2882, style: 'magnus', color: '#ffe24a', hp: 780, quote: 'Один на один.' },
   ];
   let _bossCamCanvas = null;
+  const GM_IMAGES = {};
+  for (const b of BOSS_LIST) {
+    const img = new Image();
+    img.src = `img/gm/${b.id}.jpg`;
+    GM_IMAGES[b.id] = img;
+  }
   function getBossCamCanvas() {
     if (!_bossCamCanvas) {
       _bossCamCanvas = document.createElement('canvas');
@@ -4490,7 +4496,12 @@
         ctx.strokeStyle = activeBossDef.color;
         ctx.lineWidth = 2;
         ctx.strokeRect(10, camY, camW, camH);
-        ctx.drawImage(getBossCamCanvas(), 18, camY + 8, 58, 58);
+        const gmImg = GM_IMAGES[activeBossDef.id];
+        if (gmImg && gmImg.complete && gmImg.naturalWidth > 0) {
+          ctx.drawImage(gmImg, 13, camY + 3, 68, 62);
+        } else {
+          ctx.drawImage(getBossCamCanvas(), 18, camY + 8, 58, 58);
+        }
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 6px monospace';
         ctx.textAlign = 'center';
@@ -5256,8 +5267,9 @@
       const card = document.createElement('button');
       card.className = 'puzzle-card' + (done ? ' solved' : '');
       card.innerHTML = `
-        <div class="puzzle-top">
-          <span>${done ? '✓ ' : ''}${b.name}</span>
+        <div class="puzzle-top" style="align-items:center;gap:8px;">
+          <img src="img/gm/${b.id}.jpg" alt="${b.name}" style="width:36px;height:36px;object-fit:cover;border:2px solid ${b.color};flex-shrink:0;" />
+          <span style="flex:1;min-width:0;">${done ? '✓ ' : ''}${b.name}</span>
           <span class="puzzle-badge">${b.elo}</span>
         </div>
         <div class="puzzle-sub">1v1 КОРОБКА · ${b.hp} HP · БЕЗ АПГРЕЙДОВ · «${b.quote}»</div>
