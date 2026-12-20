@@ -3386,6 +3386,11 @@
     if (hurtFlash > 0) hurtFlash = Math.max(0, hurtFlash - dt);
     if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 0; }
 
+    // Low-HP heartbeat pulse, embers & sub-bass thump
+    const isLowHp = player && player.hp > 0 && (player.hp === 1 || player.hp / player.maxHp <= 0.4);
+    const isCritical = player && player.hp === 1;
+    document.body.classList.toggle('low-hp', !!isLowHp);
+
     // Player heavy breathing loop (triggered by kills, sprinting, exhaustion, or low HP!)
     if (player && player.hp > 0) {
       if (player.isSprinting) breathStress = Math.min(1.0, breathStress + dt * 0.45);
@@ -3402,11 +3407,6 @@
         }
       }
     }
-
-    // Low-HP heartbeat pulse, embers & sub-bass thump
-    const isLowHp = player && player.hp > 0 && (player.hp === 1 || player.hp / player.maxHp <= 0.4);
-    const isCritical = player && player.hp === 1;
-    document.body.classList.toggle('low-hp', !!isLowHp);
     if (isLowHp) {
       heartbeatTimer -= dt;
       if (heartbeatTimer <= 0) {
