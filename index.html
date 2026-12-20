@@ -82,7 +82,7 @@
 
     <!-- Authentic Hotline Miami–Style Fullscreen Title Menu -->
     <div id="menuOverlay" class="overlay hm-menu">
-      <div class="hm-vhs">REC ● 1.12.1</div>
+      <div class="hm-vhs">REC ● 1.16.1</div>
       <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
 
       <div class="hm-center">
@@ -187,10 +187,6 @@
             <button id="setSfxBtn" class="set-toggle on">ВКЛ</button>
           </div>
           <div class="set-row">
-            <span>ГОЛОС МАГНУСА</span>
-            <button id="setVoiceBtn" class="set-toggle on">ВКЛ</button>
-          </div>
-          <div class="set-row">
             <span>ТРЯСКА И КРОВЬ</span>
             <button id="setFxBtn" class="set-toggle on">ВКЛ</button>
           </div>
@@ -223,25 +219,23 @@
 
     <div id="tapeArchive" class="overlay cutscene-overlay hidden">
       <div class="tape-box">
-        <h2>КАССЕТА №1007</h2>
-        <p>Записи открываются по мере прохождения.</p>
+        <h2>ПОСЛЕДНЯЯ ПЕШКА</h2>
+        <button id="fullFilm" class="px-btn-sec">▶ СМОТРЕТЬ ВСЮ ИСТОРИЮ</button>
+        <p>Фильм включает финал. Отдельные главы открываются по мере прохождения.</p>
         <div id="tapeList"></div>
         <button class="px-btn-sec" id="closeArchive">В МЕНЮ</button>
       </div>
     </div>
     <div id="cutsceneOverlay" class="overlay cutscene-overlay hidden">
-      <div class="dream-box">
-        <div class="dream-tag" id="dreamTag">КАССЕТА №1007</div>
-        <div class="portrait-frame">
-          <canvas id="storyCanvas" width="32" height="32"></canvas>
-        </div>
-        <div class="dialog-box">
-          <div class="dialog-speaker" id="dialogSpeaker">ТЫ</div>
-          <div class="dialog-text" id="dialogText"></div>
-          <div class="dialog-actions">
-            <button id="skipCutsceneBtn" class="px-btn-ghost">ПРОПУСТИТЬ</button>
-            <button id="nextDialogBtn" class="px-btn-sec">ДАЛЕЕ [SPACE]</button>
-          </div>
+      <div class="cinema">
+        <div id="dreamTag"></div>
+        <canvas id="storyCanvas" width="384" height="176"></canvas>
+        <div id="filmBar"></div>
+        <div class="filmCaption"><strong id="dialogSpeaker"></strong> <span id="dialogText"></span></div>
+        <div class="filmControls">
+          <button id="skipCutsceneBtn">ПРОПУСТИТЬ</button>
+          <button id="pauseFilm">ПАУЗА</button>
+          <button id="nextDialogBtn">ДАЛЕЕ</button>
         </div>
       </div>
     </div>

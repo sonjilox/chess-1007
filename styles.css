@@ -1197,85 +1197,10 @@ body.lite-mode * {
   gap: 14px;
 }
 
-/* Dream Cutscene: Magnus Carlsen */
+/* Story archive */
 .cutscene-overlay {
   background: radial-gradient(circle at center, rgba(64, 14, 92, 0.92), rgba(7, 2, 13, 0.98));
   z-index: 40;
-}
-
-.dream-box {
-  position: relative;
-  width: 100%;
-  max-width: 640px;
-  background: linear-gradient(180deg, #1b0a2c 0%, #0d0417 100%);
-  border: 4px solid var(--cyan);
-  box-shadow: 8px 8px 0 var(--ink), 0 0 0 4px var(--pink), 0 0 48px rgba(25, 240, 232, 0.35);
-  padding: 20px 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.dream-tag {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  font-size: 11px;
-  color: var(--pink-bright);
-  letter-spacing: 2px;
-  animation: blink 1.2s steps(2, start) infinite;
-}
-
-.portrait-frame {
-  width: 156px;
-  height: 156px;
-  background: radial-gradient(circle, #38185e 0%, #12061e 75%);
-  border: 4px solid var(--yellow);
-  box-shadow: 6px 6px 0 var(--pink), inset 0 0 24px rgba(25, 240, 232, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.portrait-frame canvas {
-  width: 144px;
-  height: 144px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  animation: heroFloat 1.8s ease-in-out infinite alternate;
-}
-
-.dialog-box {
-  width: 100%;
-  background: #12061e;
-  border: 3px solid var(--pink);
-  box-shadow: 4px 4px 0 var(--ink);
-  padding: 14px 16px;
-  text-align: left;
-}
-
-.dialog-speaker {
-  font-size: 13px;
-  color: var(--yellow);
-  letter-spacing: 2px;
-  margin-bottom: 6px;
-}
-
-.dialog-text {
-  font-size: 16px;
-  line-height: 1.45;
-  color: var(--white);
-  min-height: 52px;
-  margin-bottom: 12px;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
 }
 
 .best-line {
@@ -1322,30 +1247,53 @@ body.lite-mode * {
   gap: 8px;
 }
 
-/* Magnus Anti-Hold Warning Toast */
+/* Magnus Undertale-style Pixel Dialogue Box */
 .magnus-toast {
   position: absolute;
   top: 94px;
   left: 14px;
   z-index: 15;
-  max-width: min(340px, 44vw);
-  background: rgba(18, 6, 30, .94);
-  border-left: 4px solid var(--pink);
-  box-shadow: 3px 3px 0 var(--ink);
-  padding: 7px 10px;
+  max-width: min(360px, 46vw);
+  background: #08040d;
+  border: 3px solid var(--white);
+  box-shadow: 0 0 0 2px #000, 4px 4px 0 #000;
+  padding: 8px 11px;
   pointer-events: none;
-  font: bold 14px/1.3 system-ui, sans-serif;
+  font: bold 13px/1.38 'Courier New', 'Lucida Console', monospace;
+  letter-spacing: 0.4px;
   color: var(--white);
+  image-rendering: pixelated;
 }
 .magnus-toast-title {
-  font: bold 11px monospace;
-  letter-spacing: 1px;
-  color: #ff80be;
+  font: bold 10px/1.2 'Courier New', 'Lucida Console', monospace;
+  letter-spacing: 1.5px;
+  color: var(--yellow);
+  margin-bottom: 3px;
 }
-#magnusHint { font-size: .88em; color: var(--cyan); }
+.magnus-toast-text {
+  min-height: 1.38em;
+}
+.magnus-toast.typing .magnus-toast-text::after {
+  content: '▊';
+  margin-left: 2px;
+  color: var(--white);
+  animation: magnusCursor 0.55s steps(1) infinite;
+}
+@keyframes magnusCursor {
+  50% { opacity: 0; }
+}
+body.lite-mode .magnus-toast.typing .magnus-toast-text::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .magnus-toast.typing .magnus-toast-text::after {
+    animation: none;
+  }
+}
+#magnusHint { font-size: .85em; color: var(--cyan); margin-top: 3px; }
 @media (max-width: 960px), (max-height: 520px), (pointer: coarse) {
-  .magnus-toast { left: 6px; top: 70px; padding: 4px 6px; font-size: 11px; max-width: 43vw; }
-  .magnus-toast-title { font-size: 9px; }
+  .magnus-toast { left: 6px; top: 70px; padding: 5px 7px; font-size: 11px; border-width: 2px; max-width: 45vw; }
+  .magnus-toast-title { font-size: 9px; letter-spacing: 1px; }
 }
 
 /* Real Chess Endgame Duel vs Grandmaster */
@@ -1630,21 +1578,6 @@ body.lite-mode * {
   .modal-btns { flex-shrink: 0; gap: 5px; }
   .modal-btns .px-btn-primary { font-size: 13px; padding: 8px 18px; }
   .modal-btns .px-btn-sec, .modal-btns .px-btn-ghost { font-size: 11px; padding: 6px 14px; }
-
-  /* Compact horizontal cutscene layout for landscape phones */
-  .dream-box {
-    max-width: min(640px, calc(100vw - 14px));
-    max-height: calc(100dvh - 14px);
-    flex-direction: row;
-    align-items: center;
-    padding: 12px;
-    gap: 12px;
-  }
-  .portrait-frame { width: 108px; height: 108px; flex-shrink: 0; }
-  .portrait-frame canvas { width: 96px; height: 96px; }
-  .dialog-box { padding: 8px 10px; flex: 1; min-width: 0; }
-  .dialog-text { font-size: 13px; min-height: 36px; margin-bottom: 8px; }
-  .dialog-actions .px-btn-sec, .dialog-actions .px-btn-ghost { font-size: 10px; padding: 6px 10px; }
 
   /* Touch controls tighter to avoid overlapping piece bar */
   .touch-joystick {
@@ -2112,16 +2045,6 @@ body.lite-mode * {
   white-space: normal;
   touch-action: pan-y;
 }
-#cutsceneOverlay .dream-box { padding-top: 40px; overflow-y: auto; max-height: 95dvh; }
-#dreamTag { animation: none; letter-spacing: 1px; color: #ff80be; text-transform: uppercase; }
-#dialogText { min-height: 5.8em; font-family: system-ui, sans-serif; font-weight: 500; }
-@media (max-width: 520px) {
-  #cutsceneOverlay .dream-box { flex-direction: column; }
-  #cutsceneOverlay .portrait-frame { width: 76px; height: 76px; }
-  #storyCanvas { width: 64px; height: 64px; }
-  #dialogText { min-height: 7.25em; }
-}
-
 /* Touch controls keep the centre of the arena clear in both orientations. */
 .touch-mode { overscroll-behavior: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
 .touch-mode button { touch-action: manipulation; }
@@ -2281,4 +2204,52 @@ body.lite-mode * {
   color: #12061e;
   padding: 3px 9px;
   font-size: 14px;
+}
+
+/* The Last Pawn */
+#cutsceneOverlay { background:#090716; z-index:80; padding:6px max(10px,env(safe-area-inset-left),env(safe-area-inset-right)); }
+.cinema { width:min(100%, 1060px, calc((100dvh - 168px)*2.18)); color:#fff5de; font-family:system-ui,sans-serif; }
+#cutsceneOverlay #dreamTag { letter-spacing:1px;text-transform:uppercase; color:#ffcc73; font:bold 14px monospace; padding-bottom:8px; text-align:center; }
+#cutsceneOverlay #storyCanvas { display:block; width:100%; height:auto; image-rendering:pixelated; }
+#filmBar { height:3px; background:#ffce73; transform-origin:left; }
+.filmCaption {
+  min-height: 4.1em;
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: #08040d;
+  border: 3px solid var(--white);
+  box-shadow: 0 0 0 2px #000, 4px 4px 0 #000;
+  font: bold clamp(13px, 1.8vw, 18px)/1.38 'Courier New', 'Lucida Console', monospace;
+  letter-spacing: 0.4px;
+  text-align: left;
+  color: var(--white);
+  image-rendering: pixelated;
+}
+#dialogSpeaker { font: bold .86em monospace; letter-spacing: 1.5px; margin-right: .6em; }
+#cutsceneOverlay #dialogText { font: inherit; min-height: 0; }
+.filmCaption.typing #dialogText::after {
+  content: '▊';
+  margin-left: 2px;
+  color: var(--white);
+  animation: magnusCursor 0.55s steps(1) infinite;
+}
+body.lite-mode .filmCaption.typing #dialogText::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .filmCaption.typing #dialogText::after { animation: none; }
+}
+.filmControls { display:flex; justify-content:space-between; gap:4px; }
+.filmControls button { color:#fff0dc; background:#241939; border:1px solid #634573; font:bold clamp(11px,1.6vw,15px) monospace; padding:10px; cursor:pointer; }
+.filmControls button:hover,.filmControls button:focus-visible { border-color:#ffce73; }
+#cutsceneOverlay #nextDialogBtn { color:#100d21; background:#7ce7dc; }
+@media(max-height:510px){
+  .cinema {width:min(100%, calc((100dvh - 127px)*2.18));}
+  .filmCaption {font-size:14px; min-height:3.5em; padding:.3em 0;}
+  .filmControls button {padding:7px 5px;}
+  #cutsceneOverlay #dreamTag {font-size:12px;padding-bottom:4px;}
+  .tape-box {gap:6px; padding:9px;}
+}
+@media(max-width:480px) and (orientation:portrait){
+  .filmCaption {min-height:7em;}
+  .tape-box h2 {font-size:17px;}
+  #fullFilm {font-size:12px;}
 }
