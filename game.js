@@ -2592,21 +2592,118 @@
   }
 
   // ==================== DECALS & PIXEL FX ====================
-  function stampSplatter(x, y, dirAngle, color, count = 14) {
-    if (settings.lite) return;
-    // Paint stays permanently on the floor!
-    dctx.fillStyle = color;
-    for (let i = 0; i < count; i++) {
-      const a = dirAngle + rand(-0.75, 0.75);
-      const distPx = rand(1, 22);
+  function deformWall(wx, wy, vx, vy, strength = 1) {
+    if (!settings.fx) return;
+    const tx = Math.floor(wx / TILE);
+    const ty = Math.floor(wy / TILE);
+    if (!isWallTile(tx, ty)) return;
+    const x0 = tx * TILE;
+    const y0 = ty * TILE;
+    // Clamp impact point inside the wall tile face
+    const cx = clamp(Math.round(wx), x0 + 1, x0 + TILE - 2);
+    const cy = clamp(Math.round(wy), y0 + 1, y0 + TILE - 2);
+    const r = Math.round(clamp(2 + strength * 1.6, 2, 5));
+
+    // Outer scorch halo on the wall
+    mctx.fillStyle = 'rgba(0,0,0,0.45)';
+    mctx.fillRect(clamp(cx - r - 1, x0, x0 + TILE - 1), clamp(cy - r - 1, y0, y0 + TILE - 1), Math.min(r * 2 + 2, x0 + TILE - clamp(cx - r - 1, x0, x0 + TILE - 1)), Math.min(r * 2 + 2, y0 + TILE - clamp(cy - r - 1, y0, y0 + TILE - 1)));
+
+    // Deep chipped crater cavity
+    mctx.fillStyle = '#07020a';
+    mctx.fillRect(clamp(cx - r + 1, x0, x0 + TILE - 1), clamp(cy - r + 1, y0, y0 + TILE - 1), Math.min(Math.max(2, r * 2 - 2), x0 + TILE - clamp(cx - r + 1, x0, x0 + TILE - 1)), Math.min(Math.max(2, r * 2 - 2), y0 + TILE - clamp(cy - r + 1, y0, y0 + TILE - 1)));
+
+    // Exposed concrete/stone highlight edge along the chip rim
+    mctx.fillStyle = '#7e6c8f';
+    if (cx + r < x0 + TILE) mctx.fillRect(cx + r - 1, clamp(cy - 1, y0, y0 + TILE - 1), 1, Math.min(3, y0 + TILE - clamp(cy - 1, y0, y0 + TILE - 1)));
+    if (cy + r < y0 + TILE) mctx.fillRect(clamp(cx - 1, x0, x0 + TILE - 1), cy + r - 1, Math.min(3, x0 + TILE - clamp(cx - 1, x0, x0 + TILE - 1)), 1);
+
+    if (!settings.lite) {
+      // Hairline cracks spreading across the wall tile
+      mctx.fillStyle = '#09030f';
+      const cracks = strength > 1 ? 3 : 2;
+      for (let c = 0; c < cracks; c++) {
+        let kx = cx;
+        let ky = cy;
+        const dx = Math.random() < 0.5 ? -1 : 1;
+        const dy = Math.random() < 0.5 ? -1 : 1;
+        const len = randInt(3, 7);
+        for (let s = 0; s < len; s++) {
+          if (Math.random() < 0.65) kx += dx;
+          else ky += dy;
+          if (kx >= x0 && kx < x0 + TILE && ky >= y0 && ky < y0 + TILE) {
+            mctx.fillRect(kx, ky, 1, 1);
+          }
+        }
+      }
+      // Small rubble chunks stamped onto the floor right outside the impact
+      const ang = Math.atan2(-vy, -vx);
+      for (let k = 0; k < 4; k++) {
+        const a = ang + rand(-0.9, 0.9);
+        const d = rand(3, 12);
+        const rx = Math.round(wx + Math.cos(a) * d);
+        const ry = Math.round(wy + Math.sin(a) * d);
+        if (!isWallTile(Math.floor(rx / TILE), Math.floor(ry / TILE))) {
+          dctx.fillStyle = k % 2 === 0 ? '#5c4b6b' : '#2a1d36';
+          dctx.fillRect(rx, ry, k === 0 ? 2 : 1, k === 0 ? 2 : 1);
+        }
+      }
+    }
+    spawnPixels(wx, wy, '#9c8ab0', strength > 1 ? 7 : 4, 72);
+  }
+
+  function stampBloodOnWall(wx, wy, color) {
+    const tx = Math.floor(wx / TILE);
+    const ty = Math.floor(wy / TILE);
+    if (!isWallTile(tx, ty)) return;
+    const x0 = tx * TILE;
+    const y0 = ty * TILE;
+    const bx = clamp(Math.round(wx), x0 + 1, x0 + TILE - 3);
+    const by = clamp(Math.round(wy), y0 + 1, y0 + TILE - 3);
+    mctx.fillStyle = color;
+    mctx.fillRect(bx, by, randInt(2, 4), randInt(2, 3));
+    mctx.fillStyle = '#5c0c24';
+    mctx.fillRect(bx + 1, by + 1, 1, 2);
+  }
+
+  function stampSplatter(x, y, dirAngle, color, count = 24) {
+    if (!settings.fx) return;
+    const shades = color === '#ff2e93'
+      ? ['#ff2e93', '#d61c4e', '#a80f33', '#ff59a8', '#5c0c24']
+      : ['#d61c4e', '#a80f33', '#ff1f4b', '#870b28', '#5c0c24'];
+    const n = settings.lite ? Math.min(10, Math.ceil(count * 0.35)) : count;
+    // Directional arterial spray cone stays permanently on the floor & nearby walls!
+    for (let i = 0; i < n; i++) {
+      const a = dirAngle + rand(-0.95, 0.95);
+      const distPx = i < n * 0.4 ? rand(1, 16) : rand(8, 42);
       const sx = Math.round(x + Math.cos(a) * distPx);
       const sy = Math.round(y + Math.sin(a) * distPx);
-      const sz = Math.random() < 0.35 ? 3 : Math.random() < 0.65 ? 2 : 1;
-      dctx.fillRect(sx, sy, sz, sz);
+      const sz = Math.random() < 0.25 ? 4 : Math.random() < 0.55 ? 3 : Math.random() < 0.85 ? 2 : 1;
+      const col = shades[i % shades.length];
+      if (isWallTile(Math.floor(sx / TILE), Math.floor(sy / TILE))) {
+        stampBloodOnWall(sx, sy, col);
+      } else {
+        dctx.fillStyle = col;
+        dctx.fillRect(sx, sy, sz, sz);
+      }
     }
-    // Small dark crimson center pool
+    // Irregular multi-layered dark crimson pool under the body
+    const poolW = settings.lite ? 8 : randInt(10, 16);
+    const poolH = settings.lite ? 6 : randInt(8, 12);
     dctx.fillStyle = '#5c0c24';
-    dctx.fillRect(Math.round(x - 3), Math.round(y - 2), 6, 4);
+    dctx.fillRect(Math.round(x - poolW / 2), Math.round(y - poolH / 2), poolW, poolH);
+    dctx.fillStyle = '#8f1030';
+    dctx.fillRect(Math.round(x - poolW / 2 + 2), Math.round(y - poolH / 2 + 1), Math.max(4, poolW - 4), Math.max(3, poolH - 3));
+    if (!settings.lite) {
+      // Secondary splashed satellite puddle forward along bullet trajectory
+      const px = Math.round(x + Math.cos(dirAngle) * rand(10, 22));
+      const py = Math.round(y + Math.sin(dirAngle) * rand(10, 22));
+      if (!isWallTile(Math.floor(px / TILE), Math.floor(py / TILE))) {
+        dctx.fillStyle = '#7d0d29';
+        dctx.fillRect(px - 3, py - 2, 7, 5);
+        dctx.fillStyle = '#d61c4e';
+        dctx.fillRect(px - 2, py - 1, 4, 3);
+      }
+    }
   }
 
   function spawnPixels(x, y, color, count = 8, speed = 75) {
@@ -2913,6 +3010,15 @@
     e.vy += Math.sin(hitAngle) * 75;
     sfx.hit();
 
+    // Instant blood spray on every non-lethal hit!
+    const hitBlood = e.type === 'queen' ? '#ff2e93' : '#d61c4e';
+    if (e.hp > 0) {
+      if (settings.fx) {
+        stampSplatter(e.x, e.y, hitAngle, hitBlood, settings.lite ? 4 : 10);
+        spawnPixels(e.x, e.y, hitBlood, 8, 95);
+      }
+    }
+
     if (e.hp <= 0) {
       kills++;
       combo++;
@@ -2933,16 +3039,18 @@
       chromaticFlash = 0.14;
       sfx.kill(mult);
 
-      // Permanent Hotline Miami blood/paint splatter!
+      // Heavy Hotline Miami blood/paint splatter!
       const bloodColor = e.type === 'queen' ? '#ff2e93' : '#d61c4e';
-      stampSplatter(e.x, e.y, hitAngle, bloodColor, e.type === 'queen' ? 30 : 18);
-      spawnPixels(e.x, e.y, bloodColor, 16, 125);
-      spawnPixels(e.x, e.y, '#ffe24a', 6, 90);
+      const bloodCount = e.isBoss ? 72 : e.type === 'queen' ? 56 : e.type === 'king' ? 46 : 38;
+      stampSplatter(e.x, e.y, hitAngle, bloodColor, bloodCount);
+      spawnPixels(e.x, e.y, bloodColor, 26, 145);
+      spawnPixels(e.x, e.y, '#870b28', 12, 95);
+      spawnPixels(e.x, e.y, '#ffe24a', 5, 85);
       addPopup(e.x, e.y - 8, mult >= 2 ? `+${pts} x${mult}` : `+${pts}`, mult >= 5 ? '#ff2e93' : '#ffe24a');
 
       // Screen blood splatter effects + +1 HP heal on strikes (max x20!)
+      addScreenBlood(Math.min(2.2, 0.45 + mult * 0.1));
       if (combo >= 2 || e.isBoss || e.type === 'queen' || e.type === 'king') {
-        addScreenBlood(Math.min(2.0, 0.7 + mult * 0.08));
         if (combo === 2 || combo === 4 || (combo >= 6 && combo % 2 === 0)) {
           if (player.hp < player.maxHp) {
             player.hp = Math.min(player.maxHp, player.hp + 1);
@@ -3498,13 +3606,15 @@
       const nx = b.x + b.vx * dt;
       const ny = b.y + b.vy * dt;
       if (isWallTile(Math.floor(nx / TILE), Math.floor(b.y / TILE))) {
+        deformWall(nx, b.y, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
         if (b.bounces > 0) { b.vx *= -1; b.bounces--; }
-        else { spawnPixels(b.x, b.y, b.color, 3, 45); bullets.splice(i, 1); continue; }
+        else { spawnPixels(b.x, b.y, b.color, 4, 55); bullets.splice(i, 1); continue; }
       } else b.x = nx;
 
       if (isWallTile(Math.floor(b.x / TILE), Math.floor(ny / TILE))) {
+        deformWall(b.x, ny, b.vx, b.vy, b.splash > 0 ? 1.8 : b.dmg >= 30 ? 1.4 : 0.9);
         if (b.bounces > 0) { b.vy *= -1; b.bounces--; }
-        else { spawnPixels(b.x, b.y, b.color, 3, 45); bullets.splice(i, 1); continue; }
+        else { spawnPixels(b.x, b.y, b.color, 4, 55); bullets.splice(i, 1); continue; }
       } else b.y = ny;
 
       if (b.team === 'player') {
