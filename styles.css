@@ -3540,6 +3540,11 @@ html, body {
   border-color: rgba(254, 240, 199, 0.5) !important;
 }
 
+#viewBtn,
+#viewMenuBtn {
+  display: none !important;
+}
+
 /* Landscape compact phones */
 @media (max-height: 460px) {
   .modal-panel,
