@@ -1,6 +1,6 @@
 // Keep caches scoped to this game on shared GitHub Pages origins.
 const prefix = 'chess-1007-' + self.registration.scope;
-const cacheName = prefix + '2.3.8-web-update';
+const cacheName = prefix + '2.3.9-web-update';
 const shell = ['index.html', 'game.js', 'styles.css', 'icon-192.png', 'manifest.json'];
 const media = [
   'audio/film/score.mp3', 'audio/tempo.mp3',

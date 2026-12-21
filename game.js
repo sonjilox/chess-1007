@@ -6732,108 +6732,76 @@
 
   function drawMenuBackdrop(width) {
     const motionTime = settings.lite || defeatMotion.matches ? 0 : time;
-    // Fill the title viewport with its own pixel-art backdrop.
-    const sky = ctx.createLinearGradient(0, 0, 0, LOW_H * 0.62);
-    sky.addColorStop(0, '#120624');
-    sky.addColorStop(0.35, '#4c0f4d');
-    sky.addColorStop(0.7, '#d92672');
-    sky.addColorStop(1, '#ff9838');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, width, Math.ceil(LOW_H * 0.62));
+    // Sleek Obsidian & Gold tactical chessboard backdrop
+    const bg = ctx.createLinearGradient(0, 0, width, LOW_H);
+    bg.addColorStop(0, '#090c12');
+    bg.addColorStop(0.55, '#111622');
+    bg.addColorStop(1, '#0b0e15');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, LOW_H);
 
-    // The sun sits to the right of the menu text.
-    const sunX = Math.round(width * (width < 240 ? .64 : .74));
-    const sunY = Math.round(LOW_H * 0.48 + Math.sin(motionTime * .48) * 2);
-    const sunR = 54;
-    const sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
-    sunGrad.addColorStop(0, '#fff27a');
-    sunGrad.addColorStop(0.55, '#ff8e3c');
-    sunGrad.addColorStop(1, '#ff2e93');
-    ctx.fillStyle = sunGrad;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-    ctx.fill();
+    // Subtle warm champagne-gold radial glow behind the right side
+    const glowX = Math.round(width * 0.72);
+    const glowY = Math.round(LOW_H * 0.36);
+    const glow = ctx.createRadialGradient(glowX, glowY, 8, glowX, glowY, Math.max(width, LOW_H) * 0.6);
+    glow.addColorStop(0, 'rgba(232, 185, 91, 0.22)');
+    glow.addColorStop(0.45, 'rgba(232, 185, 91, 0.06)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, LOW_H);
 
-    ctx.save();
-    ctx.clip();
-    ctx.fillStyle = '#4c0f4d';
-    for (let i = 0; i < 6; i++) {
-      const sy = sunY + 4 + i * 9;
-      ctx.fillRect(sunX - sunR, sy, sunR * 2, 2 + Math.floor(i * 0.7));
-    }
-    ctx.restore();
-
-    // Neon horizon line & ocean perspective grid
-    const horizonY = Math.round(LOW_H * 0.62);
-    ctx.fillStyle = '#0e0720';
-    ctx.fillRect(0, horizonY, width, LOW_H - horizonY);
-
-    ctx.fillStyle = '#1c0928';
-    for (let x = 0; x < width; x += 10) {
-      const h = 4 + ((x * 37 + 7) % 19);
-      ctx.fillRect(x, horizonY - h, 8, h);
-      if (h > 12) ctx.fillRect(x + 3, horizonY - h - 5, 1, 5);
-    }
-
-    // Reflections on the water.
-    for (let i = 0; i < 16; i++) {
-      const t = i / 16;
-      const y = horizonY + 4 + Math.pow(t, 1.55) * (LOW_H - horizonY);
-      const w = (1 - t * 0.65) * 90 + Math.sin(motionTime * 1.5 + i) * 4;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 226, 74, 0.35)' : 'rgba(255, 46, 147, 0.45)';
-      ctx.fillRect(Math.round(sunX - w / 2), Math.round(y), Math.round(w), 2);
-    }
-
-    // Scrolling synthwave horizontal grid lines
-    ctx.fillStyle = '#19f0e8';
-    const scroll = (motionTime * .34) % 1;
-    for (let i = 0; i < 10; i++) {
-      const t = (i + scroll) / 10;
-      const y = Math.round(horizonY + t * t * (LOW_H - horizonY));
-      ctx.globalAlpha = (.23 + t * .44) * Math.sin(Math.PI * t);
-      ctx.fillRect(0, y, width, 1);
-    }
-    ctx.globalAlpha = 0.32;
-    ctx.strokeStyle = '#ff2e93';
-    ctx.lineWidth = 1;
-    for (let i = -8; i <= 8; i++) {
-      ctx.beginPath();
-      ctx.moveTo(sunX + i * 16, horizonY);
-      ctx.lineTo(sunX + i * 68, LOW_H);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    // Silhouetted swaying pixel palm trees on left & right edges
-    const drawPalm = (px, dir) => {
-      const sway = Math.sin(motionTime * .72 + px) * 2;
-      ctx.fillStyle = '#090314';
-      for (let i = 0; i < 20; i++) {
-        const t = i / 20;
-        const tx = Math.round(px + dir * t * t * 24 + sway * t);
-        const ty = Math.round(LOW_H - i * 8);
-        ctx.fillRect(tx - 4, ty, 8, 9);
+    // Perspective chessboard floor fading into the dark horizon
+    const horizonY = Math.round(LOW_H * 0.56);
+    const scroll = (motionTime * 0.16) % 1;
+    const rows = 9;
+    const cols = 14;
+    for (let r = 0; r < rows; r++) {
+      const t0 = (r + scroll) / rows;
+      const t1 = Math.min(1, (r + 1 + scroll) / rows);
+      const y0 = horizonY + t0 * t0 * (LOW_H - horizonY);
+      const y1 = horizonY + t1 * t1 * (LOW_H - horizonY);
+      const rowAlpha = Math.sin(Math.PI * Math.min(1, (t0 + t1) * 0.5)) * 0.26;
+      for (let c = -cols / 2; c < cols / 2; c++) {
+        if (((r + c) & 1) === 0) continue;
+        const spread0 = 0.22 + t0 * 1.15;
+        const spread1 = 0.22 + t1 * 1.15;
+        const x0L = glowX + (c / (cols / 2)) * width * spread0;
+        const x0R = glowX + ((c + 1) / (cols / 2)) * width * spread0;
+        const x1L = glowX + (c / (cols / 2)) * width * spread1;
+        const x1R = glowX + ((c + 1) / (cols / 2)) * width * spread1;
+        ctx.fillStyle = `rgba(232, 185, 91, ${rowAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(x0L, y0);
+        ctx.lineTo(x0R, y0);
+        ctx.lineTo(x1R, y1);
+        ctx.lineTo(x1L, y1);
+        ctx.closePath();
+        ctx.fill();
       }
-      const topX = Math.round(px + dir * 24 + sway);
-      const topY = Math.round(LOW_H - 160);
-      for (let k = -2; k <= 2; k++) {
-        const ang = k * 0.55 - Math.PI / 2 + dir * 0.15;
-        for (let s = 0; s < 7; s++) {
-          const lx = Math.round(topX + Math.cos(ang) * s * 8);
-          const ly = Math.round(topY + Math.sin(ang) * s * 5 + s * s * 0.9);
-          ctx.fillRect(lx - 4, ly - 2, 10 - Math.floor(s * 0.8), 5);
-        }
-      }
-    };
-    drawPalm(22, 1);
-    drawPalm(width - 22, -1);
+    }
 
-    // Subtle floating pixel chess silhouettes in the Miami sky
+    // Crisp subtle golden horizon hairline
+    const hGrad = ctx.createLinearGradient(0, horizonY, width, horizonY);
+    hGrad.addColorStop(0, 'rgba(232, 185, 91, 0)');
+    hGrad.addColorStop(0.65, 'rgba(232, 185, 91, 0.42)');
+    hGrad.addColorStop(1, 'rgba(232, 185, 91, 0)');
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(0, horizonY, width, 1);
+
+    // Subtle floating gold dust particles
+    for (let i = 0; i < 18; i++) {
+      const px = ((i * 53 + motionTime * (5 + (i % 4) * 2)) % width);
+      const py = ((i * 37 + Math.sin(motionTime * 0.7 + i) * 14) % (LOW_H * 0.72));
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(245, 211, 128, 0.48)' : 'rgba(255, 255, 255, 0.16)';
+      ctx.fillRect(Math.round(px), Math.round(py), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+    }
+
+    // Minimalist floating chess silhouettes
     for (const a of ambientPieces) {
       const ax = Math.round((a.x / MAP_W) * width);
-      const ay = Math.round((a.y / MAP_H) * (LOW_H * 0.55));
+      const ay = Math.round((a.y / MAP_H) * (LOW_H * 0.52));
       const spr = a.team === 'white' ? WHITE_SPRITES[a.type] : BLACK_SPRITES[a.type];
-      ctx.globalAlpha = 0.25;
+      ctx.globalAlpha = 0.22;
       ctx.drawImage(spr, ax, ay, 14, 14);
     }
     ctx.globalAlpha = 1;
