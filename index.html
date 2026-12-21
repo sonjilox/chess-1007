@@ -51,7 +51,7 @@
 
       <div class="hud-box hud-right">
         <button id="ammoBtn" class="ammo-tag" title="Перезарядка (C)">26/26</button>
-        <div class="cash-tag" id="cashText">$0</div>
+        <div class="cash-tag" id="cashText" hidden>$0</div>
         <button id="upgradeBtn" class="px-btn-upgrade" title="Улучшения (U)" hidden>АПГРЕЙД [U]</button>
         <div class="enemy-tag">
           <span class="px-dot"></span>
@@ -89,7 +89,7 @@
       </div>
       <div class="training-only" id="trainingAbility"></div>
       <div class="piece-bar" id="pieceBar"></div>
-      <div class="hud-hint">
+      <div class="hud-hint" hidden>
         <span>[SHIFT] БЕГ</span>
         <span>[Q] СЛОУ-МО</span>
         <span>[R] РЕСТАРТ</span>
@@ -101,7 +101,7 @@
       <div class="hm-center">
         <div class="hm-topline">
           <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
-          <button id="menuFullscreenBtn" class="hm-fullscreen hidden" type="button" aria-pressed="false">На весь экран</button>
+          <button id="menuFullscreenBtn" class="hm-fullscreen hidden" type="button" aria-pressed="false" hidden>На весь экран</button>
         </div>
         <header class="hm-profile">
           <h1 class="hm-logo">CHESS<span>1007</span></h1>
@@ -120,19 +120,19 @@
 
           <button id="weaponShopBtn" class="hm-item" hidden>УЛУЧШЕНИЯ ОРУЖИЯ</button>
 
-          <div class="hm-item hm-cycle">
+          <div class="hm-item hm-cycle" hidden>
             <button class="hm-arr" id="prevMapBtn" aria-label="Предыдущая карта">◀</button>
             <span class="hm-cycle-text"><span id="mapCaption">СТАРТОВАЯ КАРТА</span> <strong id="selMapVal">ДОМ</strong></span>
             <button class="hm-arr" id="nextMapBtn" aria-label="Следующая карта">▶</button>
           </div>
 
           <button id="worldBtn" class="hm-item hm-world hidden">МИР 2: БОЛЬШИЕ</button>
-          <button id="trainingBtn" class="hm-item">ТРЕНИРОВКА</button>
+          <button id="trainingBtn" class="hm-item" hidden>ТРЕНИРОВКА</button>
           <button id="survivalBtn" class="hm-item">ВЫЖИВАНИЕ</button>
           <button id="lanMenuBtn" class="hm-item">КО-ОП</button>
           <button id="viewMenuBtn" class="hm-item" hidden>ВИД · СВЕРХУ</button>
-          <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
-          <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
+          <button id="puzzlesBtn" class="hm-item" hidden>БОССЫ</button>
+          <button id="storyBtn" class="hm-item" hidden>СЮЖЕТ</button>
           <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
         </nav>
       </div>
@@ -216,7 +216,7 @@
         <p id="teamKit"></p>
         <div class="coop-quick-row">
           <button class="px-btn-primary" id="localCoopBtn" type="button">Локально (2 игрока)</button>
-          <button class="px-btn-sec" id="teamEdit" type="button">Выбрать бойца</button>
+          <button class="px-btn-sec" id="teamEdit" type="button" hidden>Выбрать бойца</button>
         </div>
         <div class="coop-webrtc-box" id="webrtcBox">
           <div class="coop-kicker">ОНЛАЙН В БРАУЗЕРЕ (WebRTC)</div>
