@@ -113,7 +113,7 @@
     },
     {
       id: 'unicorn', key: '-', name: 'ЕДИНОРОГ', role: 'FD · ПРЫГУН (2)', world: 2,
-      abilityName: 'ФАЗОВЫЙ ШАГ', abilityHint: 'ТЕЛЕПОРТ И ОГЛУШЕНИЕ',
+      abilityName: 'ЛУННЫЙ ПРЫЖОК', abilityHint: 'ДАЛЬНИЙ ПРЫЖОК И ОГЛУШЕНИЕ',
       baseHp: 4, speed: 124, fireRate: 0.26, cooldown: 2.4, energyCost: 0, abilityEnergy: 8, accent: '#d46bff',
     },
     {
@@ -1614,7 +1614,7 @@
     WEAPONS.push({id:p.id,name:signatures[p.id].name,accent:p.accent});
     ABILITIES.push({id:p.id,name:p.abilityName,hint:p.abilityHint});
   }
-  const availableGear = items => world === 2 || training ? items : items.slice(0,6);
+  const availableGear = items => world >= 2 || training ? items : items.slice(0,6);
   function affinity(piece, weapon, ability) {
     return (piece === weapon ? 20 : 0) + (piece === ability ? 0 : -15);
   }
@@ -1708,10 +1708,20 @@
     [2, 50, "Мост", "bridge", "ФЕРЗЬ", "Мы отвоевали мост. Теперь я шёл впереди, а за мной шёл целый город.", 5.9],
     [2, 200, "Первый ход", "dawn", "ФЕРЗЬ", "Когда вернулась последняя семья, я велел поставить на площади шахматный стол.", 5.7],
     [2, 200, "Первый ход", "end", "ФЕРЗЬ", "Девочка спросила, какой фигурой лучше начать. Я протянул ей белую пешку.", 6.4],
+    [3, 0, "Лишняя клетка", "end", "ДЕВОЧКА", "Я двинула пешку на два поля. А она провалилась под доску. Слышите? Там кто-то стучит.", 6.8],
+    [3, 0, "Лишняя клетка", "gate", "ФЕРЗЬ", "Под столом открылась лестница. На первой ступени белела надпись «Архив снятых фигур».", 6.5],
+    [3, 0, "Лишняя клетка", "bridge", "ГОЛОС СНИЗУ", "Сестра, это я! До рассвета осталось сто ударов. Потом архив сотрёт наши имена.", 6.2],
+    [3, 0, "Лишняя клетка", "road", "ФЕРЗЬ", "Держи пешку на клетке, пока я внизу. Если доска захлопнется, мы все останемся здесь.", 6.8],
+    [3, 30, "Опись", "gate", "ФЕРЗЬ", "Я нашёл журнал. На каждой странице стояли два имени. Белые и чёрные числились пропавшими парами.", 7.2],
+    [3, 60, "Почерк", "bridge", "БРАТ", "Смотри, вот твоя подпись. Каждый раз, когда ты брал фигуру, архив забирал ещё одну из города.", 7.4],
+    [3, 90, "Обратный ход", "promote", "ФЕРЗЬ", "Последняя страница пуста. Я вписал туда своё имя и велел девочке вернуть пешку назад.", 6.8],
+    [3, 100, "Второй стук", "dawn", "ДЕВОЧКА", "Из-под площади вышел брат. За ним весь город. Я уже хотела убрать доску, но снизу снова постучали.", 7.5],
+    [3, 100, "Второй стук", "end", "ДЕВОЧКА", "Я сняла с доски обоих королей. Архиву стало нечего считать. На пустой клетке стоял наш ферзь.", 7.5],
   ];
-  const tapes = {1:{}, 2:{}};
+  const tapes = {1:{}, 2:{}, 3:{}};
   let scoreOffset = 0;
   film.forEach(([side, floor, title, art, who, text, seconds], id) => {
+    if (side === 3 && floor === 0 && !tapes[3][0]) scoreOffset = 0;
     const chapter = tapes[side][floor] ||= [title];
     chapter.push({id, title, art, who, text, seconds, start:scoreOffset});
     scoreOffset += seconds;
@@ -1760,12 +1770,12 @@
     menuOverlay.classList.add('hidden');
     archive.classList.remove('hidden');
     tapeList.replaceChildren();
-    for (const side of [1, 2]) {
+    for (const side of [1, 2, 3]) {
       for (const [floor, [title]] of Object.entries(tapes[side])) {
         if (!unlocked.has(side + '-' + floor)) continue;
         const button = document.createElement('button');
         button.className = 'px-btn-ghost';
-        button.textContent = (side === 1 ? 'А' : 'Б') + ' · ' + floor.padStart(3, '0') + '  ' + title;
+        button.textContent = 'АБВ'[side - 1] + ' · ' + floor.padStart(3, '0') + '  ' + title;
         button.onclick = () => playTape(side, Number(floor), openArchive);
         tapeList.appendChild(button);
       }
@@ -2101,16 +2111,17 @@
     saveGame();
     playTape(world, floorNum, () => {
       pendingTape = false;
-      const maxFloor = world === 2 ? 200 : 100;
+      const maxFloor = worldFloors[world];
       if (floorNum < maxFloor) {
         resumeFloor(floorNum + 1);
-      } else if (world === 1) {
+      } else if (world < 3) {
         world2Unlocked = true;
-        world = 2;
+        world++;
+        if (world === 3) world3Unlocked = true;
         floorNum = 1;
         buildUI();
         saveGame();
-        playTape(2, 0, () => resumeFloor(1));
+        playTape(world, 0, () => resumeFloor(1));
       } else {
         storyComplete = true;
         saveGame();
@@ -2532,7 +2543,9 @@
   }
   let pendingSpawns = [];
   let world = 1;
+  const worldFloors = [0, 100, 200, 100];
   let world2Unlocked = false;
+  let world3Unlocked = false;
   let magnusElo = 2500;
   let pieceBuffs = { dmgMul: 1, jumpMul: 1, extraBounce: 0, bonusHp: 0, fireMul: 1 };
   let solvedPuzzles = new Set();
@@ -2542,13 +2555,14 @@
   } catch {}
   try {
     const meta = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if (meta?.world2Unlocked || meta?.world === 2) world2Unlocked = true;
-    if (meta?.world === 2) world = 2;
+    world3Unlocked = !!meta?.world3Unlocked || meta?.world === 3 || (meta?.world === 2 && !!meta.storyComplete);
+    world2Unlocked = world3Unlocked || !!meta?.world2Unlocked || meta?.world === 2;
+    if (meta?.world === 2 || meta?.world === 3) world = meta.world;
     // Existing saves predate the archive. Include chapters already passed.
     if (meta && tapes[meta.world || 1]) {
-      for (const side of [1, 2]) {
+      for (const side of [1, 2, 3]) {
         for (const floor of Object.keys(tapes[side])) {
-          if ((side === 1 && world2Unlocked) || (side === (meta.world || 1) && Number(floor) < meta.floorNum)) {
+          if ((side === 1 && world2Unlocked) || (side === 2 && world3Unlocked) || (side === (meta.world || 1) && Number(floor) < meta.floorNum)) {
             unlocked.add(side + '-' + floor);
           }
         }
@@ -2571,7 +2585,7 @@
         campaignStartLocation,
         upgrades,
         world,
-        world2Unlocked,
+        world2Unlocked, world3Unlocked,
         pendingTape, storyComplete,
         magnusElo,
         pieceBuffs,
@@ -2595,7 +2609,7 @@
     const data = loadSaveData();
     if (continueBtn) {
       if (data && data.floorNum >= 1 && !data.storyComplete) {
-        const tag = data.world === 2 ? 'Б' : 'А';
+        const tag = 'АБВ'[(data.world || 1) - 1];
         continueBtn.textContent = `↻ ПРОДОЛЖИТЬ (${tag} · ЭТ.${data.floorNum})`;
         continueBtn.classList.remove('hidden');
       } else {
@@ -2605,7 +2619,7 @@
     if (worldBtn) {
       if (world2Unlocked) {
         worldBtn.classList.remove('hidden');
-        worldBtn.textContent = world === 2 ? 'МИР 2: 200 ЭТ. ✓' : 'МИР 2: 200 ЭТ.';
+        worldBtn.textContent = `МИР ${world} · ${worldFloors[world]} ЭТ. ▶`;
       } else {
         worldBtn.classList.add('hidden');
       }
@@ -2622,8 +2636,9 @@
     kills = data.kills || 0;
     campaignStartLocation = LOCATIONS.some(loc => loc.id === data.campaignStartLocation) ? data.campaignStartLocation : 'house';
     for (const id of Object.keys(upgrades)) upgrades[id] = data.upgrades?.[id] ?? 0;
-    world = data.world === 2 ? 2 : 1;
-    world2Unlocked = world2Unlocked || !!data.world2Unlocked || world === 2;
+    world = [2, 3].includes(data.world) ? data.world : 1;
+    world3Unlocked ||= !!data.world3Unlocked || world === 3;
+    world2Unlocked = world2Unlocked || !!data.world2Unlocked || world >= 2;
     restoreLoadout(data.selectedMask, data.selectedWeapon, data.selectedAbility);
     pendingTape = !!data.pendingTape;
     storyComplete = false;
@@ -2641,7 +2656,7 @@
     state = 'playing';
     document.body.classList.add('no-cursor');
     syncTouchVisibility();
-    if (world !== 2 || !world2Unlocked) {
+    if (world === 1 || !world2Unlocked) {
       if (PIECE_MAP[selectedMask]?.world === 2) {
         selectedMask = 'pawn';
         selectedWeapon = 'pawn';
@@ -2794,7 +2809,8 @@
     const cx = clamp(tx, p.r + 24, MAP_W - p.r - 24);
     const cy = clamp(ty, p.r + 24, MAP_H - p.r - 24);
     const isClear = (x, y) => {
-      const checks = [[0, 0], [p.r, 0], [-p.r, 0], [0, p.r], [0, -p.r]];
+      const checks = [[0, 0], [p.r, 0], [-p.r, 0], [0, p.r], [0, -p.r],
+        [p.r, p.r], [-p.r, p.r], [p.r, -p.r], [-p.r, -p.r]];
       for (const [ox, oy] of checks) {
         if (isWallTile(Math.floor((x + ox) / TILE), Math.floor((y + oy) / TILE))) return false;
       }
@@ -2802,9 +2818,10 @@
     };
     if (isClear(cx, cy)) return { x: cx, y: cy };
     // Spiral search outward for nearest free floor tile on the other side!
+    const direction = Math.atan2(ty - p.y, tx - p.x);
     for (let rad = 6; rad <= 60; rad += 6) {
       for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
+        const a = direction + (i / 12) * Math.PI * 2;
         const nx = clamp(cx + Math.cos(a) * rad, p.r + 24, MAP_W - p.r - 24);
         const ny = clamp(cy + Math.sin(a) * rad, p.r + 24, MAP_H - p.r - 24);
         if (isClear(nx, ny)) return { x: nx, y: ny };
@@ -2907,7 +2924,7 @@
     if (coinsEl) coinsEl.textContent = `🪙 ${bankCoins}`;
     if (selMapVal) {
       selMapVal.textContent = LOCATION_MAP[startLocation].name;
-      document.getElementById('mapCaption').textContent = world===2 ? 'КАРТА WI-FI' : 'СТАРТОВАЯ КАРТА';
+      document.getElementById('mapCaption').textContent = world>=2 ? 'КАРТА WI-FI' : 'СТАРТОВАЯ КАРТА';
     }
     const miniC = document.getElementById('menuMiniPieceCanvas');
     if (miniC) {
@@ -2993,7 +3010,7 @@
     updatePieceBarUI();
   }
 
-  const getActivePieces = () => (training || (world === 2 && world2Unlocked)) ? PIECES : CLASSIC_PIECES;
+  const getActivePieces = () => (training || (world >= 2 && world2Unlocked)) ? PIECES : CLASSIC_PIECES;
 
   function buildUI() {
     pieceBar.innerHTML = '';
@@ -3743,14 +3760,70 @@
     ['ПЕРЕКРЁСТОК','#ff5544','#462134',[[12,1,4,5],[12,11,4,5],[4,7,6,3],[18,7,6,3],[5,3,2,1,'C'],[21,13,2,1,'C']]],
     ['ПОРТ','#4bfff5','#153a49',[[3,3,2,4,'B'],[8,4,5,2,'D'],[16,2,2,7,'B'],[21,5,4,2,'D'],[5,10,6,3,'D'],[14,12,6,2,'B'],[23,10,2,5,'B']]],
     ['ОРБИТА','#ff73ee','#39203c',[[5,3,17,1],[5,4,1,10],[6,13,17,1],[22,6,1,7],[10,7,9,1],[10,8,1,3],[11,10,5,1]]],
-  ].map(([name,wallTop,t1,blocks]) => {
+  ].map(buildArena);
+
+  function buildArena([name,wallTop,t1,blocks]) {
     const grid=Array.from({length:MAP_ROWS},(_,y)=>Array.from({length:MAP_COLS},(_,x)=>
       !x || !y || x===MAP_COLS-1 || y===MAP_ROWS-1 ? '#' : '.'));
     for(const [x,y,w,h,tile='#'] of blocks)
       for(let i=y;i<y+h;i++) grid[i].fill(tile,x,x+w);
     grid[8][2]='P';
     return {name,map:grid.map(row=>row.join('')),palette:{name,wallTop,t1,t2:'#151729',bg:'#090b18',wall:'#080812'}};
-  });
+  }
+
+  // Each plan describes three bands of cover. Leave a route around every block.
+  const arenaPlans = [
+    ['ПАССАЖ','ТУРБИНЫ','ПЕРЕПЛЁТ', 'LHHHJ .V.V. 7HHHF'],
+    ['КИНОЗАЛ','АМФИТЕАТР','СУД', '.HHH. H...H .L-J.'],
+    ['ДОКИ','ШЛЮЗЫ','ПРИЧАЛ ТЕНЕЙ', 'V.V.V .V.V. V.V.V'],
+    ['РЫНОК','АНГАР','МЕНЯЛЫ', 'B..LB .B.B. BJ..B'],
+    ['МУЗЕЙ','КОНТУР','ХРАНИЛИЩЕ', 'LHHHJ V.B.V 7HHHF'],
+    ['АТРИУМ','ПЛАТФОРМА','КУПОЛ', '.L.J. H.B.H .7.F.'],
+    ['ПАРКИНГ','СОРТИРОВКА','РЯДЫ ИМЁН', 'HH.HH .HHH. HH.HH'],
+    ['ПЕРРОН','ВИАДУК','ПЕРЕПРАВА', 'L.V.J .H.H. 7.V.F'],
+    ['СКВЕР','КРИСТАЛЛ','ЗЕРКАЛА', 'B.B.B .L.J. B.H.B'],
+    ['КРЫШИ','АНТЕННЫ','КОЛОКОЛЬНЯ', 'L..BV .H.V. BJ..H'],
+    ['МАСТЕРСКАЯ','ПРЕСС','ПЕЧАТЬ', 'H.B.H V.L.V .B.J.'],
+    ['АПТЕКА','ЛАБОРАТОРИЯ','ЧЕРНИЛА', '.V.HB LJ.7F BH.V.'],
+    ['БАНК','СЕЙФ','ЗАЛОГ', 'LH.HJ .VBV. 7H.HF'],
+    ['ТУННЕЛЬ','РАЗЛОМ','ГРАНИЦА', 'HV.HH ..V.. HH.VH'],
+    ['ФОНТАН','ОХЛАДИТЕЛЬ','ЧАША', 'B.L.B .HBH. B.F.B'],
+    ['ЛИФТЫ','ШАХТЫ','СПУСК', 'V.B.V VL.JV .7.F.'],
+    ['БУЛЬВАР','ТРАССА','ШЕСТВИЕ', 'J.J.J H...H 7.7.7'],
+    ['ВОКЗАЛ','ПЕРЕГОН','ОБРАТНЫЙ ПУТЬ', 'HHL.V B...B V.FHH'],
+    ['РАТУША','БАСТИОН','ПАЛАТА', 'L.B.J V.H.V 7.B.F'],
+    ['ПЛОЩАДЬ','ЯДРО','ПОСЛЕДНИЙ ЛИСТ', 'LB.BJ ..H.. 7B.BF'],
+  ];
+  function campaignArena(side, index) {
+    const plan = arenaPlans[index];
+    const blocks = [];
+    const tile = ['#', 'S', 'B', 'C'][side];
+    const rows = plan[3].split(' ');
+    if (side === 2) rows.reverse();
+    if (side === 3) rows.push(rows.shift());
+    rows.forEach((row, band) => {
+      [...row].forEach((shape, column) => {
+        if (shape === '.') return;
+        const x = 3 + 5 * column - (side === 3 && band === 1 && column > 0 ? 1 : 0);
+        const y = 2 + 5 * band + (side === 2 && column % 2 ? 1 : 0);
+        const width = side === 2 ? 4 : 3;
+        const height = side === 1 ? 2 : 3;
+        if (shape === 'B') blocks.push([x, y, width - 1, height, tile]);
+        else if (shape === 'H') blocks.push([x, y + 1, width, side === 3 ? 2 : 1, tile]);
+        else if (shape === 'V') blocks.push([x + 1, y, side === 2 ? 2 : 1, height]);
+        else {
+          const right = shape === 'J' || shape === 'F';
+          const bottom = shape === '7' || shape === 'F';
+          blocks.push([x, y + (bottom ? height - 1 : 0), width, 1]);
+          blocks.push([x + (right ? width - 1 : 0), y, 1, height]);
+        }
+      });
+    });
+    const colors = [null, ['#ff945c','#412039'], ['#54f6d9','#143b4d'], ['#edbaff','#3c204e']][side];
+    const accent = index % 2 ? colors[0] : ['','#ffd45b','#70caff','#ff6094'][side];
+    return buildArena([plan[side - 1], accent, colors[1], blocks]);
+  }
+  const newArenas = [null, ...[1,2,3].map(side => arenaPlans.map((_, i) => campaignArena(side, i)))];
 
   function loadFloor(num, isRetry = false) {
     floorNum = num;
@@ -3766,10 +3839,16 @@
     const offset = LOCATIONS.findIndex(loc => loc.id === campaignStartLocation);
     // Exclude every tenth floor (duel) from the arena rotation.
     const battleIndex = num - 1 - Math.floor((num - 1) / 10);
-    const picked = allFloors[(battleIndex + Math.max(0, offset)) % allFloors.length];
+    const legacy = world === 1 ? allFloors : secondWorld;
+    const added = newArenas[world];
+    const slot = battleIndex % (world === 3 ? added.length : legacy.length + added.length);
+    const oldMap = world < 3 && slot % 3 === 0 && slot / 3 < legacy.length;
+    const index = world === 3 ? slot : slot - Math.min(legacy.length, Math.ceil(slot / 3));
+    const picked = allFloors[(Math.floor(slot / 3) + Math.max(0, offset)) % allFloors.length];
     const loc = training ? LOCATION_MAP.club : picked.loc;
-    const floorDef = training ? loc.floors[0] : world === 2
-      ? secondWorld[battleIndex % secondWorld.length] : picked.floorDef;
+    let floorDef = added[index];
+    if (oldMap) floorDef = world === 1 ? picked.floorDef : secondWorld[slot / 3];
+    if (training) floorDef = loc.floors[0];
     selectedLocation = loc.id;
     palette = floorDef.palette;
     currentMap = training ? trainingMap : floorDef.map;
@@ -3822,6 +3901,7 @@
     const weapon = training?.weaponId || selectedWeapon;
     const magazine = magazineSize(weapon);
     player = {
+      rush: { charge: 0, left: 0, grazes: 0, hurt: false },
       x: px,
       y: py,
       vx: 0,
@@ -3894,7 +3974,7 @@
     const types = ['pawn', 'pawn', 'rook', 'bishop', 'knight'];
     if (num >= 2) types.push('rook', 'bishop', 'knight');
     if (num >= 3) types.push('king');
-    if (world === 2) {
+    if (world >= 2) {
       types.push('archbishop', 'chancellor', 'superknight', 'rose', 'unicorn', 'wfa');
     }
 
@@ -3904,8 +3984,8 @@
       [valid[i], valid[j]] = [valid[j], valid[i]];
     }
 
-    // Final boss floor: 100 in World 1, 200 in World 2!
-    const maxFloor = world === 2 ? 200 : 100;
+    // Each campaign ends with a chess duel.
+    const maxFloor = worldFloors[world];
     isDuelFloor = (num % 10 === 0);
     resize();
     if (num === maxFloor && !isRetry) {
@@ -3951,8 +4031,10 @@
     updatePieceBarUI();
     updateHUD(true);
     const subBanner = floorMutator ? `${floorMutator.name}: ${floorMutator.desc}` : `${floorDef.name} · ${total} ВРАГОВ`;
-    const worldTag = world === 2 ? `${floorDef.name} · ${num}/200` : `${loc.name} · ЭТ.${num}/100`;
-    showBanner(worldTag, isRetry ? 'ДУБЛЬ ДВА' : subBanner);
+    const worldTag = `${floorDef.name || loc.name} · ${num}/${maxFloor}`;
+    const intro = num === 1 && !floorMutator && !training && !coop && !survival;
+    const hint = intro ? 'БЛИЦ · УБИЙСТВО +1 · УВОРОТ +2' : subBanner;
+    showBanner(worldTag, isRetry ? 'ДУБЛЬ ДВА' : hint);
   }
 
   // ==================== REAL CHESS ENDGAME DUEL (every 10th floor!) ====================
@@ -4419,7 +4501,7 @@
   }
 
   function secondCampaign() {
-    return world === 2 && !training && !coop && !survival && !isDuelFloor && !bossRushMode;
+    return world >= 2 && !training && !coop && !survival && !isDuelFloor && !bossRushMode;
   }
   function spawnEnemy(type, x, y) {
     const baseHp = {
@@ -4877,6 +4959,14 @@
 
   let reloadPending = false;
   function applyBrowserUpdate() {
+    if (reloadPending && state === 'playing' && !document.getElementById('browserUpdateNotice')) {
+      const notice = document.createElement('div');
+      notice.id = 'browserUpdateNotice';
+      notice.setAttribute('role', 'status');
+      notice.textContent = 'Обновление готово · применится в меню';
+      document.body.append(notice);
+      setTimeout(() => { notice.hidden = true; }, 4000);
+    }
     if (!reloadPending || document.hidden || state !== 'menu' || coop ||
         menuOverlay.classList.contains('hidden') ||
         document.querySelector('.overlay:not(#menuOverlay):not(.hidden)')) return;
@@ -5297,7 +5387,7 @@
     const wId = player.weaponId || player.pieceId;
     const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
     const maxMag = magazineSize(wId);
-    if (player.ammo >= maxMag) return;
+    if (player.ammo >= maxMag || player.rush?.left > 0) return;
     player.maxAmmo = maxMag;
     player.reloadDur = bossRushMode ? .85 : cfg.time * Math.pow(.88, upgrades.spd) * Math.pow(.88, upgrades.weaponMag || 0);
     player.reloading = player.reloadDur;
@@ -5314,7 +5404,7 @@
     p.maxAmmo = magazineSize(wId);
     p.ammo = Math.min(p.ammo, p.maxAmmo);
     if (p.reloading > 0) return;
-    if (p.ammo <= 0) { startReload(); return; }
+    if (p.ammo <= 0 && !(p.rush?.left > 0)) { startReload(); return; }
     const ang = p.angle;
     const mx = p.x + Math.cos(ang) * 9;
     const my = p.y + Math.sin(ang) * 9;
@@ -5464,7 +5554,7 @@
       }
     }
 
-    p.ammo = Math.max(0, p.ammo - 1);
+    if (!(p.rush?.left > 0)) p.ammo = Math.max(0, p.ammo - 1);
     p.fireCd = (floorMutator && floorMutator.id === 'bullet') ? cd * 0.72 : cd;
     p.recoil = 1.0;
     p.muzzleFlash = 0.085;
@@ -5490,7 +5580,9 @@
 
   function jumpForward(p, angle, range, kind, remaining = 1) {
     const target = findLandingOverWall(p, p.x + Math.cos(angle) * range, p.y + Math.sin(angle) * range);
-    const duration = kind === 'superknight' ? .36 : .28;
+    const duration = { unicorn: .46, knight: .39, superknight: .36 }[kind] || .28;
+    p.vx = p.vy = 0;
+    spawnPixels(p.x, p.y, PIECE_MAP[kind].accent, 7, 55);
     p.jump = { sx: p.x, sy: p.y, tx: target.x, ty: target.y, t: 0, dur: duration, kind, angle, range, remaining };
     p.invuln = Math.max(p.invuln, duration + .06);
   }
@@ -5551,7 +5643,7 @@
       p.dash = { vx: dx * 290, vy: dy * 290, t: 0.16, dmg: 0 };
       p.invuln = Math.max(p.invuln, 0.25);
     } else if (abId === 'knight' || abId === 'archbishop') {
-      jumpForward(p, p.angle, 68, abId);
+      jumpForward(p, p.angle, abId === 'knight' ? 78 * pieceBuffs.jumpMul : 68, abId);
     } else if (abId === 'superknight') {
       jumpForward(p, p.angle, 120, abId);
     } else if (abId === 'wfa') {
@@ -5589,17 +5681,7 @@
       if (cleared > 0) addPopup(p.x, p.y - 10, `-${cleared}`, '#19f0e8');
       shake = Math.max(shake, 5.5);
     } else if (abId === 'unicorn') {
-      const target = findLandingOverWall(p, p.x + dx * 86, p.y + dy * 86);
-      spawnPixels(p.x, p.y, spec.accent, 8, 65);
-      Object.assign(p, target);
-      for (const e of enemies) {
-        if (dist(p.x, p.y, e.x, e.y) < 34 && (isDuelFloor || hasLineOfSight(p.x, p.y, e.x, e.y))) {
-          e.stun = Math.max(e.stun, .85);
-          damageEnemy(e, 25, Math.atan2(e.y - p.y, e.x - p.x));
-        }
-      }
-      p.invuln = Math.max(p.invuln, 0.35);
-      spawnPixels(p.x, p.y, spec.accent, 8, 65);
+      jumpForward(p, p.angle, 106, abId);
     } else if (abId === 'joker') {
       // Blink teleport + leave explosive decoy burst behind!
       const sPow = 1 + (upgrades.skillPow || 0) * 0.25;
@@ -5650,6 +5732,39 @@
       addPopup(p.x, p.y - 10, cleared > 0 ? `ЭМП -${cleared}` : 'ЭМП!', '#19f0e8');
       shake = Math.max(shake, 7);
     }
+  }
+
+  // Only campaign arena fighters have a rush meter.
+  function chargeRush(amount) {
+    const rush = player?.rush;
+    if (!rush || rush.left > 0 || player.hp <= 0 || coop || training || survival) return;
+    rush.charge += amount;
+    if (rush.charge < 5) return;
+    rush.charge = 0;
+    rush.left = 3;
+    player.reloading = 0;
+    player.ammo = player.maxAmmo;
+    addShockwave(player.x, player.y, '#ffe24a', 46);
+    addPopup(player.x, player.y - 20, 'БЛИЦ · БЕЗ ЛИМИТА', '#ffe24a');
+    sfx.tone('triangle', 420, 960, .18, .09);
+  }
+
+  function checkGraze(b) {
+    const rush = player?.rush;
+    if (!rush || b.grazed || player.invuln > 0 || player.jump || player.hp <= 0 ||
+        coop || training || survival || state !== 'playing') return;
+    const dx = b.x - player.x, dy = b.y - player.y;
+    const radius = player.r + b.r;
+    const distance2 = dx * dx + dy * dy;
+    if (distance2 > (radius + 7) ** 2 || distance2 < radius ** 2) return;
+    // Count only a projectile that passed the player and is moving away.
+    if (dx * b.vx + dy * b.vy <= 0 || !hasLineOfSight(player.x, player.y, b.x, b.y)) return;
+    b.grazed = true;
+    rush.grazes++;
+    score += 100;
+    if (combo > 0) comboTimer = Math.min(2.8, comboTimer + .6);
+    addPopup(b.x, b.y - 9, 'УВОРОТ +100', '#73eaff');
+    chargeRush(2);
   }
 
   function damageEnemy(e, dmg, hitAngle, breaksShield = false) {
@@ -5723,6 +5838,7 @@
       kills++;
       combo++;
       comboTimer = 2.8;
+      chargeRush(1);
       const mult = getComboMultiplier(combo);
       const upgScoreMul = 1 + (e.upgradeLvl || 0) * 0.5;
       const pts = Math.round(e.score * upgScoreMul) * mult;
@@ -5832,6 +5948,7 @@
       refreshTrainingStats();
       return;
     }
+    if (player.rush) player.rush.hurt = true;
     const mutIn = (floorMutator && floorMutator.id === 'gambit') ? 2 : 1;
     const dmg = Math.max(1, Math.round(amount * mutIn));
     player.hp = Math.max(0, player.hp - dmg);
@@ -6151,12 +6268,16 @@
       }
       if (stageClearTimer === 0) {
         sfx.clear();
+        const perfect = player.rush && !player.rush.hurt && floorKillCount > 0;
+        if (perfect) score += 1000;
         saveGame();
         if (mission && !mission.result) missionHud.hidden = true;
         if (!coop && !training && floorNum % 5 === 0) {
           showRewardChest();
         } else {
-          showBanner('ЭТАЖ ЗАЧИЩЕН!', `ДАЛЕЕ: ЭТАЖ ${floorNum + 1}`);
+          const title = perfect ? 'БЕЗ УРОНА! +1000' : 'ЭТАЖ ЗАЧИЩЕН!';
+          const dodges = player.rush?.grazes || 0;
+          showBanner(title, `УВОРОТЫ ${dodges} · ДАЛЕЕ ЭТАЖ ${floorNum + 1}`);
         }
       }
       stageClearTimer += dt;
@@ -6180,7 +6301,8 @@
     p.energy = Math.min(p.maxEnergy, p.energy + 12 * dt);
     if (p.invuln > 0) p.invuln -= dt;
     if (p.flash > 0) p.flash -= dt;
-    if (p.fireCd > 0) p.fireCd -= dt;
+    if (p.rush?.left > 0) p.rush.left = Math.max(0, p.rush.left - dt);
+    if (p.fireCd > 0) p.fireCd -= dt * (p.rush?.left > 0 ? 1.45 : 1);
     if (p.berserkTimer > 0) p.berserkTimer = Math.max(0, p.berserkTimer - dt);
     if (p.reloading > 0) {
       p.reloading -= dt;
@@ -6228,10 +6350,12 @@
         if (kind === 'archbishop') {
           fireDiagonalBeams(p.x, p.y, 128, 38, '#5cc8ff', true);
         } else {
-          const radius = kind === 'superknight' ? 52 : kind === 'wfa' ? 34 : 42;
-          const damage = kind === 'wfa' ? 28 : 44;
-          addShockwave(p.x, p.y, '#19f0e8', radius);
+          const unicorn = kind === 'unicorn';
+          const radius = kind === 'superknight' ? 52 : unicorn || kind === 'wfa' ? 34 : 42;
+          const damage = unicorn ? 25 : kind === 'wfa' ? 28 : 44;
+          addShockwave(p.x, p.y, PIECE_MAP[kind].accent, radius);
           for (const e of enemies) {
+            if (unicorn && !isDuelFloor && !hasLineOfSight(p.x, p.y, e.x, e.y)) continue;
             if (dist(p.x, p.y, e.x, e.y) < radius) {
               e.stun = Math.max(e.stun, .85);
               damageEnemy(e, damage, Math.atan2(e.y - p.y, e.x - p.x));
@@ -6730,6 +6854,7 @@
           }
         } else b.y = ny;
 
+        if (b.team === 'enemy') checkGraze(b);
         if (b.team === 'player') {
           let remove = false;
           const ang = Math.atan2(b.vy, b.vx);
@@ -6915,13 +7040,13 @@
     if (force || floorNum !== _lastFloor) {
       _lastFloor = floorNum;
       const loc = LOCATION_MAP[selectedLocation] || LOCATIONS[0];
-      const maxF = world === 2 ? 200 : 100;
+      const maxF = worldFloors[world];
       floorText.textContent = training
         ? 'ТРЕНИРОВКА'
         : survival
           ? `В.${survival.wave}${survival.bestWave > 0 ? ' · РЕК ' + survival.bestWave : ''}`
-          : world === 2
-            ? `М2·${floorNum}/${maxF}`
+          : world >= 2
+            ? `М${world}·${floorNum}/${maxF}`
             : `${loc.name}·${floorNum}`;
     }
     if (force || score !== _lastScore) {
@@ -6938,7 +7063,7 @@
         if (ammoBtn.textContent !== 'ПЕРЕЗАР...') ammoBtn.textContent = 'ПЕРЕЗАР...';
         ammoBtn.classList.add('reloading');
       } else {
-        const ammoLabel = `${player.ammo}/${player.maxAmmo}`;
+        const ammoLabel = player.rush?.left > 0 ? `∞ ${Math.ceil(player.rush.left)}с` : `${player.ammo}/${player.maxAmmo}`;
         if (ammoBtn.textContent !== ammoLabel) ammoBtn.textContent = ammoLabel;
         ammoBtn.classList.remove('reloading');
       }
@@ -7807,13 +7932,62 @@
         ctx.textAlign = 'start';
       }
 
+      if (player?.rush && !coop && !training && !survival) {
+        const rush = player.rush;
+        ctx.save();
+        ctx.translate(Math.round(player.x), Math.round(player.y));
+        const active = rush.left > 0;
+        ctx.fillStyle = '#100b1e';
+        ctx.fillRect(-13, 10, 26, 5);
+        ctx.fillStyle = active ? '#ffe24a' : '#73eaff';
+        if (active) {
+          ctx.fillRect(-12, 11, Math.ceil(24 * rush.left / 3), 3);
+          ctx.strokeStyle = '#ffe24a';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rush.left / 3);
+          ctx.stroke();
+        } else {
+          for (let i = 0; i < 5; i++) {
+            ctx.fillStyle = i < rush.charge ? '#73eaff' : '#493858';
+            ctx.fillRect(-12 + i * 5, 11, 4, 3);
+          }
+        }
+        if (enemies.length === 1 && !pendingSpawns.length) {
+          const enemy = enemies[0];
+          const dx = enemy.x - player.x, dy = enemy.y - player.y;
+          if (dx * dx + dy * dy > 90 * 90) {
+            ctx.rotate(Math.atan2(dy, dx));
+            ctx.fillStyle = '#ffe24a';
+            ctx.beginPath();
+            ctx.moveTo(32, 0);
+            ctx.lineTo(23, -5);
+            ctx.lineTo(25, 0);
+            ctx.lineTo(23, 5);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
       // Player (hidden once shattered during death animation)
       if (player) {
         const downedP1 = player.hp <= 0;
         const walkHop = !downedP1 && player.isMoving && !player.jump ? Math.abs(Math.sin(player.walkCycle)) * (player.isSprinting ? 4.2 : 2.6) : 0;
         const walkTilt = !downedP1 && player.isMoving && !player.jump ? Math.sin(player.walkCycle) * (player.isSprinting ? 0.22 : 0.13) : Math.sin(time * 3.5) * 0.03;
         const breath = downedP1 || player.isMoving ? 0 : Math.sin(time * 5.2) * 0.05;
-        const lift = (player.jump ? Math.sin(clamp(player.jump.t, 0, 1) * Math.PI) * 14 : 0) + walkHop;
+        const jump = player.jump;
+        const height = jump?.kind === 'unicorn' ? 36 : jump?.kind === 'knight' ? 29 : 14;
+        const lift = jump ? 4 * height * jump.t * (1 - jump.t) : walkHop;
+        if (jump) {
+          ctx.save();
+          ctx.strokeStyle = PIECE_MAP[jump.kind]?.accent || '#19f0e8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(jump.tx, jump.ty, 9 + 8 * (1 - jump.t), 6, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         const recX = -Math.cos(player.angle) * player.recoil * 2.2;
         const recY = -Math.sin(player.angle) * player.recoil * 2.2;
         const blink = player.invuln > 0 && Math.floor(time * 20) % 2 === 0;
@@ -8187,12 +8361,12 @@
     else if (e.code === 'Digit4') selectPiece('rook');
     else if (e.code === 'Digit5') selectPiece('queen');
     else if (e.code === 'Digit6') selectPiece('king');
-    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit7') selectPiece('archbishop');
-    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit8') selectPiece('chancellor');
-    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit9') selectPiece('superknight');
-    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Digit0') selectPiece('rose');
-    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Minus') selectPiece('unicorn');
-    else if ((training || (world === 2 && world2Unlocked)) && e.code === 'Equal') selectPiece('wfa');
+    else if ((training || (world >= 2 && world2Unlocked)) && e.code === 'Digit7') selectPiece('archbishop');
+    else if ((training || (world >= 2 && world2Unlocked)) && e.code === 'Digit8') selectPiece('chancellor');
+    else if ((training || (world >= 2 && world2Unlocked)) && e.code === 'Digit9') selectPiece('superknight');
+    else if ((training || (world >= 2 && world2Unlocked)) && e.code === 'Digit0') selectPiece('rose');
+    else if ((training || (world >= 2 && world2Unlocked)) && e.code === 'Minus') selectPiece('unicorn');
+    else if ((training || (world >= 2 && world2Unlocked)) && e.code === 'Equal') selectPiece('wfa');
   });
 
   window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -8896,8 +9070,8 @@
   if (ammoBtn) ammoBtn.addEventListener('click', () => { sfx.unlock(); startReload(); });
   if (continueBtn) continueBtn.addEventListener('click', continueGame);
   if (worldBtn) worldBtn.addEventListener('click', () => {
-    world = world === 2 ? 1 : 2;
-    if (world !== 2 && [selectedMask,selectedWeapon,selectedAbility].some(id=>PIECE_MAP[id]?.world === 2)) {
+    world = world % (world3Unlocked ? 3 : 2) + 1;
+    if (world === 1 && [selectedMask,selectedWeapon,selectedAbility].some(id=>PIECE_MAP[id]?.world === 2)) {
       selectedMask = 'pawn';
       selectedWeapon = 'pawn';
       selectedAbility = 'pawn';

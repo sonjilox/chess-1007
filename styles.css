@@ -3161,7 +3161,7 @@ body[data-fingers="3"] .touch-row-top {bottom:calc(var(--thumb-bottom) + clamp(5
   padding: 16px !important;
 }
 #menuOverlay .hm-center {
-  width: min(92vw, 420px) !important;
+  width: min(100%, 420px) !important;
   max-width: 420px !important;
   margin: 0 auto !important;
   display: flex !important;
@@ -3295,4 +3295,59 @@ body[data-fingers="3"] .touch-row-top {bottom:calc(var(--thumb-bottom) + clamp(5
   #menuOverlay .hm-logo { font-size: clamp(28px, 7vw, 44px) !important; }
   #menuOverlay .hm-list { gap: 1px !important; margin-top: 4px !important; }
   #menuOverlay .hm-item { padding: 3px 10px !important; font-size: 13px !important; }
+}
+
+#browserUpdateNotice {
+  position: fixed;
+  top: max(18%, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: max-content;
+  max-width: 86vw;
+  padding: .45em .8em;
+  background: #160d22;
+  color: #a9fff2;
+  border: 1px solid currentColor;
+  font: 600 clamp(11px, 2vw, 15px) monospace;
+  pointer-events: none;
+}
+
+/* Keep the menu axis independent of safe insets and older asymmetric layouts. */
+#menuOverlay .hm-center {
+  padding: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  justify-content: flex-start !important;
+  overflow-y: auto;
+  scrollbar-width: none;
+  transform: none !important;
+}
+#menuOverlay .hm-profile { margin-top: auto !important; }
+#menuOverlay .hm-list {
+  flex: 0 0 auto;
+  margin: 0 auto auto !important;
+  padding: 0 !important;
+}
+#menuOverlay .hm-list > .hm-item {
+  width: 100% !important;
+  margin-inline: auto !important;
+  flex: none;
+  align-items: center;
+  text-align: center !important;
+  box-sizing: border-box;
+}
+#menuOverlay .hm-preview-label { justify-content: center; }
+#menuOverlay .hm-cycle-text { flex: 0 1 auto; text-align: center; }
+#menuOverlay .hm-list > [hidden] { display: none !important; }
+@media (max-height: 640px) {
+  #menuOverlay .hm-profile { margin-bottom: 0 !important; }
+  #menuOverlay .hm-logo { font-size: 30px !important; flex-direction: row !important; }
+  #menuOverlay .hm-logo span { margin: 0 0 0 8px !important; }
+  #menuOverlay .hm-list > .hm-item {
+    min-height: 25px !important;
+    padding-block: 3px !important;
+    font-size: 13px !important;
+  }
+  #menuOverlay .hm-preview-label { display: none !important; }
 }
