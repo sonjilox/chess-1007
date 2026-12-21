@@ -5984,9 +5984,7 @@
       }
       return;
     }
-    const keyFire = keys.has('KeyE') || keys.has('KeyJ') || keys.has('KeyF') || keys.has('KeyZ') || touchState.fire;
-    const isFiringNow = mouse.down || keyFire;
-    if (isFiringNow) {
+    if (firingInput()) {
       fireHoldTime += dt;
       if ((!fireLatched || coop || inFirstPerson()) && p.fireCd <= 0) {
         fireWeapon();
@@ -6687,28 +6685,67 @@
     });
     surface.addEventListener('pointermove', e => {
       if (!inFirstPerson() || state !== 'playing') return;
-      if (e.pointerType === 'mouse') heading += e.movementX * .005 * settings.sensitivity / 100;
+      if (e.pointerType === 'mouse') turnCamera(e.movementX * .005 * settings.sensitivity / 100);
       else if (drag?.id === e.pointerId) {
-        heading += (e.clientX - drag.x) * 4.8 / viewW * settings.sensitivity / 100;
+        turnCamera((e.clientX - drag.x) * 4.8 / viewW * settings.sensitivity / 100);
         drag.x = e.clientX;
       }
     });
     surface.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) drag = null; });
   }
-  // Aim assistance only steers projectiles inside a small visible cone.
-  function cameraAim() {
-    let best = .105, angle = heading;
-    if (!settings.aimAssist) return angle;
-    for (const e of enemies) {
-      if (e.hp<=0) continue;
-      const delta = Math.atan2(e.y-player.y,e.x-player.x) - heading;
-      const gap = Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
-      if (gap < best && hasLineOfSight(player.x,player.y,e.x,e.y)) {
-        best=gap;
-        angle=heading+delta;
+  let lockedEnemy = null, manualUntil = 0;
+  function turnCamera(delta) {
+    if (!delta) return;
+    heading += delta;
+    manualUntil = time + .5;
+    lockedEnemy = null;
+  }
+  function firingInput() {
+    return touchState.fire || mouse.down || keys.has('KeyE') || keys.has('KeyJ') || keys.has('KeyF') || keys.has('KeyZ');
+  }
+  function angleGap(a,b) {
+    return Math.atan2(Math.sin(a-b),Math.cos(a-b));
+  }
+  // Check every crossed tile, including thin slices of cover near corners.
+  function clearShot(e) {
+    const dx=e.x-player.x, dy=e.y-player.y;
+    let x=Math.floor(player.x/TILE), y=Math.floor(player.y/TILE);
+    const sx=Math.sign(dx), sy=Math.sign(dy);
+    let tx=dx ? ((x+(dx>0))*TILE-player.x)/dx : Infinity;
+    let ty=dy ? ((y+(dy>0))*TILE-player.y)/dy : Infinity;
+    while (Math.min(tx,ty)<1) {
+      if (tx<ty) { x+=sx; tx+=TILE/Math.abs(dx); }
+      else { y+=sy; ty+=TILE/Math.abs(dy); }
+      if (isWallTile(x,y)) return false;
+    }
+    return true;
+  }
+  function updateCameraLock(dt) {
+    const previous=lockedEnemy;
+    lockedEnemy=null;
+    if (!settings.aimAssist || time<manualUntil || coop?.finished) return;
+    const firing=firingInput();
+    let best=Infinity, turn=0;
+    for(const e of enemies) {
+      if(e.hp<=0) continue;
+      const dx=e.x-player.x, dy=e.y-player.y;
+      const delta=angleGap(Math.atan2(dy,dx),heading);
+      // Only turn outside the field of view when the player asks to shoot.
+      if(!firing && Math.abs(delta)>settings.fov*Math.PI/360) continue;
+      const score=(Math.hypot(dx,dy)+Math.abs(delta)*68)*(e===previous ? .55 : 1);
+      if(score<best && clearShot(e)) {
+        best=score;
+        lockedEnemy=e;
+        turn=delta;
       }
     }
-    return angle;
+    const speed=firing?10:4;
+    heading+=clamp(turn*(1-Math.exp(-(firing?18:8)*dt)),-speed*dt,speed*dt);
+  }
+  function cameraAim() {
+    if (lockedEnemy?.hp>0 && clearShot(lockedEnemy))
+      return Math.atan2(lockedEnemy.y-player.y,lockedEnemy.x-player.x);
+    return heading;
   }
   function relativeMove(x,y) {
     x -= Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
@@ -6856,7 +6893,8 @@
       for(const a of [-1,1]) for(const b of [-1,1])
         for(let d=4;d<8;d++) rect(mid+a*d,horizon+b*d,2,2,'#ffcd47');
     }
-    for(const offset of [-8,4]){rect(mid+offset,horizon,5,1,'#fff');rect(mid,horizon+offset,1,5,'#fff');}
+    const sight = lockedEnemy?.hp>0 && Math.abs(angleGap(cameraAim(),heading))<.10 ? '#42ffba' : '#fff';
+    for(const offset of [-8,4]){rect(mid+offset,horizon,5,1,sight);rect(mid,horizon+offset,1,5,sight);}
     const point = mission && !mission.result ? mission.points[0] : null;
     const warn = interference && interference.kind!=='shield' ? interference : null;
     function marker(o,col,label) {
@@ -7500,6 +7538,8 @@
     if (activeView) {
       if (cameraPlayer !== player) {
         cameraPlayer = player;
+        lockedEnemy=null;
+        manualUntil=0;
         heading = getAutoAimAngle(player);
         // Start facing a passage when a target is behind a wall.
         if(!hasLineOfSight(player.x,player.y,player.x+40*Math.cos(heading),player.y+40*Math.sin(heading))){
@@ -7512,7 +7552,8 @@
           }
         }
       }
-      heading += (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2.65 * settings.sensitivity / 100;
+      turnCamera((Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2.65 * settings.sensitivity / 100);
+      updateCameraLock(dt);
     }
     update(dt);
     render();
@@ -8575,7 +8616,7 @@
     if (state !== 'playing') return [0, 0, 0, false, false, coop.fireSeq];
     const x = touchState.x + Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
     const y = touchState.y + Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
-    const firing = touchState.fire || mouse.down || ['KeyE', 'KeyJ', 'KeyF', 'KeyZ'].some(key => keys.has(key));
+    const firing = firingInput();
     const move = inFirstPerson() ? relativeMove(x,y) : [x,y];
     return [...move, inFirstPerson() ? cameraAim() : getAutoAimAngle(player), firing,
       touchState.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight'), coop.fireSeq];
