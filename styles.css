@@ -2946,3 +2946,83 @@ body[data-fingers="3"] .touch-row-top {bottom:calc(var(--thumb-bottom) + clamp(5
   color: #4eff8b;
   margin-top: 4px;
 }
+
+/* Survival Mode & Browser Co-op UI */
+.survival-panel { max-width: 660px; width: min(94vw, 660px); }
+.survival-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+@media (max-width: 520px) {
+  .survival-grid { grid-template-columns: 1fr; }
+}
+.survival-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  background: #140822;
+  border: 3px solid #19f0e8;
+  box-shadow: 0 4px 0 #09030f;
+  color: #f4ecff;
+  font-family: "Courier New", monospace;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.1s, background 0.1s;
+}
+.survival-card:hover,
+.survival-card:focus-visible {
+  background: #23103b;
+  border-color: #ffe24a;
+  transform: translateY(-3px);
+  outline: none;
+}
+.survival-count {
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffe24a;
+  line-height: 1;
+}
+.survival-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: #19f0e8;
+  letter-spacing: 1.5px;
+}
+.survival-desc {
+  font-size: 11px;
+  color: #d8c8f0;
+  text-align: center;
+}
+.coop-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.coop-quick-row button { flex: 1 1 140px; }
+.coop-webrtc-box {
+  margin: 10px 0;
+  padding: 10px;
+  background: rgba(25, 240, 232, 0.06);
+  border: 2px solid #19f0e8;
+}
+.coop-kicker {
+  font: 900 11px "Courier New", monospace;
+  color: #19f0e8;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.rtc-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 8px;
+  background: #09030f;
+  color: #4eff8b;
+  border: 2px solid #19f0e8;
+  font: 11px "Courier New", monospace;
+  resize: vertical;
+}

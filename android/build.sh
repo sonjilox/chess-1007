@@ -10,7 +10,7 @@ dest="${1:-android/chess-1007.apk}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{gen,classes,dex,assets/www}
-cp -R index.html game.js arena3d.js styles.css manifest.json icon-192.png audio img "$tmp/assets/www/"
+cp -R index.html game.js styles.css manifest.json icon-192.png audio img "$tmp/assets/www/"
 "$tools/aapt2" compile --dir android/res -o "$tmp/res.zip"
 "$tools/aapt2" link -I "$sdk" --manifest android/AndroidManifest.xml -A "$tmp/assets" \
   --java "$tmp/gen" -o "$tmp/game.apk" "$tmp/res.zip"

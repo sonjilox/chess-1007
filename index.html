@@ -57,7 +57,7 @@
           <span class="px-dot"></span>
           <span id="enemiesLeftText">0</span>
         </div>
-        <button id="viewBtn" class="px-btn-icon" title="Вид от первого лица / сверху (V)">3D</button>
+        <button id="viewBtn" class="px-btn-icon" title="Вид от первого лица / сверху (V)" hidden>3D</button>
         <button id="muteBtn" class="px-btn-icon" title="Звук (M)">🔊</button>
         <button id="pauseBtn" class="px-btn-icon" title="Пауза (P)">II</button>
       </div>
@@ -128,8 +128,9 @@
 
           <button id="worldBtn" class="hm-item hm-world hidden">МИР 2: БОЛЬШИЕ</button>
           <button id="trainingBtn" class="hm-item">ТРЕНИРОВКА</button>
-          <button id="lanMenuBtn" class="hm-item">КО-ОП ПО WI-FI</button>
-          <button id="viewMenuBtn" class="hm-item">ВИД · СВЕРХУ</button>
+          <button id="survivalBtn" class="hm-item">ВЫЖИВАНИЕ</button>
+          <button id="lanMenuBtn" class="hm-item">КО-ОП</button>
+          <button id="viewMenuBtn" class="hm-item" hidden>ВИД · СВЕРХУ</button>
           <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
           <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
           <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
@@ -210,16 +211,61 @@
     <div id="lanOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lanTitle">
       <section class="modal-panel network-panel">
         <button id="closeLanBtn" class="modal-close-x" type="button" aria-label="Закрыть">✕</button>
-        <h2 id="lanTitle">Кооператив по Wi-Fi</h2>
-        <p>Подключите два Android-телефона к одной сети Wi‑Fi или к точке доступа одного из них.</p>
-        <p id="teamKit"></p><button class="px-btn-sec" id="teamEdit">Выбрать бойца и оружие</button>
-        <button id="hostLanBtn" class="px-btn-sec" type="button">Создать комнату</button>
+        <h2 id="lanTitle">Кооператив</h2>
+        <p id="lanIntro">Выберите режим: локально на одном ПК, через WebRTC-код в браузере или по Wi‑Fi (Android APK).</p>
+        <p id="teamKit"></p>
+        <div class="coop-quick-row">
+          <button class="px-btn-primary" id="localCoopBtn" type="button">Локально (2 игрока)</button>
+          <button class="px-btn-sec" id="teamEdit" type="button">Выбрать бойца</button>
+        </div>
+        <div class="coop-webrtc-box" id="webrtcBox">
+          <div class="coop-kicker">ОНЛАЙН В БРАУЗЕРЕ (WebRTC)</div>
+          <div class="coop-quick-row">
+            <button id="rtcHostBtn" class="px-btn-sec" type="button">Создать код</button>
+            <button id="rtcJoinBtn" class="px-btn-sec" type="button">Ввести код</button>
+          </div>
+          <textarea id="rtcCodeBox" class="rtc-textarea hidden" rows="3" placeholder="Здесь появится код приглашения или вставь код друга..."></textarea>
+          <button id="rtcApplyBtn" class="px-btn-primary hidden" type="button">Применить код</button>
+        </div>
+        <button id="hostLanBtn" class="px-btn-sec" type="button">Wi-Fi: Создать комнату (APK)</button>
         <p id="lanStatus" role="status"></p>
         <form id="lanJoinForm">
           <label>IP ведущего <input id="lanAddress" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="192.168.1.8" required></label>
           <label>Код комнаты <input id="lanCode" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required></label>
           <button class="px-btn-primary" type="submit">Подключиться</button>
         </form>
+      </section>
+    </div>
+
+    <!-- Survival Mode Selector Overlay -->
+    <div id="survivalOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="survivalTitle">
+      <section class="modal-panel survival-panel">
+        <button id="closeSurvivalBtn" class="modal-close-x" type="button" aria-label="Закрыть">✕</button>
+        <div class="modal-kicker">// БЕСКОНЕЧНЫЕ ВОЛНЫ</div>
+        <h2 id="survivalTitle">ВЫЖИВАНИЕ</h2>
+        <p id="survivalBestText" class="shop-cash">РЕКОРД: ВОЛНА 0</p>
+        <div class="survival-grid">
+          <button class="survival-card" data-squad="1" type="button">
+            <span class="survival-count">1</span>
+            <span class="survival-name">ОДИН</span>
+            <span class="survival-desc">Соло против бесконечных волн</span>
+          </button>
+          <button class="survival-card" data-squad="2" type="button">
+            <span class="survival-count">2</span>
+            <span class="survival-name">ДУО</span>
+            <span class="survival-desc">2 друга в одной сети / WebRTC</span>
+          </button>
+          <button class="survival-card" data-squad="3" type="button">
+            <span class="survival-count">3</span>
+            <span class="survival-name">ТРИО</span>
+            <span class="survival-desc">3 друга в одной сети / WebRTC</span>
+          </button>
+          <button class="survival-card" data-squad="4" type="button">
+            <span class="survival-count">4</span>
+            <span class="survival-name">TEAM</span>
+            <span class="survival-desc">Отряд до 4 друзей по сети</span>
+          </button>
+        </div>
       </section>
     </div>
 
@@ -457,7 +503,6 @@
     </div>
   </div>
 
-  <script src="arena3d.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

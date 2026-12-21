@@ -4624,7 +4624,7 @@
       showBanner('ВСЁ ПРОКАЧАНО!', '+$500 · +1500 ОЧКОВ');
       chestWaiting = false;
       saveGame();
-      advanceCampaign();
+      if (!survival) advanceCampaign();
       return;
     }
     // Shuffle and take up to 3 distinct upgrades
@@ -4675,7 +4675,7 @@
     syncTouchVisibility();
     saveGame();
     showBanner(`${u.name} +1`, `УРОВЕНЬ ${upgrades[u.id]}/${u.max}`);
-    advanceCampaign();
+    if (!survival) advanceCampaign();
   }
 
   function closeUpgradeShop() {
@@ -4844,6 +4844,10 @@
 
   function goToMenu() {
     if (coop) stopCoop();
+    if (survival) {
+      survival = null;
+      document.body.classList.remove('survival-mode');
+    }
     if (training) {
       ({ floorNum, selectedLocation, upgrades, cash, score, kills, combo, comboTimer } = training.restore);
       training = null;
@@ -5935,6 +5939,36 @@
       }
     }
 
+    // Endless Survival mode check
+    if (survival) {
+      updateSurvivalAllies(dt);
+      const aliveSquad = 1 + survival.allies.filter(a => a.hp > 0).length;
+      if (enemies.length === 0 && pendingSpawns.length === 0 && !chestWaiting) {
+        survival.nextWave -= dt;
+        if (survival.nextWave <= 0) {
+          const nextW = survival.wave + 1;
+          if (nextW > 1 && (nextW - 1) % 3 === 0) {
+            showRewardChest();
+            survival.pendingNextWave = nextW;
+            survival.nextWave = 0;
+          } else {
+            loadSurvivalWave(nextW);
+          }
+        }
+      }
+      if (survival && !chestWaiting && survival.pendingNextWave) {
+        const nw = survival.pendingNextWave;
+        survival.pendingNextWave = 0;
+        loadSurvivalWave(nw);
+      }
+      const bestTxt = survival.bestWave > 0 ? ` · РЕК ${survival.bestWave}` : '';
+      floorText.textContent = `В.${survival.wave}${bestTxt}`;
+      enemiesLeftText.textContent = String(enemies.length + pendingSpawns.length);
+      if (coopHud) coopHud.textContent = `ОТРЯД ${aliveSquad}/${survival.squadSize}`;
+      updateHUD();
+      return;
+    }
+
     // Floor clear check
     if (enemies.length === 0 && pendingSpawns.length === 0) {
       if (bossRushMode && activeBossDef) {
@@ -6070,10 +6104,10 @@
     } else {
     let mx = touchState.x;
     let my = touchState.y;
-    if (keys.has('KeyW') || keys.has('ArrowUp')) my -= 1;
-    if (keys.has('KeyS') || keys.has('ArrowDown')) my += 1;
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
-    if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
+    if (keys.has('KeyW') || (!survival?.localP2 && keys.has('ArrowUp'))) my -= 1;
+    if (keys.has('KeyS') || (!survival?.localP2 && keys.has('ArrowDown'))) my += 1;
+    if (keys.has('KeyA') || (!survival?.localP2 && keys.has('ArrowLeft'))) mx -= 1;
+    if (keys.has('KeyD') || (!survival?.localP2 && keys.has('ArrowRight'))) mx += 1;
     if (remote) [mx, my] = remote;
     else if (inFirstPerson()) [mx, my] = relativeMove(mx, my);
     if (Math.hypot(mx, my) > 0.1) {
@@ -6537,6 +6571,17 @@
           coopHit(coop.peer, b.dmg || 1);
           bullets.splice(i, 1);
           break;
+        } else if (survival?.allies?.some(a => a.hp > 0 && a.invuln <= 0 && dist(b.x, b.y, a.x, a.y) < a.r + b.r)) {
+          const hitAlly = survival.allies.find(a => a.hp > 0 && a.invuln <= 0 && dist(b.x, b.y, a.x, a.y) < a.r + b.r);
+          if (hitAlly) {
+            hitAlly.hp = Math.max(0, hitAlly.hp - (b.dmg || 1));
+            hitAlly.invuln = 0.65;
+            hitAlly.flash = 0.16;
+            spawnPixels(hitAlly.x, hitAlly.y, '#7dfff0', 6, 70);
+            if (hitAlly.hp <= 0) addPopup(hitAlly.x, hitAlly.y - 14, `${hitAlly.name} ПАЛ`, '#ff5783');
+          }
+          bullets.splice(i, 1);
+          break;
         } else if (!player.jump && dist(b.x, b.y, player.x, player.y) < player.r + b.r) {
           damagePlayer(b.dmg || 1);
           bullets.splice(i, 1);
@@ -6796,24 +6841,21 @@
 
   // The camera shares the collision grid, including destructible cover.
   let firstPerson = false, heading = 0, drag = null, cameraPlayer = null;
-  try { firstPerson = localStorage.getItem('chess1007.camera') === 'first'; } catch {}
-  const inFirstPerson = () => firstPerson && player && !isDuelFloor;
+  const inFirstPerson = () => false;
   const viewButton = document.getElementById('viewBtn');
   const viewMenu = document.getElementById('viewMenuBtn');
   function cameraLabels() {
-    viewMenu.textContent = firstPerson ? 'ВИД · 3D' : 'ВИД · СВЕРХУ';
-    viewButton.textContent = firstPerson ? '2D' : '3D';
-    viewButton.hidden = isDuelFloor;
+    if (viewMenu) viewMenu.hidden = true;
+    if (viewButton) viewButton.hidden = true;
   }
   function switchCamera() {
-    if (isDuelFloor && state !== 'menu') return;
-    firstPerson = !firstPerson;
+    firstPerson = false;
     cameraPlayer = null;
     cameraLabels();
-    try { localStorage.setItem('chess1007.camera', firstPerson ? 'first' : 'top'); } catch {}
-    if (firstPerson && state === 'playing') showBanner('ОБЗОР', 'СВАЙП ПО ЭКРАНУ · МЫШЬ · ← →');
+    try { localStorage.setItem('chess1007.camera', 'top'); } catch {}
   }
-  viewButton.onclick = viewMenu.onclick = switchCamera;
+  if (viewButton) viewButton.onclick = switchCamera;
+  if (viewMenu) viewMenu.onclick = switchCamera;
   cameraLabels();
   for (const surface of [screenCanvas,btnFire]) {
     surface.addEventListener('pointerdown', e => {
@@ -7480,6 +7522,30 @@
           ctx.restore();
         }
         ctx.restore();
+      }
+
+      if (survival?.allies?.length) {
+        for (const a of survival.allies) {
+          if (a.hp <= 0) continue;
+          ctx.fillStyle = a.isP2 ? 'rgba(255, 226, 74, 0.28)' : 'rgba(25, 240, 232, 0.24)';
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = a.isP2 ? '#ffe24a' : '#19f0e8';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          const spr = a.flash > 0 ? FLASH_SPRITES[a.pieceId] : WHITE_SPRITES[a.pieceId];
+          ctx.drawImage(spr, Math.round(a.x - 8), Math.round(a.y - 9), 16, 16);
+          ctx.fillStyle = '#120820';
+          ctx.fillRect(Math.round(a.x - 7), Math.round(a.y - 13), 14, 2);
+          ctx.fillStyle = a.isP2 ? '#ffe24a' : '#4eff8b';
+          ctx.fillRect(Math.round(a.x - 7), Math.round(a.y - 13), Math.round(14 * a.hp / a.maxHp), 2);
+          ctx.font = 'bold 6px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = a.isP2 ? '#ffe24a' : '#7dfff0';
+          ctx.fillText(a.name, Math.round(a.x), Math.round(a.y - 16));
+          ctx.textAlign = 'start';
+        }
       }
 
       if (coop) {
@@ -8608,7 +8674,318 @@
   });
   const lanOverlay = document.getElementById('lanOverlay');
   const lanStatus = document.getElementById('lanStatus');
-  const lanBridge = window.ChessLan;
+  let survival = null;
+  const SURVIVAL_BEST_KEY = 'chess1007.survivalBest';
+  function getSurvivalBest() {
+    try { return Math.max(0, parseInt(localStorage.getItem(SURVIVAL_BEST_KEY) || '0', 10) || 0); } catch { return 0; }
+  }
+  function setSurvivalBest(w) {
+    try { localStorage.setItem(SURVIVAL_BEST_KEY, String(w)); } catch {}
+  }
+  function startSurvival(squadSize = 1, localP2 = false) {
+    const allyDefs = [
+      { pieceId: 'knight', name: localP2 ? 'ИГРОК 2' : 'КОНЬ', color: '#19f0e8', spd: 98, rate: 0.42, dmg: 18 },
+      { pieceId: 'rook', name: 'ЛАДЬЯ', color: '#4eff8b', spd: 88, rate: 0.52, dmg: 22 },
+      { pieceId: 'bishop', name: 'СЛОН', color: '#ffe24a', spd: 102, rate: 0.38, dmg: 16 },
+    ];
+    const allies = [];
+    for (let i = 0; i < squadSize - 1; i++) {
+      const def = allyDefs[i % allyDefs.length];
+      allies.push({
+        ...def,
+        isP2: localP2 && i === 0,
+        x: MAP_W / 2, y: MAP_H / 2, r: 7, angle: 0,
+        hp: 6, maxHp: 6, invuln: 2.0, flash: 0, fireCd: 0.4 + i * 0.15,
+      });
+    }
+    survival = {
+      squadSize, localP2, wave: 0, allies, nextWave: 0, pendingNextWave: 0,
+      bestWave: getSurvivalBest(),
+    };
+    bossRushMode = isDuelFloor = false;
+    stageClearTimer = 0;
+    chestWaiting = false;
+    if (chestPrompt) chestPrompt.classList.add('hidden');
+    if (chestRewardOverlay) chestRewardOverlay.classList.add('hidden');
+    if (survivalOverlay) survivalOverlay.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    lanOverlay.classList.add('hidden');
+    document.body.classList.add('survival-mode', 'no-cursor');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    loadSurvivalWave(1);
+    state = 'playing';
+    releaseControls();
+    resize();
+    syncTouchVisibility();
+    updateHUD(true);
+  }
+  function loadSurvivalWave(wave) {
+    if (!survival) return;
+    survival.wave = wave;
+    if (wave > survival.bestWave) {
+      survival.bestWave = wave;
+      setSurvivalBest(wave);
+    }
+    // Rotate maps across all locations every 2 waves
+    if (wave === 1 || wave % 2 === 1) {
+      const pool = [];
+      for (const l of LOCATIONS) for (const f of l.floors) pool.push({ loc: l, floorDef: f });
+      const pick = pool[(Math.floor((wave - 1) / 2)) % pool.length];
+      selectedLocation = pick.loc.id;
+      palette = pick.floorDef.palette;
+      currentMap = pick.floorDef.map;
+      rebuildMapCache();
+      dctx.clearRect(0, 0, MAP_W, MAP_H);
+      decalRev++;
+      wallBlood = [];
+    }
+    // Find player spawn P
+    let px = MAP_W / 2, py = MAP_H / 2;
+    const floorTiles = [];
+    for (let ty = 0; ty < MAP_ROWS; ty++) {
+      for (let tx = 0; tx < MAP_COLS; tx++) {
+        const ch = currentMap[ty][tx];
+        if (ch === 'P') { px = tx * TILE + TILE / 2; py = ty * TILE + TILE / 2; }
+        else if (ch === '.') floorTiles.push({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+      }
+    }
+    if (wave === 1 || !player) {
+      const mask = selectedMask, weapon = selectedWeapon;
+      const mag = magazineSize(weapon);
+      player = {
+        x: px, y: py, vx: 0, vy: 0, r: 7, angle: 0,
+        pieceId: mask, weaponId: weapon, abilityId: selectedAbility,
+        hp: PIECE_MAP[mask].baseHp + upgrades.armor,
+        maxHp: PIECE_MAP[mask].baseHp + upgrades.armor,
+        energy: 100, maxEnergy: 100, stamina: 100, maxStamina: 100,
+        exhausted: false, isMoving: false, isSprinting: false, walkCycle: 0,
+        recoil: 0, fireCd: 0, shotCount: 0, invuln: 2.0, flash: 0,
+        dash: null, jump: null, slowMo: 0, slowMoCd: 0,
+        ammo: mag, maxAmmo: mag, reloading: 0, reloadDur: (AMMO_CFG[weapon] || AMMO_CFG.pawn).time,
+        cooldowns: Object.fromEntries(PIECES.map(pc => [pc.id, 0])),
+      };
+    } else {
+      player.invuln = Math.max(player.invuln, 1.5);
+      player.hp = Math.min(player.maxHp, player.hp + 1);
+      player.ammo = player.maxAmmo;
+      if (wave % 2 === 1) { player.x = px; player.y = py; }
+    }
+    // Position/revive allies near player
+    survival.allies.forEach((a, i) => {
+      if (a.hp <= 0) { a.hp = Math.ceil(a.maxHp * 0.5); addPopup(a.x, a.y - 12, 'ОЖИЛ!', '#4eff8b'); }
+      else { a.hp = Math.min(a.maxHp, a.hp + 1); }
+      a.invuln = 2.0;
+      if (wave === 1 || wave % 2 === 1) {
+        const ang = (i + 1) * (Math.PI * 2 / survival.squadSize);
+        a.x = player.x + Math.cos(ang) * 20;
+        a.y = player.y + Math.sin(ang) * 20;
+        moveWithWallCheck(a, 0, 0);
+      }
+    });
+    bullets = []; beams = []; pendingSpawns = []; enemies = [];
+    let valid = floorTiles.filter(t => dist(t.x, t.y, player.x, player.y) > 150);
+    if (valid.length < 6) valid = floorTiles.filter(t => dist(t.x, t.y, player.x, player.y) > 95);
+    if (!valid.length) valid = floorTiles.slice();
+    for (let i = valid.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [valid[i], valid[j]] = [valid[j], valid[i]];
+    }
+    const types = ['pawn', 'pawn', 'knight', 'bishop', 'rook'];
+    if (wave >= 3) types.push('king', 'queen');
+    const total = Math.min(44, 7 + wave * 3 + (survival.squadSize - 1) * 2);
+    const maxActive = settings.lite ? 9 : 14;
+    for (let i = 0; i < total; i++) {
+      const spot = valid[i % valid.length];
+      const t = (wave % 5 === 0 && i === 0) ? 'queen' : types[randInt(0, types.length - 1)];
+      if (i < maxActive) spawnEnemy(t, spot.x, spot.y);
+      else pendingSpawns.push({ type: t, x: spot.x, y: spot.y });
+    }
+    floorNum = wave;
+    computeFlowField(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
+    survival.nextWave = 1.6;
+    const modeLabel = survival.localP2 ? 'КО-ОП (2 ИГРОКА)' : ['ОДИН', 'ДУО', 'ТРИО', 'TEAM'][survival.squadSize - 1] || 'TEAM';
+    showBanner(`ВОЛНА ${wave}`, `${modeLabel} · ${total} ВРАГОВ`);
+  }
+  function updateSurvivalAllies(dt) {
+    if (!survival?.allies?.length) return;
+    for (const a of survival.allies) {
+      if (a.hp <= 0) continue;
+      if (a.invuln > 0) a.invuln -= dt;
+      if (a.flash > 0) a.flash -= dt;
+      if (a.fireCd > 0) a.fireCd -= dt;
+      // Pick nearest living enemy
+      let target = null, best = Infinity;
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const d = dist(a.x, a.y, e.x, e.y);
+        if (d < best) { best = d; target = e; }
+      }
+      if (a.isP2) {
+        let mx = 0, my = 0;
+        if (keys.has('ArrowUp')) my -= 1;
+        if (keys.has('ArrowDown')) my += 1;
+        if (keys.has('ArrowLeft')) mx -= 1;
+        if (keys.has('ArrowRight')) mx += 1;
+        if (mx || my) {
+          const m = Math.hypot(mx, my);
+          moveWithWallCheck(a, (mx / m) * a.spd * 1.15 * dt, (my / m) * a.spd * 1.15 * dt);
+          a.angle = Math.atan2(my, mx);
+        }
+        const p2Fire = keys.has('Slash') || keys.has('Enter') || keys.has('NumpadEnter');
+        if (target) a.angle = Math.atan2(target.y - a.y, target.x - a.x);
+        if (p2Fire && target && a.fireCd <= 0) {
+          a.fireCd = 0.24;
+          addBullet({
+            team: 'player', x: a.x + Math.cos(a.angle) * 8, y: a.y + Math.sin(a.angle) * 8,
+            vx: Math.cos(a.angle) * 290, vy: Math.sin(a.angle) * 290, r: 2.5, dmg: 18, color: '#ffe24a', life: 1.2,
+          });
+        }
+        continue;
+      }
+      // AI ally movement: stay near player if far, otherwise strafe around enemy
+      const dp = dist(a.x, a.y, player.x, player.y);
+      let vx = 0, vy = 0;
+      if (dp > 140) {
+        const ang = Math.atan2(player.y - a.y, player.x - a.x);
+        vx = Math.cos(ang) * a.spd;
+        vy = Math.sin(ang) * a.spd;
+      } else if (target) {
+        const ang = Math.atan2(target.y - a.y, target.x - a.x);
+        a.angle = ang;
+        if (best > 110) { vx = Math.cos(ang) * a.spd * 0.85; vy = Math.sin(ang) * a.spd * 0.85; }
+        else if (best < 58) { vx = -Math.cos(ang) * a.spd * 0.7; vy = -Math.sin(ang) * a.spd * 0.7; }
+        else { vx = -Math.sin(ang) * a.spd * 0.55; vy = Math.cos(ang) * a.spd * 0.55; }
+      }
+      if (vx || vy) moveWithWallCheck(a, vx * dt, vy * dt);
+      if (target && a.fireCd <= 0 && best < 220 && hasLineOfSight(a.x, a.y, target.x, target.y)) {
+        a.fireCd = a.rate;
+        const ang = Math.atan2(target.y - a.y, target.x - a.x) + rand(-0.08, 0.08);
+        addBullet({
+          team: 'player', x: a.x + Math.cos(ang) * 8, y: a.y + Math.sin(ang) * 8,
+          vx: Math.cos(ang) * 265, vy: Math.sin(ang) * 265, r: 2.3, dmg: a.dmg, color: a.color, life: 1.15,
+        });
+      }
+    }
+  }
+
+  // Browser WebRTC P2P bridge (zero server needed — invite code copy/paste)
+  let rtcPc = null, rtcChannel = null, rtcQueue = [], rtcState = 'idle', rtcRole = null;
+  const rtcBridge = {
+    host: () => '',
+    addresses: () => 'WebRTC',
+    state: () => rtcState,
+    poll: () => rtcQueue.shift() || '',
+    send: msg => { if (rtcChannel?.readyState === 'open') { try { rtcChannel.send(msg); } catch {} } },
+    stop: () => {
+      try { rtcChannel?.close(); } catch {}
+      try { rtcPc?.close(); } catch {}
+      rtcChannel = null; rtcPc = null; rtcQueue = []; rtcState = 'idle'; rtcRole = null;
+    },
+  };
+  function makeRtcPeer(isHost) {
+    rtcBridge.stop();
+    rtcRole = isHost ? 'host' : 'guest';
+    rtcState = 'waiting';
+    rtcPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    const hookChannel = ch => {
+      rtcChannel = ch;
+      ch.onopen = () => {
+        rtcState = 'connected';
+        lanOverlay.classList.add('hidden');
+        startCoop(rtcRole);
+      };
+      ch.onmessage = ev => { if (typeof ev.data === 'string') rtcQueue.push(ev.data); };
+      ch.onclose = () => { rtcState = 'idle'; };
+    };
+    if (isHost) hookChannel(rtcPc.createDataChannel('chess1007'));
+    else rtcPc.ondatachannel = ev => hookChannel(ev.channel);
+    return rtcPc;
+  }
+  const waitIce = pc => new Promise(resolve => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    const timer = setTimeout(resolve, 2500);
+    pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); } };
+  });
+
+  const survivalOverlay = document.getElementById('survivalOverlay');
+  const survivalBtn = document.getElementById('survivalBtn');
+  if (survivalBtn) survivalBtn.onclick = () => {
+    document.getElementById('survivalBestText').textContent = 'РЕКОРД: ВОЛНА ' + getSurvivalBest();
+    survivalOverlay.classList.remove('hidden');
+  };
+  const closeSurvivalBtn = document.getElementById('closeSurvivalBtn');
+  if (closeSurvivalBtn) closeSurvivalBtn.onclick = () => survivalOverlay.classList.add('hidden');
+  for (const card of document.querySelectorAll('.survival-card')) {
+    card.onclick = () => {
+      const n = Number(card.dataset.squad) || 1;
+      survivalOverlay.classList.add('hidden');
+      if (n === 1) {
+        startSurvival(1, false);
+      } else {
+        // Real friends on the same Wi-Fi / WebRTC network (no AI bots!)
+        document.getElementById('teamKit').textContent =
+          `Режим: ${n === 2 ? 'ДУО (2 друга)' : n === 3 ? 'ТРИО (3 друга)' : 'TEAM (4 друга)'}. Подключи друзей в одной сети Wi-Fi или по WebRTC-коду.`;
+        lanOverlay.classList.remove('hidden');
+        lanStatus.textContent = window.ChessLan
+          ? 'Создай комнату или введи IP и код ведущего (друзья с одной сетью Wi-Fi).'
+          : 'Создай WebRTC-код и отправь друзьям — или играйте локально на одном ПК.';
+        document.getElementById('hostLanBtn').disabled = !window.ChessLan;
+        for (const el of document.getElementById('lanJoinForm').elements) el.disabled = !window.ChessLan;
+      }
+    };
+  }
+  const localCoopBtn = document.getElementById('localCoopBtn');
+  if (localCoopBtn) localCoopBtn.onclick = () => startSurvival(2, true);
+  const rtcHostBtn = document.getElementById('rtcHostBtn');
+  const rtcJoinBtn = document.getElementById('rtcJoinBtn');
+  const rtcCodeBox = document.getElementById('rtcCodeBox');
+  const rtcApplyBtn = document.getElementById('rtcApplyBtn');
+  let rtcStep = '';
+  if (rtcHostBtn) rtcHostBtn.onclick = async () => {
+    try {
+      const pc = makeRtcPeer(true);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitIce(pc);
+      rtcCodeBox.classList.remove('hidden');
+      rtcApplyBtn.classList.remove('hidden');
+      rtcCodeBox.value = btoa(JSON.stringify(pc.localDescription));
+      rtcCodeBox.select();
+      rtcStep = 'host-wait-answer';
+      lanStatus.textContent = 'Скопируй код и отправь другу. Затем вставь его ответный код ниже и нажми «Применить код».';
+    } catch { lanStatus.textContent = 'WebRTC недоступен в этом браузере.'; }
+  };
+  if (rtcJoinBtn) rtcJoinBtn.onclick = () => {
+    rtcCodeBox.classList.remove('hidden');
+    rtcApplyBtn.classList.remove('hidden');
+    rtcCodeBox.value = '';
+    rtcStep = 'guest-wait-offer';
+    lanStatus.textContent = 'Вставь код ведущего и нажми «Применить код».';
+  };
+  if (rtcApplyBtn) rtcApplyBtn.onclick = async () => {
+    const raw = rtcCodeBox.value.trim();
+    if (!raw) return;
+    try {
+      const desc = JSON.parse(atob(raw));
+      if (rtcStep === 'guest-wait-offer') {
+        const pc = makeRtcPeer(false);
+        await pc.setRemoteDescription(desc);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await waitIce(pc);
+        rtcCodeBox.value = btoa(JSON.stringify(pc.localDescription));
+        rtcCodeBox.select();
+        rtcStep = 'guest-done';
+        lanStatus.textContent = 'Отправь этот ответный код ведущему — игра начнётся автоматически!';
+      } else if (rtcStep === 'host-wait-answer' && rtcPc) {
+        await rtcPc.setRemoteDescription(desc);
+        lanStatus.textContent = 'Соединяю…';
+      }
+    } catch { lanStatus.textContent = 'Неверный код приглашения.'; }
+  };
+
+  const lanBridge = window.ChessLan || rtcBridge;
   let lanLobby = null;
   function closeLanLobby() {
     lanLobby = null;
@@ -8971,9 +9348,11 @@
     document.getElementById('teamKit').textContent = [PIECE_MAP[selectedMask].name, (WEAPON_MAP[selectedWeapon] || PIECE_MAP[selectedWeapon]).name, ABILITY_MAP[selectedAbility].name].join(' · ') +
       '. Карта и улучшения команды — у ведущего. Карта: ' + LOCATION_MAP[startLocation].name;
     lanOverlay.classList.remove('hidden');
-    lanStatus.textContent = lanBridge ? 'Создай комнату или введи адрес и код ведущего.' : 'Wi-Fi-кооператив доступен в Android APK.';
-    document.getElementById('hostLanBtn').disabled = !lanBridge;
-    for (const el of document.getElementById('lanJoinForm').elements) el.disabled = !lanBridge;
+    lanStatus.textContent = window.ChessLan
+      ? 'Выбери локальный режим, WebRTC-код или Wi-Fi.'
+      : 'В браузере доступны «Локально (2 игрока)» и WebRTC по коду приглашения.';
+    document.getElementById('hostLanBtn').disabled = !window.ChessLan;
+    for (const el of document.getElementById('lanJoinForm').elements) el.disabled = !window.ChessLan;
   };
   document.getElementById('closeLanBtn').onclick = closeLanLobby;
   document.getElementById('hostLanBtn').onclick = () => {
@@ -8990,7 +9369,7 @@
     lanLobby = { role: 'guest' };
     lanStatus.textContent = 'Подключаюсь к ведущему…';
   };
-  if (lanBridge) setInterval(pollLanLobby, 200);
+  if (lanBridge && window.ChessLan) setInterval(pollLanLobby, 200);
 
   const savedLoadout = loadSaveData(CUSTOM_KEY);
   if (savedLoadout) {

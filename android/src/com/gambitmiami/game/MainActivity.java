@@ -7,12 +7,25 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
+    private static final String LIVE_BASE = "https://sonjilox.github.io/chess-1007/";
+    private static final String ASSET_BASE = "file:///android_asset/www/";
+    private static final String[] LIVE_FILES = { "index.html", "game.js", "styles.css", "manifest.json" };
     private WebView webView;
+    private File liveDir;
     private volatile LanSession lan;
     private final LanBridge lanBridge = new LanBridge();
 
@@ -79,16 +92,99 @@ public class MainActivity extends Activity {
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
 
+        liveDir = new File(getFilesDir(), "live_www");
+        if (!liveDir.exists()) liveDir.mkdirs();
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !request.getUrl().toString().equals("file:///android_asset/www/index.html");
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (url.startsWith(ASSET_BASE)) {
+                    String name = url.substring(ASSET_BASE.length());
+                    int q = name.indexOf('?');
+                    if (q >= 0) name = name.substring(0, q);
+                    for (String allowed : LIVE_FILES) {
+                        if (allowed.equals(name)) {
+                            File cached = new File(liveDir, name);
+                            if (cached.exists() && cached.length() > 100) {
+                                try {
+                                    String mime = name.endsWith(".js") ? "application/javascript"
+                                            : name.endsWith(".css") ? "text/css"
+                                            : name.endsWith(".json") ? "application/json"
+                                            : "text/html";
+                                    return new WebResourceResponse(mime, "UTF-8", new FileInputStream(cached));
+                                } catch (Exception ignored) {}
+                            }
+                        }
+                    }
+                }
+                return super.shouldInterceptRequest(view, request);
             }
         });
         // Keep the original file origin and path for 1.0 WebView localStorage.
         webView.addJavascriptInterface(lanBridge, "ChessLan");
         webView.loadUrl("file:///android_asset/www/index.html");
         setContentView(webView);
+        checkLiveUpdate();
+    }
+
+    private String fetchText(String urlStr) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        conn.setConnectTimeout(4000);
+        conn.setReadTimeout(8000);
+        conn.setUseCaches(false);
+        conn.setRequestProperty("Cache-Control", "no-cache");
+        if (conn.getResponseCode() != 200) throw new Exception("HTTP " + conn.getResponseCode());
+        try (InputStream in = conn.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int r;
+            while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+            return out.toString("UTF-8");
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    private void checkLiveUpdate() {
+        new Thread(() -> {
+            try {
+                String sw = fetchText(LIVE_BASE + "sw.js?t=" + System.currentTimeMillis());
+                File verFile = new File(liveDir, ".version");
+                String localVer = "";
+                if (verFile.exists()) {
+                    try (FileInputStream in = new FileInputStream(verFile); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                        byte[] buf = new byte[256];
+                        int r;
+                        while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+                        localVer = out.toString("UTF-8").trim();
+                    }
+                }
+                String remoteVer = String.valueOf(sw.hashCode());
+                if (remoteVer.equals(localVer)) return;
+                for (String name : LIVE_FILES) {
+                    String content = fetchText(LIVE_BASE + name + "?t=" + System.currentTimeMillis());
+                    if (content.length() < 100) return;
+                    File tmp = new File(liveDir, name + ".tmp");
+                    try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                        fos.write(content.getBytes("UTF-8"));
+                    }
+                    tmp.renameTo(new File(liveDir, name));
+                }
+                try (FileOutputStream fos = new FileOutputStream(verFile)) {
+                    fos.write(remoteVer.getBytes("UTF-8"));
+                }
+                runOnUiThread(() -> {
+                    if (webView != null) webView.reload();
+                });
+            } catch (Exception ignored) {
+                // Offline or unreachable — keep using cached/bundled files.
+            }
+        }).start();
     }
 
     private void hideSystemUI() {
