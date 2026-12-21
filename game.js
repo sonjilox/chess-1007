@@ -3784,6 +3784,7 @@
     popups = [];
     screenBlood = [];
     shells = [];
+    goreChunks = [];
     strikeBanner = null;
     pendingSpawns = [];
     floorKillCount = 0;
@@ -5201,6 +5202,57 @@
     wfa: { mag: 10, time: 1.0, shell: '#ffd147', magColor: '#214d31' },
   };
   let shells = [];
+  let goreChunks = [];
+
+  // Spawn chunky ballistic pixel flesh, bone & chess-piece fragments on kill!
+  function spawnGore(x, y, dirAngle, type, isBoss = false) {
+    if (!settings.fx) return;
+    const isQueen = type === 'queen';
+    const baseCount = isBoss ? 18 : isQueen ? 12 : type === 'king' ? 10 : 7;
+    const count = settings.lite ? Math.max(3, Math.ceil(baseCount * 0.45)) : baseCount;
+    const maxPool = settings.lite ? 28 : 95;
+    const palettes = isQueen
+      ? [
+          { main: '#d61c4e', hi: '#ff69b4', dk: '#5c0c24' }, // vivid flesh
+          { main: '#ff2e93', hi: '#ffadd2', dk: '#7a0f3b' }, // queen meat
+          { main: '#8f1030', hi: '#d61c4e', dk: '#3d0716' }, // dark organ
+          { main: '#e8dcc8', hi: '#ffffff', dk: '#8a7c6c' }, // bone shard
+        ]
+      : [
+          { main: '#b81732', hi: '#ff4d6d', dk: '#4a0714' }, // arterial meat
+          { main: '#8c0f24', hi: '#d61c4e', dk: '#36050e' }, // deep flesh
+          { main: '#690b1b', hi: '#a81830', dk: '#26030a' }, // dark viscera
+          { main: '#d9cfc1', hi: '#f7f2e8', dk: '#7a6f62' }, // pale bone
+          { main: '#2d2336', hi: '#5a4869', dk: '#100a17' }, // shattered piece shell
+        ];
+    for (let i = 0; i < count; i++) {
+      if (goreChunks.length >= maxPool) goreChunks.shift();
+      // Bias velocity outward along the killing shot cone + chaotic scatter
+      const cone = i < count * 0.65 ? rand(-1.05, 1.05) : rand(-Math.PI, Math.PI);
+      const ang = dirAngle + cone;
+      const spd = isBoss ? rand(55, 165) : rand(38, 128);
+      const pal = palettes[i % palettes.length];
+      const w = isBoss ? randInt(4, 6) : randInt(3, 5);
+      const h = isBoss ? randInt(3, 5) : randInt(2, 4);
+      goreChunks.push({
+        x: x + rand(-3, 3),
+        y: y + rand(-3, 3),
+        z: rand(4, 11),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        vz: rand(55, isBoss ? 140 : 112),
+        rot: rand(0, Math.PI * 2),
+        vrot: rand(-18, 18),
+        w, h,
+        color: pal.main,
+        hi: pal.hi,
+        dk: pal.dk,
+        bounces: 0,
+        life: 1.8,
+        smear: pal.dk,
+      });
+    }
+  }
 
   function spawnShell(x, y, ang, wId, isMag = false) {
     const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
@@ -5710,6 +5762,7 @@
       const bloodColor = e.type === 'queen' ? '#ff2e93' : '#d61c4e';
       const bloodCount = e.isBoss ? 72 : e.type === 'queen' ? 56 : e.type === 'king' ? 46 : 38;
       stampSplatter(e.x, e.y, hitAngle, bloodColor, combo > 3 ? 10 : bloodCount);
+      spawnGore(e.x, e.y, hitAngle, e.type, !!e.isBoss);
       spawnPixels(e.x, e.y, bloodColor, 26, 145);
       spawnPixels(e.x, e.y, '#870b28', 12, 95);
       spawnPixels(e.x, e.y, '#ffe24a', 5, 85);
@@ -6755,6 +6808,60 @@
       }
       if (s.life <= 0) shells.splice(i, 1);
     }
+    // Ballistic spinning pixel flesh/bone chunks that leave blood smears & settle permanently!
+    for (let i = goreChunks.length - 1; i >= 0; i--) {
+      const g = goreChunks[i];
+      g.life -= dt;
+      const nx = g.x + g.vx * dt;
+      const ny = g.y + g.vy * dt;
+      if (isWallTile(Math.floor(nx / TILE), Math.floor(ny / TILE))) {
+        stampBloodOnWall(nx, ny, g.color);
+        g.vx = -g.vx * 0.45;
+        g.vy = -g.vy * 0.45;
+      } else {
+        g.x = nx;
+        g.y = ny;
+      }
+      g.vz -= 290 * dt;
+      g.z += g.vz * dt;
+      g.rot += g.vrot * dt;
+      if (g.z <= 0) {
+        g.z = 0;
+        const onFloor = !isWallTile(Math.floor(g.x / TILE), Math.floor(g.y / TILE));
+        if (Math.abs(g.vz) > 26 && g.bounces < 2) {
+          g.bounces++;
+          g.vz = -g.vz * 0.42;
+          g.vx *= 0.56;
+          g.vy *= 0.56;
+          g.vrot *= 0.55;
+          // Smear crimson blood drop on each bounce!
+          if (onFloor && settings.fx) {
+            dctx.fillStyle = g.smear;
+            dctx.fillRect(Math.round(g.x - 1), Math.round(g.y - 1), randInt(2, 4), randInt(2, 3));
+            decalRev++;
+          }
+        } else {
+          // Stamp permanent resting chunk of flesh/bone onto the floor decal canvas!
+          if (onFloor && settings.fx) {
+            dctx.save();
+            dctx.translate(Math.round(g.x), Math.round(g.y));
+            dctx.rotate(g.rot);
+            // Tiny blood puddle beneath the settled chunk
+            dctx.fillStyle = '#4f0715';
+            dctx.fillRect(-g.w / 2 - 1, -g.h / 2 - 1, g.w + 2, g.h + 2);
+            dctx.fillStyle = g.color;
+            dctx.fillRect(-g.w / 2, -g.h / 2, g.w, g.h);
+            dctx.fillStyle = g.hi;
+            dctx.fillRect(-g.w / 2, -g.h / 2, Math.max(1, Math.floor(g.w * 0.5)), 1);
+            dctx.restore();
+            decalRev++;
+          }
+          goreChunks.splice(i, 1);
+          continue;
+        }
+      }
+      if (g.life <= 0) goreChunks.splice(i, 1);
+    }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -7772,6 +7879,22 @@
         ctx.restore();
       }
 
+      // Airborne spinning pixel flesh/bone chunks with floor shadows!
+      for (const g of goreChunks) {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(Math.round(g.x - g.w / 2), Math.round(g.y), g.w, Math.max(1, g.h - 1));
+        ctx.save();
+        ctx.translate(Math.round(g.x), Math.round(g.y - g.z));
+        ctx.rotate(g.rot);
+        ctx.fillStyle = g.dk;
+        ctx.fillRect(-g.w / 2 - 1, -g.h / 2 - 1, g.w + 2, g.h + 2);
+        ctx.fillStyle = g.color;
+        ctx.fillRect(-g.w / 2, -g.h / 2, g.w, g.h);
+        ctx.fillStyle = g.hi;
+        ctx.fillRect(-g.w / 2, -g.h / 2, Math.max(1, Math.floor(g.w * 0.55)), 1);
+        ctx.restore();
+      }
+
       // Reload progress bar above player when reloading
       if (player && player.reloading > 0 && player.reloadDur > 0) {
         const pct = clamp(1 - player.reloading / player.reloadDur, 0, 1);
@@ -8625,6 +8748,7 @@
     popups = [];
     screenBlood = [];
     shells = [];
+    goreChunks = [];
     enemies = [];
     combo = 0;
     comboTimer = 0;
@@ -8889,6 +9013,7 @@
       ghostTrails = [];
       screenBlood = [];
       shells = [];
+    goreChunks = [];
       particles = [];
       popups = [];
       strikeBanner = null;
