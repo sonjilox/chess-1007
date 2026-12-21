@@ -122,7 +122,7 @@
 
           <div class="hm-item hm-cycle">
             <button class="hm-arr" id="prevMapBtn" aria-label="Предыдущая карта">◀</button>
-            <span class="hm-cycle-text">СТАРТОВАЯ КАРТА <strong id="selMapVal">ДОМ</strong></span>
+            <span class="hm-cycle-text"><span id="mapCaption">СТАРТОВАЯ КАРТА</span> <strong id="selMapVal">ДОМ</strong></span>
             <button class="hm-arr" id="nextMapBtn" aria-label="Следующая карта">▶</button>
           </div>
 
@@ -285,6 +285,19 @@
         <div class="modal-kicker">// СИСТЕМА</div>
         <h2>НАСТРОЙКИ</h2>
         <div class="settings-list">
+          <label class="set-row">УПРАВЛЕНИЕ
+            <select id="fingerLayout" aria-describedby="layoutHelp">
+              <option value="2">2 пальца</option>
+              <option value="3">3 пальца</option>
+              <option value="4">4 пальца</option>
+            </select>
+          </label>
+          <div id="layoutHelp" aria-live="polite"></div>
+          <label class="set-row">3D · Чувствительность <input type="range" min="25" max="225" step="5" data-camera="sensitivity"><output></output></label>
+          <label class="set-row">3D · Угол обзора <input type="range" min="65" max="110" step="1" data-camera="fov"><output></output></label>
+          <label class="set-row">3D · Помощь в прицеливании <input type="checkbox" data-camera="aimAssist"></label>
+          <label class="set-row">3D · Покачивание оружия <input type="checkbox" data-camera="bob"></label>
+          <label class="set-row">3D · Мини-карта <input type="checkbox" data-camera="radar"></label>
           <div class="set-row">
             <span>МУЗЫКА</span>
             <button id="setMusicBtn" class="set-toggle on">ВКЛ</button>
@@ -429,6 +442,7 @@
     </div>
   </div>
 
+  <script src="arena3d.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
