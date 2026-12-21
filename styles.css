@@ -1,19 +1,15 @@
 :root {
-  --bg: #0b0d12;
-  --panel: #12161f;
-  --panel-alt: #1a202c;
-  --pink: #e8b95b;
-  --pink-bright: #f5d380;
-  --cyan: #5eead4;
-  --yellow: #e8b95b;
-  --red: #ef4444;
-  --white: #f3f4f6;
-  --dim: #9ca3af;
-  --ink: rgba(0, 0, 0, 0.55);
-  --ui-font: 'Inter', 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --glass: rgba(15, 19, 28, 0.90);
-  --line: rgba(255, 255, 255, 0.12);
-  --line-gold: rgba(232, 185, 91, 0.55);
+  --bg: #0f0718;
+  --panel: #190b28;
+  --panel-alt: #241038;
+  --pink: #ff2e93;
+  --pink-bright: #ff69b4;
+  --cyan: #19f0e8;
+  --yellow: #ffe24a;
+  --red: #ff3b4e;
+  --white: #fff6ea;
+  --dim: #b592c7;
+  --ink: #07020d;
 }
 
 * {
@@ -3030,355 +3026,93 @@ body[data-fingers="3"] .touch-row-top {bottom:calc(var(--thumb-bottom) + clamp(5
   resize: vertical;
 }
 
+
 /* =====================================================================
-   CHESS-1007 · OBSIDIAN & GOLD MODERN REDESIGN (2.3.9)
+   PIXEL HOTLINE MIAMI UI + BUCKSHOT ROULETTE MENU (2.5.3)
    ===================================================================== */
 
-html, body {
-  background: var(--bg) !important;
-  color: var(--white) !important;
-  font-family: var(--ui-font) !important;
-  font-weight: 600 !important;
-  -webkit-font-smoothing: antialiased;
+/* Strictly sharp pixel corners everywhere */
+.hud-box,
+.modal-panel,
+.network-panel,
+.survival-panel,
+.chest-panel,
+.settings-panel,
+.upgrade-panel,
+.px-btn-primary,
+.px-btn-sec,
+.px-btn-ghost,
+.px-btn-upgrade,
+.px-btn-icon,
+.modal-close-x,
+.survival-card,
+.survival-count,
+.chest-choice-card,
+.chest-btn,
+.coop-webrtc-box,
+.rtc-textarea,
+.piece-bar,
+.piece-slot,
+.pixel-bar-track,
+.pixel-bar-fill,
+.hp-pip,
+.t-btn,
+.ammo-tag,
+.cash-tag,
+.enemy-tag,
+.floor-tag,
+#missionHud,
+#lanJoinForm input {
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-#app {
-  background: radial-gradient(ellipse at 70% 25%, #192030 0%, #0d1017 55%, #07090d 100%) !important;
-}
-
-/* Soften CRT scanlines for a clean, crisp modern presentation */
-.crt-overlay {
-  opacity: 0.08 !important;
-}
-.crt-vignette {
-  background: radial-gradient(circle at center, transparent 52%, rgba(5, 7, 12, 0.72) 100%) !important;
-}
-
-/* -------------------- OVERLAYS & MODALS -------------------- */
+/* Modals stay scrollable on compact landscape phones */
 .overlay:not(#gameOverOverlay):not(#cutsceneOverlay):not(#menuOverlay) {
-  background: rgba(5, 8, 14, 0.76) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  padding: 12px !important;
+  padding: 10px !important;
   overflow-y: auto !important;
 }
-
 .modal-panel,
 .network-panel,
 .survival-panel,
 .chest-panel,
 .settings-panel,
 .upgrade-panel {
-  position: relative !important;
-  background: linear-gradient(165deg, rgba(22, 27, 39, 0.96) 0%, rgba(13, 16, 24, 0.97) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.13) !important;
-  border-radius: 18px !important;
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(232, 185, 91, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  color: var(--white) !important;
   max-height: 92dvh !important;
   overflow-y: auto !important;
-  padding: 20px 22px !important;
 }
 
-.modal-panel h2,
-.network-panel h2,
-.survival-panel h2,
-.chest-panel h2,
-.settings-panel h2 {
-  font-family: var(--ui-font) !important;
-  font-size: clamp(20px, 3vw, 26px) !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
-  color: #ffffff !important;
-  text-shadow: none !important;
-  margin: 4px 0 8px !important;
+/* Keep teamwork visibility & layout fixes */
+#upgradeBtn[hidden],
+#viewBtn,
+#viewMenuBtn {
+  display: none !important;
 }
-
-.modal-kicker {
-  font-family: var(--ui-font) !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
-  color: #e8b95b !important;
-  text-shadow: none !important;
-}
-
-.modal-close-x {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  color: #e5e7eb !important;
-  font-family: var(--ui-font) !important;
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  box-shadow: none !important;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s !important;
-}
-.modal-close-x:hover {
-  background: rgba(239, 68, 68, 0.22) !important;
-  border-color: rgba(239, 68, 68, 0.55) !important;
-  color: #fff !important;
-}
-
-/* -------------------- BUTTONS -------------------- */
-.px-btn-primary,
-.px-btn-sec,
-.px-btn-ghost,
-.px-btn-upgrade,
-.px-btn-icon,
-.hm-item {
-  font-family: var(--ui-font) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
-}
-
-.px-btn-primary {
-  background: linear-gradient(135deg, #f5d380 0%, #d99f3c 100%) !important;
-  color: #10131a !important;
-  border: 1px solid rgba(255, 238, 190, 0.55) !important;
-  font-weight: 800 !important;
-  font-size: 13px !important;
-  letter-spacing: 0.04em !important;
-  padding: 10px 16px !important;
-  box-shadow: 0 6px 20px rgba(232, 185, 91, 0.26) !important;
-}
-.px-btn-primary:hover {
-  transform: translateY(-1px) !important;
-  box-shadow: 0 10px 24px rgba(232, 185, 91, 0.36) !important;
-}
-.px-btn-primary:active {
-  transform: scale(0.98) !important;
-}
-
-.px-btn-sec {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #e5e7eb !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  font-weight: 700 !important;
-  font-size: 13px !important;
-  letter-spacing: 0.02em !important;
-  padding: 10px 14px !important;
-}
-.px-btn-sec:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.11) !important;
-  border-color: rgba(232, 185, 91, 0.55) !important;
-  color: #ffffff !important;
-}
-.px-btn-sec:disabled {
-  opacity: 0.42 !important;
-}
-
-.px-btn-ghost {
-  background: transparent !important;
-  color: #9ca3af !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  padding: 10px 14px !important;
-}
-.px-btn-ghost:hover {
-  color: #f3f4f6 !important;
-  border-color: rgba(255, 255, 255, 0.25) !important;
-}
-
-/* -------------------- MAIN MENU -------------------- */
-#menuOverlay {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.hm-logo,
-.hm-title {
-  font-family: var(--ui-font) !important;
-  font-weight: 900 !important;
-  letter-spacing: -0.03em !important;
-  color: #ffffff !important;
-  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.7), 0 0 2px rgba(232, 185, 91, 0.6) !important;
-  transform: none !important;
-  font-style: normal !important;
-}
-
-.hm-item {
-  background: rgba(17, 22, 32, 0.72) !important;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
-  color: #e5e7eb !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.05em !important;
-  font-style: normal !important;
-  padding: 9px 14px !important;
-  transform: none !important;
-}
-.hm-item:hover,
-.hm-item:focus-visible {
-  background: rgba(232, 185, 91, 0.16) !important;
-  border-color: rgba(232, 185, 91, 0.65) !important;
-  color: #ffffff !important;
-  transform: translateX(4px) !important;
-}
-
-.hm-cycle {
-  background: rgba(17, 22, 32, 0.72) !important;
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-  padding: 4px 8px !important;
-}
-.hm-cycle-text {
-  font-family: var(--ui-font) !important;
-  font-size: 12px !important;
-  color: #cbd5e1 !important;
-  font-style: normal !important;
-}
-.hm-cycle-text strong {
-  color: #f5d380 !important;
-}
-.hm-arr {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 8px !important;
-  color: #f3f4f6 !important;
-  box-shadow: none !important;
-}
-
-/* -------------------- SURVIVAL MODAL -------------------- */
-.survival-panel {
-  max-width: 620px !important;
-  width: min(94vw, 620px) !important;
-}
-.survival-panel .shop-cash {
-  font-family: var(--ui-font) !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  color: #e8b95b !important;
-  letter-spacing: 0.08em !important;
-  margin-bottom: 10px !important;
-}
-.survival-grid {
-  display: grid !important;
-  grid-template-columns: repeat(2, 1fr) !important;
-  gap: 10px !important;
-  margin-top: 8px !important;
-}
-.survival-panel .modal-btns {
-  margin-top: 12px;
+.survival-mode .coop-only {
+  display: inline-block;
 }
 @media (max-width: 520px) {
   .survival-grid {
     grid-template-columns: 1fr !important;
   }
 }
-.survival-card {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 4px !important;
-  padding: 14px 16px !important;
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-  color: #f3f4f6 !important;
-  font-family: var(--ui-font) !important;
-  text-align: left !important;
-  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease !important;
-}
-.survival-card:hover,
-.survival-card:focus-visible {
-  background: rgba(232, 185, 91, 0.12) !important;
-  border-color: rgba(232, 185, 91, 0.7) !important;
-  transform: translateY(-2px) !important;
-}
-.survival-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: rgba(232, 185, 91, 0.16);
-  border: 1px solid rgba(232, 185, 91, 0.45);
-  font-size: 15px !important;
-  font-weight: 800 !important;
-  color: #f5d380 !important;
-}
-.survival-name {
-  font-size: 15px !important;
-  font-weight: 800 !important;
-  color: #ffffff !important;
-  letter-spacing: 0.03em !important;
-  margin-top: 2px;
-}
-.survival-desc {
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: #9ca3af !important;
-  text-align: left !important;
-  line-height: 1.3 !important;
-}
 
-/* -------------------- CO-OP MODAL (NO OVERFLOW!) -------------------- */
+/* Crisp pixel Co-op / Survival modal spacing */
 .network-panel {
-  max-width: 560px !important;
-  width: min(94vw, 560px) !important;
-  padding: 16px 20px !important;
-  gap: 8px !important;
-}
-.network-panel p {
-  font-family: var(--ui-font) !important;
-  font-size: 12.5px !important;
-  font-weight: 500 !important;
-  line-height: 1.4 !important;
-  color: #cbd5e1 !important;
-  margin: 2px 0 !important;
-}
-#teamKit {
-  color: #f5d380 !important;
-  font-weight: 600 !important;
+  max-width: 540px !important;
+  width: min(94vw, 540px) !important;
+  padding: 14px 18px !important;
 }
 .coop-quick-row {
   display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
   gap: 8px !important;
   margin: 6px 0 !important;
 }
-.coop-quick-row button {
-  white-space: normal !important;
-  line-height: 1.2 !important;
-  min-height: 40px !important;
-  padding: 8px 12px !important;
-  font-size: 12px !important;
-}
 .coop-webrtc-box {
-  margin: 6px 0 !important;
-  padding: 10px 12px !important;
-  background: rgba(94, 234, 212, 0.06) !important;
-  border: 1px solid rgba(94, 234, 212, 0.25) !important;
-  border-radius: 12px !important;
-}
-.coop-kicker {
-  font-family: var(--ui-font) !important;
-  font-size: 10.5px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.1em !important;
-  color: #5eead4 !important;
-  margin-bottom: 6px !important;
-}
-.rtc-textarea {
-  background: rgba(7, 10, 16, 0.9) !important;
-  border: 1px solid rgba(94, 234, 212, 0.4) !important;
-  border-radius: 10px !important;
-  color: #5eead4 !important;
-  font-size: 11px !important;
+  margin: 8px 0 !important;
+  padding: 8px 10px !important;
 }
 #lanJoinForm {
   display: flex !important;
@@ -3388,195 +3122,36 @@ html, body {
   margin-top: 6px !important;
 }
 #lanJoinForm label {
-  flex: 1 1 130px !important;
-  font-family: var(--ui-font) !important;
-  font-size: 11px !important;
-  color: #9ca3af !important;
+  flex: 1 1 120px !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 4px !important;
 }
 #lanJoinForm input {
-  background: rgba(7, 10, 16, 0.85) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  border-radius: 10px !important;
-  color: #ffffff !important;
-  padding: 8px 10px !important;
-  font-family: var(--ui-font) !important;
-  font-size: 13px !important;
-  box-shadow: none !important;
-}
-#lanJoinForm input:focus {
-  border-color: #e8b95b !important;
-  outline: none !important;
+  background: #0d0618 !important;
+  border: 2px solid #19f0e8 !important;
+  color: #fff6ea !important;
+  padding: 6px 8px !important;
+  font-family: 'Courier New', monospace !important;
 }
 
-/* -------------------- IN-GAME HUD -------------------- */
-.hud-box {
-  background: var(--glass) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
-  padding: 7px 11px !important;
-}
-.hud-left {
-  border-color: var(--line) !important;
-}
-.hp-pip {
-  width: 12px !important;
-  height: 12px !important;
-  border-radius: 4px !important;
-  background: linear-gradient(135deg, #f87171, #dc2626) !important;
-  border: none !important;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.45) !important;
-}
-.hp-pip.empty {
-  background: rgba(255, 255, 255, 0.12) !important;
-  box-shadow: none !important;
-}
-.pixel-bar-track {
-  background: rgba(255, 255, 255, 0.1) !important;
-  border: none !important;
-  border-radius: 99px !important;
-  overflow: hidden !important;
-  height: 6px !important;
-}
-.pixel-bar-fill {
-  background: linear-gradient(90deg, #d99f3c, #f5d380) !important;
-  box-shadow: none !important;
-  border-radius: 99px !important;
-}
-.bar-tag {
-  font-family: var(--ui-font) !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  color: #cbd5e1 !important;
-}
-.ammo-tag,
-.cash-tag,
-.enemy-tag,
-.floor-tag {
-  font-family: var(--ui-font) !important;
-  font-variant-numeric: tabular-nums !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-.px-btn-icon {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  color: #f3f4f6 !important;
-  border-radius: 10px !important;
-}
-.px-btn-icon:hover {
-  background: rgba(232, 185, 91, 0.2) !important;
-  border-color: rgba(232, 185, 91, 0.55) !important;
-}
-
-/* Bottom piece selector bar */
-.piece-bar {
-  background: var(--glass) !important;
-  backdrop-filter: blur(12px) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
-  padding: 5px 8px !important;
-  gap: 5px !important;
-}
-.piece-slot {
-  border-radius: 10px !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  background: rgba(255, 255, 255, 0.04) !important;
-  box-shadow: none !important;
-}
-.piece-slot.active {
-  border-color: #e8b95b !important;
-  background: rgba(232, 185, 91, 0.18) !important;
-  box-shadow: 0 0 0 1px rgba(232, 185, 91, 0.35) !important;
-}
-
-/* Chest Prompt & Reward Cards */
-.chest-btn {
-  background: linear-gradient(165deg, rgba(22, 27, 39, 0.96), rgba(13, 16, 24, 0.98)) !important;
-  border: 2px solid #e8b95b !important;
-  border-radius: 18px !important;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 32px rgba(232, 185, 91, 0.32) !important;
-  font-family: var(--ui-font) !important;
-  color: #f5d380 !important;
-}
-.chest-choice-card {
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.13) !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-  font-family: var(--ui-font) !important;
-  padding: 16px 14px !important;
-}
-.chest-choice-card:hover,
-.chest-choice-card:focus-visible {
-  background: rgba(232, 185, 91, 0.14) !important;
-  border-color: #e8b95b !important;
-  transform: translateY(-2px) !important;
-}
-.chest-choice-name {
-  font-family: var(--ui-font) !important;
-  color: #f5d380 !important;
-}
-.chest-choice-lvl {
-  color: #5eead4 !important;
-}
-
-/* Touch controls */
+/* Crisp pixel font for modals, buttons & HUD */
+.hud,
+.modal-panel,
+.network-panel,
+.survival-panel,
+.chest-panel,
 .t-btn {
-  border-radius: 14px !important;
-  background: rgba(17, 22, 32, 0.78) !important;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
-  font-family: var(--ui-font) !important;
-  font-weight: 800 !important;
-}
-.t-fire {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.85), rgba(185, 28, 28, 0.9)) !important;
-  border-color: rgba(252, 165, 165, 0.5) !important;
-}
-.t-ability {
-  background: linear-gradient(135deg, rgba(232, 185, 91, 0.82), rgba(180, 120, 28, 0.9)) !important;
-  color: #10131a !important;
-  border-color: rgba(254, 240, 199, 0.5) !important;
-}
-
-#viewBtn,
-#viewMenuBtn {
-  display: none !important;
-}
-
-/* Landscape compact phones */
-@media (max-height: 460px) {
-  .modal-panel,
-  .network-panel,
-  .survival-panel {
-    padding: 12px 16px !important;
-    border-radius: 14px !important;
-  }
-  .modal-panel h2,
-  .network-panel h2,
-  .survival-panel h2 {
-    font-size: 18px !important;
-    margin: 2px 0 4px !important;
-  }
-  .survival-card {
-    padding: 10px 12px !important;
-  }
-  .coop-webrtc-box {
-    padding: 8px 10px !important;
-  }
+  font-family: 'Courier New', monospace !important;
 }
 
 /* =====================================================================
-   BUCKSHOT ROULETTE × TACTICAL CHESS MAIN MENU (2.5.0)
+   BUCKSHOT ROULETTE CENTERED MAIN MENU (kept, pixel-crisp!)
    ===================================================================== */
+#menuOverlay.hidden,
+#menuOverlay .hidden {
+  display: none !important;
+}
 #menuOverlay.hm-menu:not(.hidden) {
   background: transparent !important;
   display: flex !important;
@@ -3610,8 +3185,8 @@ html, body {
   font-family: 'Courier New', monospace !important;
   font-size: 11px !important;
   letter-spacing: 0.14em !important;
-  color: rgba(226, 218, 205, 0.55) !important;
-  text-shadow: none !important;
+  color: rgba(255, 246, 234, 0.65) !important;
+  text-shadow: 2px 2px 0 #07020d !important;
 }
 #menuOverlay .hm-profile {
   margin: 0 0 8px !important;
@@ -3623,13 +3198,14 @@ html, body {
   font-weight: 700 !important;
   line-height: 0.9 !important;
   letter-spacing: 0.06em !important;
-  color: #f4eee4 !important;
+  color: #fff6ea !important;
   text-transform: uppercase !important;
-  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.95) !important;
+  text-shadow: 4px 4px 0 #07020d !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   transform: scaleY(1.16) !important;
+  font-style: normal !important;
 }
 #menuOverlay .hm-logo span {
   display: block !important;
@@ -3650,34 +3226,33 @@ html, body {
   width: auto !important;
   min-width: 180px !important;
   background: transparent !important;
-  backdrop-filter: none !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   padding: 5px 14px !important;
-  color: #ede6da !important;
+  color: #fff6ea !important;
   font-family: 'Courier New', monospace !important;
   font-size: clamp(13px, 2.2vw, 17px) !important;
   font-weight: 700 !important;
-  letter-spacing: 0.16em !important;
+  letter-spacing: 0.14em !important;
   text-transform: uppercase !important;
   text-align: center !important;
   justify-content: center !important;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95) !important;
+  text-shadow: 2px 2px 0 #07020d !important;
   transform: none !important;
-  transition: color 0.12s ease, transform 0.12s ease, letter-spacing 0.12s ease !important;
+  font-style: normal !important;
+  transition: color 0.1s steps(2), transform 0.1s steps(2) !important;
 }
 #menuOverlay .hm-item:hover,
 #menuOverlay .hm-item:focus-visible {
   background: transparent !important;
   border: none !important;
-  color: #e11d48 !important;
-  letter-spacing: 0.22em !important;
+  color: #ff2e93 !important;
   transform: scale(1.06) !important;
 }
 #menuOverlay .hm-play,
 #menuOverlay .hm-continue {
-  color: #ffffff !important;
+  color: #ffe24a !important;
   font-size: clamp(15px, 2.5vw, 19px) !important;
 }
 #menuOverlay .hm-preview-row {
@@ -3686,7 +3261,7 @@ html, body {
 }
 #menuOverlay .hm-preview-label {
   font-size: 10px !important;
-  color: rgba(214, 201, 182, 0.62) !important;
+  color: rgba(255, 246, 234, 0.65) !important;
   letter-spacing: 0.1em !important;
 }
 #menuOverlay:not(.hidden) .hm-cycle:not(.hidden) {
@@ -3700,353 +3275,24 @@ html, body {
   font-family: 'Courier New', monospace !important;
   font-size: 11px !important;
   letter-spacing: 0.12em !important;
-  color: rgba(214, 201, 182, 0.72) !important;
+  color: rgba(255, 246, 234, 0.78) !important;
 }
 #menuOverlay .hm-cycle-text strong {
-  color: #f4eee4 !important;
+  color: #19f0e8 !important;
 }
 #menuOverlay .hm-arr {
   background: transparent !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  color: #f4eee4 !important;
-  border-radius: 4px !important;
+  border: 2px solid rgba(255, 255, 255, 0.35) !important;
+  color: #fff6ea !important;
+  border-radius: 0 !important;
   padding: 2px 7px !important;
 }
 #menuOverlay .hm-arr:hover {
-  border-color: #e11d48 !important;
-  color: #e11d48 !important;
+  border-color: #ff2e93 !important;
+  color: #ff2e93 !important;
 }
 @media (max-height: 460px) {
   #menuOverlay .hm-logo { font-size: clamp(28px, 7vw, 44px) !important; }
   #menuOverlay .hm-list { gap: 1px !important; margin-top: 4px !important; }
   #menuOverlay .hm-item { padding: 3px 10px !important; font-size: 13px !important; }
-}
-@media (orientation: landscape) and (max-height: 490px) {
-  .touch-mode #menuOverlay .hm-list {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    align-items: stretch !important;
-    gap: 4px 10px !important;
-  }
-  .touch-mode #menuOverlay :is(.hm-play, .hm-continue, .hm-preview-row, .hm-cycle, .hm-world) {
-    grid-column: 1 / -1;
-  }
-  #menuOverlay .hm-item {
-    min-width: 0 !important;
-    width: 100% !important;
-  }
-  .touch-mode #menuOverlay:not(.hidden) .hm-cycle:not(.hidden) {
-    justify-content: center !important;
-  }
-}
-#menuOverlay.hidden,
-#menuOverlay .hidden {
-  display: none !important;
-}
-
-/* =====================================================================
-   UNIFIED RAW / BUCKSHOT ROULETTE INDUSTRIAL UI (2.5.2)
-   Replaces glossy glassmorphism pills, blur & soft gradients everywhere
-   ===================================================================== */
-
-html, body {
-  background: #070607 !important;
-  color: #ede6da !important;
-  font-family: 'Courier New', monospace !important;
-  font-weight: 700 !important;
-}
-
-#app {
-  background: #070607 !important;
-}
-
-/* Remove blur & soft SaaS shadows from all overlays & modals */
-.overlay:not(#gameOverOverlay):not(#cutsceneOverlay):not(#menuOverlay) {
-  background: rgba(4, 3, 4, 0.86) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.modal-panel,
-.network-panel,
-.survival-panel,
-.chest-panel,
-.settings-panel,
-.upgrade-panel {
-  background: #0e0c0d !important;
-  border: 2px solid #524a44 !important;
-  border-radius: 2px !important;
-  box-shadow: 0 0 0 2px #050405, 0 12px 32px rgba(0, 0, 0, 0.9) !important;
-  color: #ede6da !important;
-}
-
-.modal-panel h2,
-.network-panel h2,
-.survival-panel h2,
-.chest-panel h2,
-.settings-panel h2 {
-  font-family: 'Courier New', monospace !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  color: #f4eee4 !important;
-  text-shadow: 2px 2px 0 #70161f !important;
-}
-
-.modal-kicker {
-  font-family: 'Courier New', monospace !important;
-  color: #b59252 !important;
-  letter-spacing: 0.14em !important;
-}
-
-.modal-close-x {
-  border-radius: 2px !important;
-  background: #181416 !important;
-  border: 2px solid #524a44 !important;
-  color: #ede6da !important;
-  font-family: 'Courier New', monospace !important;
-}
-.modal-close-x:hover {
-  background: #7d1b24 !important;
-  border-color: #c92a38 !important;
-  color: #fff !important;
-}
-
-/* Raw flat industrial buttons */
-.px-btn-primary,
-.px-btn-sec,
-.px-btn-ghost,
-.px-btn-upgrade,
-.px-btn-icon {
-  font-family: 'Courier New', monospace !important;
-  border-radius: 2px !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.08em !important;
-}
-
-.px-btn-primary {
-  background: #a31d28 !important;
-  color: #f7f3eb !important;
-  border: 2px solid #d13845 !important;
-  box-shadow: 3px 3px 0 #000 !important;
-}
-.px-btn-primary:hover {
-  background: #bf2431 !important;
-  transform: none !important;
-  box-shadow: 3px 3px 0 #000 !important;
-}
-
-.px-btn-sec {
-  background: #171416 !important;
-  color: #ede6da !important;
-  border: 2px solid #524a44 !important;
-  box-shadow: 2px 2px 0 #000 !important;
-}
-.px-btn-sec:hover:not(:disabled) {
-  background: #231e21 !important;
-  border-color: #b59252 !important;
-}
-
-.px-btn-ghost {
-  background: transparent !important;
-  color: #9e9589 !important;
-  border: 2px solid #3a3430 !important;
-}
-
-.px-btn-icon {
-  background: #151214 !important;
-  border: 2px solid #4a423c !important;
-  color: #ede6da !important;
-  border-radius: 2px !important;
-}
-.px-btn-icon:hover {
-  background: #262023 !important;
-  border-color: #b59252 !important;
-}
-
-/* Raw matte in-game HUD (NO glass blur, NO rounded pills) */
-.hud-box {
-  background: rgba(10, 8, 9, 0.92) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 2px solid #4a423c !important;
-  border-radius: 2px !important;
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.85) !important;
-  padding: 5px 9px !important;
-}
-.hud-left {
-  border-color: #4a423c !important;
-}
-.hp-pip {
-  width: 11px !important;
-  height: 11px !important;
-  border-radius: 0 !important;
-  background: #c92432 !important;
-  border: 1px solid #000 !important;
-  box-shadow: inset -2px -2px 0 #6e111a, inset 1px 1px 0 #ff7580 !important;
-}
-.hp-pip.empty {
-  background: #221d1f !important;
-  border: 1px solid #3a3430 !important;
-  box-shadow: none !important;
-}
-.pixel-bar-track {
-  background: #1f1a1c !important;
-  border: 1px solid #3f3833 !important;
-  border-radius: 0 !important;
-  height: 7px !important;
-}
-.pixel-bar-fill {
-  background: #b59252 !important;
-  border-radius: 0 !important;
-  box-shadow: inset 0 -2px 0 #6e5528 !important;
-}
-.pixel-bar-fill.stamina {
-  background: #d6cec0 !important;
-  box-shadow: inset 0 -2px 0 #7a7266 !important;
-}
-.bar-tag,
-.ammo-tag,
-.cash-tag,
-.enemy-tag,
-.floor-tag,
-.score-num {
-  font-family: 'Courier New', monospace !important;
-  border-radius: 0 !important;
-  text-shadow: none !important;
-}
-.ammo-tag {
-  background: #171416 !important;
-  border: 2px solid #b59252 !important;
-  color: #f4eee4 !important;
-}
-.score-num {
-  color: #f4eee4 !important;
-}
-.floor-tag {
-  color: #b59252 !important;
-}
-.cash-tag {
-  color: #d6c9b6 !important;
-}
-.px-dot {
-  border-radius: 0 !important;
-  background: #c92432 !important;
-}
-
-/* Mission banner above arena */
-#missionHud {
-  background: rgba(10, 8, 9, 0.92) !important;
-  border: 2px solid #4a423c !important;
-  border-radius: 0 !important;
-  color: #ede6da !important;
-  font-family: 'Courier New', monospace !important;
-  box-shadow: 2px 2px 0 #000 !important;
-}
-
-/* Raw matte bottom piece bar */
-.piece-bar {
-  background: rgba(10, 8, 9, 0.92) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 2px solid #4a423c !important;
-  border-radius: 2px !important;
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.85) !important;
-  padding: 4px 6px !important;
-}
-.piece-slot {
-  border-radius: 0 !important;
-  border: 2px solid #2f2a27 !important;
-  background: #141113 !important;
-  box-shadow: none !important;
-}
-.piece-slot.active {
-  border-color: #b59252 !important;
-  background: #241c14 !important;
-  box-shadow: none !important;
-}
-
-/* Raw matte survival cards, co-op box & chest cards */
-.survival-card,
-.chest-choice-card {
-  background: #141113 !important;
-  border: 2px solid #4a423c !important;
-  border-radius: 2px !important;
-  box-shadow: 2px 2px 0 #000 !important;
-  font-family: 'Courier New', monospace !important;
-}
-.survival-card:hover,
-.survival-card:focus-visible,
-.chest-choice-card:hover,
-.chest-choice-card:focus-visible {
-  background: #1f191b !important;
-  border-color: #c92432 !important;
-  transform: none !important;
-}
-.survival-count {
-  border-radius: 0 !important;
-  background: #211a14 !important;
-  border: 2px solid #b59252 !important;
-  color: #f4eee4 !important;
-}
-.coop-webrtc-box {
-  background: #121011 !important;
-  border: 2px solid #4a423c !important;
-  border-radius: 2px !important;
-}
-.coop-kicker {
-  font-family: 'Courier New', monospace !important;
-  color: #b59252 !important;
-}
-.rtc-textarea,
-#lanJoinForm input {
-  background: #070607 !important;
-  border: 2px solid #4a423c !important;
-  border-radius: 0 !important;
-  color: #ede6da !important;
-  font-family: 'Courier New', monospace !important;
-}
-.chest-btn {
-  background: #0e0c0d !important;
-  border: 2px solid #b59252 !important;
-  border-radius: 2px !important;
-  box-shadow: 4px 4px 0 #000 !important;
-  font-family: 'Courier New', monospace !important;
-  color: #f4eee4 !important;
-}
-
-/* Raw matte industrial touch controls & joystick */
-.t-btn {
-  background: rgba(14, 12, 13, 0.88) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 2px solid #5c534c !important;
-  border-radius: 2px !important;
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85) !important;
-  color: #ede6da !important;
-  font-family: 'Courier New', monospace !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.08em !important;
-}
-.t-fire {
-  background: #8f1a24 !important;
-  border-color: #cf3441 !important;
-  color: #f7f3eb !important;
-}
-.t-ability {
-  background: #2b2216 !important;
-  border-color: #b59252 !important;
-  color: #f0dfbe !important;
-}
-.joy-base {
-  background: rgba(10, 8, 9, 0.55) !important;
-  border: 2px solid rgba(181, 146, 82, 0.55) !important;
-  box-shadow: none !important;
-}
-.joy-knob {
-  background: #a31d28 !important;
-  border: 2px solid #ede6da !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8) !important;
 }
