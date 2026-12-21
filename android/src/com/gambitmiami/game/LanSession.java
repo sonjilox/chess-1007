@@ -41,7 +41,10 @@ final class LanSession {
     String receive() { return incoming.getAndSet(null); }
 
     void send(String value) {
-        if ("connected".equals(state) && value != null && value.length() <= MAX_FRAME) outgoing.set(value);
+        if ("connected".equals(state) && value != null && !value.isEmpty()
+                && value.getBytes(StandardCharsets.UTF_8).length <= MAX_FRAME) {
+            outgoing.set(value);
+        }
     }
 
     void close() {
@@ -75,7 +78,9 @@ final class LanSession {
     }
 
     private void accept(int port) {
-        try (ServerSocket listener = new ServerSocket(port, 2)) {
+        try (ServerSocket listener = new ServerSocket()) {
+            listener.setReuseAddress(true);
+            listener.bind(new InetSocketAddress(port), 2);
             server = listener;
             if (closed) return;
             for (int rejected = 0; !closed && rejected < 8; rejected++) {

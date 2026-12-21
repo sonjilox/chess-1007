@@ -253,18 +253,21 @@
           <button class="survival-card" data-squad="2" type="button">
             <span class="survival-count">2</span>
             <span class="survival-name">ДУО</span>
-            <span class="survival-desc">2 друга в одной сети / WebRTC</span>
+            <span class="survival-desc">Ты + ИИ-союзник Конь против волн</span>
           </button>
           <button class="survival-card" data-squad="3" type="button">
             <span class="survival-count">3</span>
             <span class="survival-name">ТРИО</span>
-            <span class="survival-desc">3 друга в одной сети / WebRTC</span>
+            <span class="survival-desc">Ты + ИИ-союзники Конь и Ладья</span>
           </button>
           <button class="survival-card" data-squad="4" type="button">
             <span class="survival-count">4</span>
             <span class="survival-name">TEAM</span>
-            <span class="survival-desc">Отряд до 4 друзей по сети</span>
+            <span class="survival-desc">Отряд 4 бойца с ИИ-союзниками</span>
           </button>
+        </div>
+        <div class="modal-btns">
+          <button id="survivalCoopBtn" class="px-btn-sec" type="button">2 ИГРОКА: ЛОКАЛЬНО / СЕТЬ</button>
         </div>
       </section>
     </div>
@@ -354,11 +357,6 @@
             </select>
           </label>
           <div id="layoutHelp" aria-live="polite"></div>
-          <label class="set-row">3D · Чувствительность <input type="range" min="25" max="225" step="5" data-camera="sensitivity"><output></output></label>
-          <label class="set-row">3D · Угол обзора <input type="range" min="65" max="110" step="1" data-camera="fov"><output></output></label>
-          <label class="set-row">3D · Автонаведение <input type="checkbox" data-camera="aimAssist"></label>
-          <label class="set-row">3D · Покачивание оружия <input type="checkbox" data-camera="bob"></label>
-          <label class="set-row">3D · Мини-карта <input type="checkbox" data-camera="radar"></label>
           <div class="set-row">
             <span>МУЗЫКА</span>
             <button id="setMusicBtn" class="set-toggle on">ВКЛ</button>
