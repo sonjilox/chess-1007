@@ -3340,7 +3340,7 @@ html, body {
 }
 .coop-quick-row {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
+  grid-template-columns: 1fr 1fr !important;
   gap: 8px !important;
   margin: 6px 0 !important;
 }
