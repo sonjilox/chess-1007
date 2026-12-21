@@ -22,8 +22,8 @@
     }
   } catch {}
   const PUZZLES_KEY = 'chess_1007_puzzles_v1';
-  let settings = { music: true, sfx: true, fx: true, crt: true, lite: false, diff: 'normal', track: 4, sensitivity: 100, fov: 84, aimAssist: true, bob: true, radar: true, fingers: 2 }; // track: 0,1,2=MP3, 3=synth
-  const TRACK_LABELS = ['ТРЕК 1', 'ТРЕК 2', 'ТРЕК 3', 'СИНТ', 'TEMPO 1007'];
+  let settings = { music: true, sfx: true, fx: true, crt: true, lite: false, diff: 'normal', track: 0, sensitivity: 100, fov: 84, aimAssist: true, bob: true, radar: true, fingers: 2 }; // track: 0,1,2=MP3, 3=synth
+  const TRACK_LABELS = ['БОЙ · GAME-0', 'БОЙ · GAME-1'];
   try {
     const saved = JSON.parse(localStorage.getItem(SET_KEY) || 'null');
     if (saved) settings = { ...settings, ...saved };
@@ -932,8 +932,8 @@
         this.bgm.preload = 'none';
         this.bgm.volume = 0.55;
         this.bgm.addEventListener('ended', () => {
-          if (settings.track !== 3 && settings.music && !this.muted) {
-            const next = settings.track === 4 ? 3 : (this.currentTrack + 1) % 3;
+          if (settings.music && !this.muted && this.musicScene() !== 'silent') {
+            const next = this.musicScene() === 'menu' ? 0 : this.currentTrack === 1 ? 2 : 1;
             this.playTrack(next);
           }
         });
@@ -953,18 +953,28 @@
         this.currentTrack = target;
         this.bgm.src = this.tracks[target];
       }
-      if (settings.music && !this.muted && settings.track !== 3) {
+      if (settings.music && !this.muted) {
         this.bgm.play().catch(() => {});
       }
     }
 
+    musicScene() {
+      if (state === 'cutscene' || document.hidden) return 'silent';
+      if (['menu', 'archive', 'loadout'].includes(state) ||
+          (state === 'upgrade' && upgradeSource !== 'battle')) return 'menu';
+      return 'game';
+    }
+
     syncMusic() {
       if (!this.bgm) return;
-      if (this.muted || !settings.music || settings.track === 3) {
-        try { this.bgm.pause(); } catch {}
-      } else {
-        this.playTrack(settings.track === 4 ? 3 : settings.track);
+      const scene = this.musicScene();
+      this.lastMusicScene = scene;
+      if (this.muted || !settings.music || scene === 'silent') {
+        this.bgm.pause();
+        return;
       }
+      const target = scene === 'menu' ? 0 : 1 + (settings.track % 2);
+      this.playTrack(target);
     }
 
     unlock() {
@@ -1027,9 +1037,9 @@
     // Use real MP3 playlist when track 0-2 is active; fallback to synthwave on track 3 or error
     tickBeat(dt, active, trackIdx = 0) {
       if (this.muted || !settings.music || !active) return;
-      const useMp3 = settings.track !== 3 && this.bgm && !this.mp3Failed;
+      const useMp3 = this.bgm && !this.mp3Failed;
       if (useMp3) {
-        if (this.bgm.paused) this.playTrack(settings.track === 4 ? 3 : settings.track);
+        if (this.bgm.paused) this.syncMusic();
         return;
       }
       if (!this.ctx) return;
@@ -2998,10 +3008,14 @@
 
   // ==================== RESIZE ====================
   function resize() {
-    if (defeatScene) defeatScene.painted = false;
     const vv = window.visualViewport;
-    viewW = Math.round(vv ? vv.width : window.innerWidth);
-    viewH = Math.round(vv ? vv.height : window.innerHeight);
+    const width = Math.round(vv ? vv.width : window.innerWidth);
+    const height = Math.round(vv ? vv.height : window.innerHeight);
+    // Android can report an empty viewport while rotating the WebView.
+    if (!(width > 0 && height > 0)) return;
+    if (defeatScene) defeatScene.painted = false;
+    viewW = width;
+    viewH = height;
     if (screenCanvas.width !== viewW) screenCanvas.width = viewW;
     if (screenCanvas.height !== viewH) screenCanvas.height = viewH;
     sctx.imageSmoothingEnabled = false;
@@ -7531,6 +7545,7 @@
 
   let last = performance.now();
   function loop(now) {
+    if (sfx.lastMusicScene !== sfx.musicScene()) sfx.syncMusic();
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const activeView=!!inFirstPerson() && state==='playing';
@@ -8775,6 +8790,31 @@
   resize();
   requestAnimationFrame(loop);
   if ('serviceWorker' in navigator && ['https:', 'http:'].includes(location.protocol)) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const workers = navigator.serviceWorker;
+    let controller = workers.controller;
+    let reloadPending = false;
+
+    function applyBrowserUpdate() {
+      if (!reloadPending || document.hidden || state !== 'menu' || coop ||
+          menuOverlay.classList.contains('hidden') ||
+          document.querySelector('.overlay:not(#menuOverlay):not(.hidden)')) return;
+      reloadPending = false;
+      location.reload();
+    }
+
+    workers.addEventListener('controllerchange', () => {
+      if (controller && workers.controller && controller !== workers.controller) reloadPending = true;
+      controller = workers.controller;
+      applyBrowserUpdate();
+    });
+    workers.register('./sw.js', {updateViaCache: 'none'}).then(registration => {
+      const check = () => {
+        if (!document.hidden && navigator.onLine) registration.update().catch(() => {});
+      };
+      window.setInterval(check, 5 * 60 * 1000);
+      window.addEventListener('online', check);
+      document.addEventListener('visibilitychange', check);
+      window.setInterval(applyBrowserUpdate, 1000);
+    }).catch(() => {});
   }
 })();

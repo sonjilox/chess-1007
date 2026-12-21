@@ -1,6 +1,6 @@
 // Keep caches scoped to this game on shared GitHub Pages origins.
 const prefix = 'chess-1007-' + self.registration.scope;
-const cacheName = prefix + '2.3.1';
+const cacheName = prefix + '2.3.1-web-update';
 const shell = ['index.html', 'game.js', 'arena3d.js', 'styles.css', 'icon-192.png', 'manifest.json'];
 const media = [
   'audio/film/score.mp3', 'audio/tempo.mp3',
@@ -12,6 +12,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.addAll([...shell, ...media].map(path => new Request(new URL(path, self.registration.scope), {cache: 'reload'})));
+    await self.skipWaiting();
   })());
 });
 self.addEventListener('activate', event => {
