@@ -1,9 +1,9 @@
 // Keep caches scoped to this game on shared GitHub Pages origins.
 const prefix = 'chess-1007-' + self.registration.scope;
-const cacheName = prefix + '2.1.0-stable';
-const shell = ['index.html', 'game.js', 'styles.css', 'icon-192.png', 'manifest.json'];
+const cacheName = prefix + '2.3.0';
+const shell = ['index.html', 'game.js', 'arena3d.js', 'styles.css', 'icon-192.png', 'manifest.json'];
 const media = [
-  'audio/film/score.mp3',
+  'audio/film/score.mp3', 'audio/tempo.mp3',
   ...[1, 2, 3].map(i => 'audio/track' + i + '.mp3'),
   'audio/scream_full.mp3',
   ...['tal','hikaru','sindarov','kasparov','karpov','gukesh','fischer','magnus'].map(id => 'img/gm/' + id + '.jpg')
