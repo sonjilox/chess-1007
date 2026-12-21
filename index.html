@@ -52,7 +52,7 @@
       <div class="hud-box hud-right">
         <button id="ammoBtn" class="ammo-tag" title="Перезарядка (C)">26/26</button>
         <div class="cash-tag" id="cashText">$0</div>
-        <button id="upgradeBtn" class="px-btn-upgrade" title="Улучшения (U)">АПГРЕЙД [U]</button>
+        <button id="upgradeBtn" class="px-btn-upgrade" title="Улучшения (U)" hidden>АПГРЕЙД [U]</button>
         <div class="enemy-tag">
           <span class="px-dot"></span>
           <span id="enemiesLeftText">0</span>
@@ -118,7 +118,7 @@
             </span>
           </button>
 
-          <button id="weaponShopBtn" class="hm-item">УЛУЧШЕНИЯ ОРУЖИЯ</button>
+          <button id="weaponShopBtn" class="hm-item" hidden>УЛУЧШЕНИЯ ОРУЖИЯ</button>
 
           <div class="hm-item hm-cycle">
             <button class="hm-arr" id="prevMapBtn" aria-label="Предыдущая карта">◀</button>
@@ -201,7 +201,7 @@
         </div>
 
         <div class="armory-actions">
-          <button id="menuUpgradeBtn" class="px-btn-sec">УЛУЧШЕНИЯ</button>
+          <button id="menuUpgradeBtn" class="px-btn-sec" hidden>УЛУЧШЕНИЯ</button>
           <button id="closeArmoryBtn" class="px-btn-primary">ГОТОВО</button>
         </div>
       </div>
@@ -275,6 +275,21 @@
         <div class="modal-btns">
           <button id="closeUpgradeBtn" class="px-btn-primary">← ВЕРНУТЬСЯ В БОЙ</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 5-Floor Reward Chest Prompt & 3-Choice Modal -->
+    <div id="chestPrompt" class="chest-prompt hidden">
+      <button id="chestOpenBtn" class="chest-btn" type="button">
+        <span class="chest-icon" aria-hidden="true"></span>
+        <span class="chest-label">СУНДУК · НАЖМИ!</span>
+      </button>
+    </div>
+    <div id="chestRewardOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chestRewardTitle">
+      <div class="modal-panel chest-panel">
+        <div class="modal-kicker">// НАГРАДА ЗА 5 ЭТАЖЕЙ</div>
+        <h2 id="chestRewardTitle">ВЫБЕРИ НАВЫК</h2>
+        <div id="chestChoices" class="chest-choices"></div>
       </div>
     </div>
 

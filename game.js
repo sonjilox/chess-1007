@@ -884,6 +884,29 @@
             '############################',
           ],
         },
+        {
+          name: 'VIP-ЗАЛ',
+          palette: { name: 'VIP-ЗАЛ', t1: '#2e1648', t2: '#1b0d2c', wall: '#0c0517', wallTop: '#ffe24a', bg: '#12071f' },
+          map: [
+            '############################',
+            '#F..BBBB...MMMMMM...BBBB..F#',
+            '#..........................#',
+            '#..SSS..##........##..SSS..#',
+            '#.......#...AAAA...#.......#',
+            '#..C....#..........#....C..#',
+            '#...#...#..SSSSSS..#...#...#',
+            '#...#..................#...#',
+            '#...#...#...P..#...#...#...#',
+            '#...#...#......#...#...#...#',
+            '#...#..................#...#',
+            '#..C....#..SSSSSS..#....C..#',
+            '#..A....#..........#....A..#',
+            '#..SSS..##..####..##..SSS..#',
+            '#..........................#',
+            '#F..MMMM...BB..BB...MMMM..F#',
+            '############################',
+          ],
+        },
       ],
     },
   ];
@@ -1502,6 +1525,8 @@
   decalCanvas.height = MAP_H;
   const dctx = decalCanvas.getContext('2d');
   dctx.imageSmoothingEnabled = false;
+  let decalRev = 0;
+  let wallBlood = [];
 
   const hudTop = document.getElementById('hudTop');
   const hudBottom = document.getElementById('hudBottom');
@@ -1520,6 +1545,11 @@
   const shopCashText = document.getElementById('shopCashText');
   const closeUpgradeBtn = document.getElementById('closeUpgradeBtn');
   const closeUpgradeX = document.getElementById('closeUpgradeX');
+  const chestPrompt = document.getElementById('chestPrompt');
+  const chestOpenBtn = document.getElementById('chestOpenBtn');
+  const chestRewardOverlay = document.getElementById('chestRewardOverlay');
+  const chestChoices = document.getElementById('chestChoices');
+  let chestWaiting = false;
   const settingsOverlay = document.getElementById('settingsOverlay');
   const settingsMenuBtn = document.getElementById('settingsMenuBtn');
   const settingsPauseBtn = document.getElementById('settingsPauseBtn');
@@ -2667,25 +2697,27 @@
     if (screenBlood.length > 85) screenBlood.splice(0, screenBlood.length - 85);
   }
 
-  // Heavy center-blocking splatter when a brain-bomb piece explodes!
+  // Heavy splatter when a brain-bomb piece explodes — keep center readable!
   function addScreenBloodBlast() {
     if (!settings.fx || settings.lite) return;
-    const count = 26;
+    const count = 14;
     for (let i = 0; i < count; i++) {
-      const x = rand(viewW * 0.18, viewW * 0.82);
-      const y = rand(viewH * 0.14, viewH * 0.84);
-      const life = rand(2.6, 3.8);
+      // Bias splatters toward the outer edges so enemies stay visible.
+      const left = Math.random() < 0.5;
+      const x = left ? rand(0, viewW * 0.24) : rand(viewW * 0.76, viewW);
+      const y = rand(viewH * 0.08, viewH * 0.88);
+      const life = rand(1.1, 1.9);
       screenBlood.push({
         x,
         y,
-        sz: Math.round(rand(22, 54)),
-        drip: rand(36, 98),
+        sz: Math.round(rand(12, 26)),
+        drip: rand(18, 46),
         color: i % 4 === 0 ? '#ff6b9d' : i % 3 === 0 ? '#9c092a' : '#d61c4e',
         life,
         maxLife: life,
       });
     }
-    if (screenBlood.length > 120) screenBlood.splice(0, screenBlood.length - 120);
+    if (screenBlood.length > 85) screenBlood.splice(0, screenBlood.length - 85);
   }
 
   // ==================== HELPERS ====================
@@ -3113,7 +3145,7 @@
     magnusTypeIdx = 0;
     magnusTypeTimer = 0;
     magnusToastText.textContent = '';
-    magnusCooldown = 2.2;
+    magnusCooldown = 5.5;
     nextMove = (floorNum - 1) % 3;
     reactionDue = false;
     reply = null;
@@ -3722,9 +3754,10 @@
   function loadFloor(num, isRetry = false) {
     floorNum = num;
     resetEvents();
-    // Rotate map across ALL 3 locations (9 maps total) on every floor!
+    // Rotate map across ALL World 1 maps (10 maps total, matching World 2!)
     const allFloors = [];
-    for (let f = 0; f < 3; f++) {
+    const maxLocFloors = Math.max(...LOCATIONS.map(l => l.floors.length));
+    for (let f = 0; f < maxLocFloors; f++) {
       for (const l of LOCATIONS) {
         if (l.floors[f]) allFloors.push({ loc: l, floorDef: l.floors[f] });
       }
@@ -3741,6 +3774,8 @@
     currentMap = training ? trainingMap : floorDef.map;
     rebuildMapCache();
     dctx.clearRect(0, 0, MAP_W, MAP_H);
+    decalRev++;
+    wallBlood = [];
 
     bullets = [];
     beams = [];
@@ -3753,6 +3788,9 @@
     floorKillCount = 0;
     enemies = [];
     stageClearTimer = 0;
+    chestWaiting = false;
+    if (chestPrompt) chestPrompt.classList.add('hidden');
+    if (chestRewardOverlay) chestRewardOverlay.classList.add('hidden');
     if (isRetry || num === 1) {
       combo = 0;
       comboTimer = 0;
@@ -3804,7 +3842,7 @@
       recoil: 0,
       fireCd: 0,
       shotCount: 0,
-      invuln: 0.4,
+      invuln: 1.8,
       flash: 0,
       dash: null,
       jump: null,
@@ -3843,8 +3881,9 @@
       return;
     }
 
-    // Performance-friendly wave queue (prevents lag past floor 20 on Android phones!)
-    let valid = floorTiles.filter((t) => dist(t.x, t.y, px, py) > 105);
+    // Performance-friendly wave queue (keep safe zone around player spawn!)
+    let valid = floorTiles.filter((t) => dist(t.x, t.y, px, py) > 165);
+    if (valid.length < 6) valid = floorTiles.filter((t) => dist(t.x, t.y, px, py) > 105);
     if (!valid.length) valid = floorTiles.slice();
     if (!valid.length) valid = [{ x: MAP_W - 60, y: 60 }, { x: 60, y: MAP_H - 60 }, { x: MAP_W - 60, y: MAP_H - 60 }];
     const desiredTotal = Math.min(48, Math.round(10 + Math.min(num, 20) * 1.4 + Math.max(0, num - 20) * 0.45));
@@ -4449,7 +4488,7 @@
       maxHp: eHp,
       dmg: eDmg,
       speed: eSpd,
-      fireCd: advanced ? rand(.28,.72) : rand(.45,1.15),
+      fireCd: advanced ? rand(.95, 1.55) : rand(.75, 1.45),
       telegraph: 0,
       telegraphAngle: 0,
       flash: 0,
@@ -4561,28 +4600,82 @@
   let upgradeSource = 'battle';
   let upgradeOpener = null;
 
-  function openUpgradeShop(source = 'battle') {
-    if (training || (coop && (coop.role !== 'host' || coop.finished))) return;
-    const fromBattle = source === 'battle';
-    if (fromBattle && bossRushMode) {
-      if (player) addPopup(player.x, player.y - 16, 'БЕЗ АПГРЕЙДОВ!', '#ff3b4e');
+  function openUpgradeShop() {
+    // Manual upgrade shop removed — upgrades now come from the 5-floor reward chest.
+    return;
+  }
+
+  function showRewardChest() {
+    chestWaiting = true;
+    releaseControls();
+    document.body.classList.remove('no-cursor');
+    if (chestPrompt) chestPrompt.classList.remove('hidden');
+    showBanner('СУНДУК НАГРАДЫ!', 'НАЖМИ НА СУНДУК · ВЫБЕРИ 1 ИЗ 3 НАВЫКОВ');
+  }
+
+  function openChestChoices() {
+    if (!chestWaiting) return;
+    if (chestPrompt) chestPrompt.classList.add('hidden');
+    const available = UPGRADE_DEFS.filter(u => (upgrades[u.id] || 0) < u.max);
+    if (available.length === 0) {
+      cash += 500;
+      score += 1500;
+      sfx.clear();
+      showBanner('ВСЁ ПРОКАЧАНО!', '+$500 · +1500 ОЧКОВ');
+      chestWaiting = false;
+      saveGame();
+      advanceCampaign();
       return;
     }
-
-    if (state !== (fromBattle ? 'playing' : 'menu')) return;
-    upgradeSource = source;
-    upgradeOpener = document.activeElement;
-    const weaponsOnly = source === 'weapons';
-    document.getElementById('upgradeTitle').textContent = coop ? 'УЛУЧШЕНИЯ КОМАНДЫ' : weaponsOnly ? 'УЛУЧШЕНИЯ ОРУЖИЯ' : 'УЛУЧШЕНИЯ';
-    closeUpgradeBtn.textContent = fromBattle ? '← ВЕРНУТЬСЯ В БОЙ' : weaponsOnly ? '← В МЕНЮ' : '← К БОЙЦУ';
+    // Shuffle and take up to 3 distinct upgrades
+    const pool = available.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const picks = pool.slice(0, Math.min(3, pool.length));
+    chestChoices.innerHTML = '';
+    for (const u of picks) {
+      const cur = upgrades[u.id] || 0;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chest-choice-card';
+      btn.innerHTML =
+        `<div class="chest-choice-name">${u.name}</div>` +
+        `<div class="chest-choice-desc">${u.desc}</div>` +
+        `<div class="chest-choice-lvl">УРОВЕНЬ ${cur} → ${cur + 1} / ${u.max}</div>`;
+      btn.addEventListener('click', () => pickChestUpgrade(u));
+      chestChoices.appendChild(btn);
+    }
     state = 'upgrade';
     releaseControls();
     document.body.classList.remove('no-cursor');
-    renderUpgradeShop();
-    upgradeGrid.scrollTop = 0;
-    upgradeOverlay.classList.remove('hidden');
+    chestRewardOverlay.classList.remove('hidden');
     syncTouchVisibility();
-    closeUpgradeBtn.focus({ preventScroll: true });
+    const first = chestChoices.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function pickChestUpgrade(u) {
+    upgrades[u.id] = Math.min(u.max, (upgrades[u.id] || 0) + 1);
+    if (player) {
+      if (u.id === 'armor') {
+        player.maxHp = PIECE_MAP[player.pieceId].baseHp + upgrades.armor;
+        player.hp = Math.min(player.maxHp, player.hp + 1);
+      } else if (u.id === 'weaponMag') {
+        player.maxAmmo = magazineSize(player.weaponId);
+        player.ammo = player.maxAmmo;
+      }
+    }
+    sfx.clear();
+    chestWaiting = false;
+    chestRewardOverlay.classList.add('hidden');
+    state = 'playing';
+    document.body.classList.add('no-cursor');
+    syncTouchVisibility();
+    saveGame();
+    showBanner(`${u.name} +1`, `УРОВЕНЬ ${upgrades[u.id]}/${u.max}`);
+    advanceCampaign();
   }
 
   function closeUpgradeShop() {
@@ -4869,6 +4962,7 @@
         if (!isWallTile(Math.floor(rx / TILE), Math.floor(ry / TILE))) {
           dctx.fillStyle = k % 2 === 0 ? '#5c4b6b' : '#2a1d36';
           dctx.fillRect(rx, ry, k === 0 ? 2 : 1, k === 0 ? 2 : 1);
+          decalRev++;
         }
       }
     }
@@ -4894,6 +4988,7 @@
           dctx.fillStyle = rIdx % 3 === 0 ? '#6f5c80' : rIdx % 3 === 1 ? '#312140' : palette.wallTop;
           dctx.fillRect(rx, ry, randInt(2, 4), randInt(2, 3));
         }
+        decalRev++;
         // Big crumble FX + shake + slam + force BFS pathfinding update
         spawnPixels(x0 + TILE / 2, y0 + TILE / 2, palette.wallTop, 12, 115);
         spawnPixels(x0 + TILE / 2, y0 + TILE / 2, '#7e6c8f', 16, 130);
@@ -4917,6 +5012,26 @@
     mctx.fillRect(bx, by, randInt(2, 4), randInt(2, 3));
     mctx.fillStyle = '#5c0c24';
     mctx.fillRect(bx + 1, by + 1, 1, 2);
+    // Also place 3D blood drip decal on nearest exposed wall face!
+    const cap = settings.lite ? 45 : 130;
+    const dirs = [[-1, 0, Math.PI], [1, 0, 0], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
+    let bestFace = null, bestDist = Infinity;
+    for (const [dx, dy, a] of dirs) {
+      if (isWallTile(tx + dx, ty + dy)) continue;
+      const fx = x0 + 12 + dx * 12;
+      const fy = y0 + 12 + dy * 12;
+      const d = Math.hypot(wx - fx, wy - fy);
+      if (d < bestDist) { bestDist = d; bestFace = { dx, dy, a }; }
+    }
+    if (bestFace) {
+      if (wallBlood.length >= cap) wallBlood.shift();
+      const ox = bestFace.dx !== 0 ? x0 + 12 + bestFace.dx * 12.1 : clamp(wx, x0 + 3, x0 + TILE - 3);
+      const oy = bestFace.dy !== 0 ? y0 + 12 + bestFace.dy * 12.1 : clamp(wy, y0 + 3, y0 + TILE - 3);
+      wallBlood.push({
+        x: ox, y: oy, z: rand(6, 17), a: bestFace.a,
+        w: rand(2.5, 5.5), h: rand(2.5, 5.5), drip: rand(2, 6.5), color
+      });
+    }
   }
 
   function stampSplatter(x, y, dirAngle, color, count = 24) {
@@ -4958,6 +5073,7 @@
         dctx.fillRect(px - 2, py - 1, 4, 3);
       }
     }
+    decalRev++;
   }
 
   function spawnPixels(x, y, color, count = 8, speed = 75) {
@@ -5839,7 +5955,11 @@
           activeBossDef = null;
           isDuelFloor = false;
           if (wasFloor) {
-            advanceCampaign();
+            if (!coop && !training && floorNum % 5 === 0) {
+              if (!chestWaiting) showRewardChest();
+            } else {
+              advanceCampaign();
+            }
           } else {
             goToMenu();
           }
@@ -5850,10 +5970,14 @@
         sfx.clear();
         saveGame();
         if (mission && !mission.result) missionHud.hidden = true;
-        showBanner('ЭТАЖ ЗАЧИЩЕН!', `ДАЛЕЕ: ЭТАЖ ${floorNum + 1}`);
+        if (!coop && !training && floorNum % 5 === 0) {
+          showRewardChest();
+        } else {
+          showBanner('ЭТАЖ ЗАЧИЩЕН!', `ДАЛЕЕ: ЭТАЖ ${floorNum + 1}`);
+        }
       }
       stageClearTimer += dt;
-      if (stageClearTimer > 1.55) {
+      if (!chestWaiting && stageClearTimer > 1.55) {
         advanceCampaign();
       }
     }
@@ -6450,6 +6574,7 @@
             dctx.fillStyle = s.color;
             dctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
             dctx.restore();
+            decalRev++;
           }
           shells.splice(i, 1);
           continue;
@@ -6782,7 +6907,11 @@
     for(const cell of trap?.cells || []) rings.push({x:(cell%MAP_COLS+.5)*TILE,y:(Math.floor(cell/MAP_COLS)+.5)*TILE,radius:11,color:0xff6133});
     return arenaRenderer({
       w,h,focal,angle:heading,p:player,map:currentMap,wall:isWallTile,palette,lite:settings.lite,
-      revision:meshRevision, enemies,peer:coop?.peer,bullets,beams,rings,time,sparkBursts,pickups:lootDrops,chest:secretChest,
+      location:selectedLocation, floorNum, mapCanvas, decalCanvas, decalRev, wallBlood,
+      revision:meshRevision, enemies,peer:coop?.peer,bullets,beams,rings,time,sparkBursts,
+      particles, shells, shockwaves, ambientMotes, shake:settings.fx ? shake : 0,
+      slowMo:player.slowMo > 0, shieldTarget:interference?.kind === 'shield' ? interference.target : null,
+      pickups:lootDrops,chest:secretChest,
       accent:PIECE_MAP[player.weaponId].accent,
       bob:settings.bob && player.isMoving ? Math.sin(player.walkCycle)*.16 : 0
     });
@@ -6946,7 +7075,86 @@
       dot({x:px+5*c/scale,y:py+5*s/scale},'#ffed65');
     }
     if(player.flash>0){ctx.strokeStyle='#ff335a';ctx.lineWidth=6;ctx.strokeRect(0,0,w,h);ctx.lineWidth=1;}
+    // Projected 3D combat popups (+100 x3, ААА!, +1 HP)
+    if(popups.length>0){
+      ctx.save();ctx.textAlign='center';ctx.font='bold 8px "Courier New", monospace';
+      for(const pop of popups){
+        const dx=pop.x-px,dy=pop.y-py,z=dx*c+dy*s;
+        if(z<8 || z>220) continue;
+        const sx=mid+(dy*c-dx*s)*focal/z;
+        const sy=clamp(horizon-14*focal/z-(0.55-pop.life)*18,12,h-18);
+        if(sx<10 || sx>w-10) continue;
+        ctx.globalAlpha=clamp(pop.life/0.55,0,1);
+        ctx.fillStyle='#09030f';ctx.fillText(pop.text,Math.round(sx)+1,Math.round(sy)+1);
+        ctx.fillStyle=pop.color;ctx.fillText(pop.text,Math.round(sx),Math.round(sy));
+      }
+      ctx.restore();
+    }
     sctx.drawImage(lowCanvas,0,0,w,h,0,0,viewW,viewH);
+    // Screen-space 2D juice overlays in 3D mode (kill flash, slow-mo, hurt flash, blood drips, boss bar, STRIKE banner!)
+    if (chromaticFlash > 0) {
+      sctx.fillStyle = `rgba(255, 46, 147, ${chromaticFlash * 0.55})`;
+      sctx.fillRect(0, 0, viewW, viewH);
+    }
+    if (state === 'playing' && player && player.slowMo > 0) {
+      sctx.fillStyle = `rgba(25, 240, 232, ${0.14 + Math.sin(time * 10) * 0.04})`;
+      sctx.fillRect(0, 0, viewW, viewH);
+    }
+    if (hurtFlash > 0) {
+      sctx.fillStyle = `rgba(255, 24, 48, ${hurtFlash * 0.62})`;
+      sctx.fillRect(0, 0, viewW, viewH);
+    }
+    if (screenBlood.length > 0) {
+      for (const b of screenBlood) {
+        const alpha = clamp(b.life / b.maxLife, 0, 1);
+        const prog = 1 - alpha;
+        sctx.fillStyle = b.color;
+        sctx.globalAlpha = alpha * 0.78;
+        const dripY = b.y + prog * b.drip;
+        sctx.fillRect(Math.round(b.x), Math.round(dripY), b.sz, b.sz);
+        sctx.fillRect(Math.round(b.x + b.sz * 0.25), Math.round(dripY + b.sz), Math.max(4, Math.round(b.sz * 0.35)), Math.round(prog * b.drip * 0.9 + 4));
+      }
+      sctx.globalAlpha = 1;
+    }
+    if (state === 'playing') {
+      const boss = enemies.find((en) => en.isBoss);
+      if (boss) {
+        const bw = Math.min(360, viewW - 80);
+        const bx = Math.round((viewW - bw) / 2);
+        const by = Math.round(viewH * 0.12);
+        sctx.save();
+        sctx.fillStyle = 'rgba(12, 4, 22, 0.9)';
+        sctx.fillRect(bx - 4, by - 18, bw + 8, 32);
+        sctx.strokeStyle = boss.gmColor;
+        sctx.lineWidth = 3;
+        sctx.strokeRect(bx - 4, by - 18, bw + 8, 32);
+        sctx.font = '900 12px "Courier New", monospace';
+        sctx.textAlign = 'center';
+        sctx.fillStyle = boss.gmColor;
+        sctx.fillText(`БОСС: ${boss.gmName} · ${boss.hp}/${boss.maxHp}`, viewW / 2, by - 5);
+        sctx.fillStyle = '#2b1240';
+        sctx.fillRect(bx, by, bw, 10);
+        sctx.fillStyle = boss.gmColor;
+        sctx.fillRect(bx, by, Math.round(bw * clamp(boss.hp / boss.maxHp, 0, 1)), 10);
+        sctx.restore();
+      }
+    }
+    if (strikeBanner) {
+      const a = clamp(strikeBanner.life / strikeBanner.maxLife, 0, 1);
+      sctx.save();
+      sctx.globalAlpha = Math.min(1, a * 1.6);
+      sctx.font = `900 ${Math.round(Math.min(viewW, viewH) * 0.068)}px "Courier New", monospace`;
+      sctx.textAlign = 'center';
+      sctx.translate(viewW / 2, viewH * 0.19);
+      sctx.rotate(-0.07);
+      sctx.fillStyle = '#07020d';
+      sctx.fillText(strikeBanner.text, 5, 5);
+      sctx.fillStyle = '#ff2e93';
+      sctx.fillText(strikeBanner.text, 2, 2);
+      sctx.fillStyle = '#ffe24a';
+      sctx.fillText(strikeBanner.text, 0, 0);
+      sctx.restore();
+    }
   }
 
   function render() {
@@ -7621,7 +7829,6 @@
     }
     if ((e.code === 'KeyU' || e.code === 'Tab') && state === 'playing') {
       e.preventDefault();
-      openUpgradeShop();
       return;
     }
     if (e.code === 'Escape' && state === 'menu' && !armoryOverlay.classList.contains('hidden')) {
@@ -7710,6 +7917,7 @@
   document.getElementById('menuOverBtn').addEventListener('click', goToMenu);
   document.getElementById('pauseBtn').addEventListener('click', togglePause);
   upgradeBtn.addEventListener('click', () => openUpgradeShop());
+  if (chestOpenBtn) chestOpenBtn.addEventListener('click', openChestChoices);
   closeUpgradeBtn.addEventListener('click', closeUpgradeShop);
   if (closeUpgradeX) closeUpgradeX.addEventListener('click', closeUpgradeShop);
   if (cdRestartBtn) cdRestartBtn.addEventListener('click', () => {
@@ -8220,6 +8428,9 @@
     combo = 0;
     comboTimer = 0;
     stageClearTimer = 0;
+    chestWaiting = false;
+    if (chestPrompt) chestPrompt.classList.add('hidden');
+    if (chestRewardOverlay) chestRewardOverlay.classList.add('hidden');
 
     if (puzzlesOverlay) puzzlesOverlay.classList.add('hidden');
     menuOverlay.classList.add('hidden');
@@ -8457,6 +8668,8 @@
     currentMap = def.map;
     rebuildMapCache();
     dctx.clearRect(0, 0, MAP_W, MAP_H);
+    decalRev++;
+    wallBlood = [];
     // Only spawn on floor tiles reachable from the entrance.
     const row = currentMap.findIndex(line => line.includes('P'));
     const tiles = [[currentMap[row].indexOf('P'), row]];
@@ -8516,6 +8729,9 @@
     upgrades = Object.fromEntries(UPGRADE_DEFS.map(u => [u.id, clamp(Math.floor(+levels[u.id]) || 0, 0, u.max)]));
     bossRushMode = isDuelFloor = false;
     stageClearTimer = 0;
+    chestWaiting = false;
+    if (chestPrompt) chestPrompt.classList.add('hidden');
+    if (chestRewardOverlay) chestRewardOverlay.classList.add('hidden');
     pendingSpawns = []; screenBlood = [];
     for (const p of [player, coop.peer]) {
       p.maxHp = PIECE_MAP.pawn.baseHp + upgrades.armor;
