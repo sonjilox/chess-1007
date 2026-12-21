@@ -275,98 +275,98 @@
     archbishop: [
       '......OO......',
       '.....OAAO.....',
-      '....OHHBAO....',
-      '...OHBBBAO....',
-      '..OHHBBBSO....',
-      '...OHBBBSO....',
-      '....OBBBSO....',
+      '....OOAAOO....',
+      '...OHHBOBSO...',
+      '..OHBBOBSSSO..',
+      '..OHBOBBSSSO..',
       '...OHBBBSSO...',
-      '....OBBSSO....',
-      '...OHBBBSSO...',
-      '..OHBBBBBSSO..',
+      '....OAAAOO....',
+      '...OHHBBOOO...',
+      '..OHOHBBSSO...',
+      '..OOOHBBSSO...',
+      '...OHBBBBSSO..',
+      '..OAAAAAAAAO..',
       '..OOOOOOOOOO..',
-      '..............',
-      '..............',
     ],
     chancellor: [
-      '..OO..OO..OO..',
-      '..OBOOBBOOBO..',
-      '..OBHBBBBBBO..',
-      '...OHBBBBAAO..',
-      '..OHBBBBBSSO..',
-      '...OBBBBBSSO..',
-      '....OBBSSO....',
-      '...OHBBBSSO...',
-      '...OBBBBSSO...',
-      '..OHBBBBBBSSO.',
-      '..OBBBBBBBSSO.',
-      '..OOOOOOOOOOO.',
-      '..............',
-      '..............',
+      '.OOO.OOO.OOO..',
+      '.OHO.OHO.OBO..',
+      '.OHOOOBOOOSO..',
+      '.OHBBBBBSSSO..',
+      '..OAAAAAAAO...',
+      '...OHHBSSO....',
+      '..OHOBBBSSO...',
+      '.OHBBBBBSSO...',
+      '.OHBSOOBSSO...',
+      '..OOO.HBSSO...',
+      '....OHBBBSSO..',
+      '..OHHBBBBSSO..',
+      '.OAAAAAAAAAAO.',
+      '.OOOOOOOOOOOO.',
     ],
     superknight: [
-      '....OOOOOO....',
-      '...OHAAAAAO...',
-      '..OHBBBBBBBO..',
-      '.OHBOOBBBBBSO.',
-      '.OHBBBBBBBBSO.',
-      '..OOOBBBBBBSO.',
-      '.....OBBBBBBO.',
-      '....OHBBBBSSO.',
-      '...OHBBBBSSOO.',
-      '...OBBBBBSSO..',
-      '..OHBBBBBBSSO.',
-      '..OOOOOOOOOOO.',
-      '..............',
-      '..............',
+      '....OO..OO....',
+      '...OHBOOHBO...',
+      '...OHHBBBSSOO.',
+      '..OHOBBBAASSO.',
+      '.OHHBBBOBSSO..',
+      'OHBBBBOHBSSSO.',
+      'OAAOOOHBBSSO..',
+      '.OO.OHHBSSSSO.',
+      '...OHHBSSSSO..',
+      '...OHBAABSSO..',
+      '...OHAABBBSSO.',
+      '..OHHBBBBBSSO.',
+      '.OAAAAAAAAAAO.',
+      '.OOOOOOOOOOOO.',
     ],
     rose: [
       '.....OOOO.....',
-      '...OOAAAAOO...',
-      '..OAHHHHHHAO..',
-      '.OAHBAOOABHAO.',
-      '.OAHBAAAAHBHO.',
-      '.OABHAAAABSAO.',
-      '..OAHBBBBHAO..',
-      '...OOABBAOO...',
-      '....OHBBSSO...',
-      '...OHBBBBSSO..',
-      '..OHBBBBBBSSO.',
-      '..OOOOOOOOOOO.',
-      '..............',
-      '..............',
+      '..OOOHAASOOO..',
+      '.OHABOHHOBASO.',
+      '.OABOAAAAOBSO.',
+      '..OBOAHHAOSO..',
+      '.OHAOAHBAOASO.',
+      '.OHABOAAOBASO.',
+      '..OOHBBBBSOO..',
+      '...OOSSSSOO...',
+      '.OOO.OHSO.OOO.',
+      '.OHBOOHBOOBSO.',
+      '..OHHBBBBSSO..',
+      '..OAAAAAAAAO..',
+      '..OOOOOOOOOO..',
     ],
     unicorn: [
-      '......OO......',
-      '.....OAAO.....',
-      '....OAHHO.....',
-      '...OOHHBBBO...',
-      '..OHBBOBBBBO..',
-      '..OHBBBBBBBSO.',
-      '...OOBBBBBBSO.',
-      '....OHBBBBSSO.',
-      '...OHBBBBSSO..',
-      '...OBBBBBSSO..',
-      '..OHBBBBBBSSO.',
+      '.O......OO....',
+      '.OAO...OHO....',
+      '..OAO.OHHBOO..',
+      '...OAOHBBBSSO.',
+      '...OHHOBBSSO..',
+      '..OHBBBBBSSSO.',
+      '.OHBBBBOBSSO..',
+      '.OBAAOOBBSSSO.',
+      '..OOO.OHBSSO..',
+      '.....OHBSSSO..',
+      '....OHHBBSSO..',
+      '...OHBBBBBSSO.',
+      '..OAAAAAAAAAO.',
       '..OOOOOOOOOOO.',
-      '..............',
-      '..............',
     ],
     wfa: [
-      '.....OOOO.....',
-      '....OAAAAO....',
-      '...OHHBBHHO...',
-      '...OOBBBBOO...',
-      '....OHBBSSO...',
-      '..OOOBBBBSOOO.',
-      '.OHHBBBBBBHHO.',
-      '..OOHBBBBSSOO.',
-      '...OBBBBBSSO..',
-      '..OHBBBBBBSSO.',
-      '..OBBBBBBBSSO.',
-      '..OOOOOOOOOOO.',
-      '..............',
-      '..............',
+      '....OO..OO....',
+      '...OHHOOHBO...',
+      '..OHBBBBSSSO..',
+      '.OHHBAAAABSSO.',
+      '.OHBOHBBHOBSO.',
+      '.OHBOBBBBOSSO.',
+      '.OHBOOBBOOSSO.',
+      '.OBOAOBBOAOSO.',
+      '.OOOAOHBOAOOO.',
+      '...OOOHBOOO...',
+      '.....OHBSOO...',
+      '...OHHBBSBSO..',
+      '..OAAAAAAAAO..',
+      '..OOOOOOOOOO..',
     ],
   };
 
@@ -390,18 +390,20 @@
 
   const PIECE_COLORS = [
     { id: 'classic', name: 'КЛАССИКА', cost: 0,   B: '#f2e8d5', H: '#ffffff', S: '#baa8c9', A: null },
-    { id: 'gold',    name: 'ЗОЛОТО',   cost: 150, B: '#ffd452', H: '#fff6b0', S: '#b87414', A: '#ff2e93' },
-    { id: 'neon',    name: 'НЕОН',     cost: 200, B: '#19f0e8', H: '#b8fffb', S: '#0f7f8c', A: '#ffe24a' },
-    { id: 'crimson', name: 'ОГОНЬ',    cost: 250, B: '#ff5268', H: '#ffb8c2', S: '#8f1b32', A: '#ffe24a' },
-    { id: 'emerald', name: 'ИЗУМРУД',  cost: 300, B: '#4eff8b', H: '#c9ffdc', S: '#1a8244', A: '#19f0e8' },
-    { id: 'violet',  name: 'ФИОЛЕТ',   cost: 350, B: '#b97aff', H: '#ebd4ff', S: '#55298a', A: '#ff2e93' },
+    { id: 'gold',    name: 'ЗОЛОТО',   cost: 85000, B: '#ffd452', H: '#fff6b0', S: '#b87414', A: '#ff2e93' },
+    { id: 'neon',    name: 'НЕОН',     cost: 175000, B: '#19f0e8', H: '#b8fffb', S: '#0f7f8c', A: '#ffe24a' },
+    { id: 'crimson', name: 'ОГОНЬ',    cost: 325000, B: '#ff5268', H: '#ffb8c2', S: '#8f1b32', A: '#ffe24a' },
+    { id: 'emerald', name: 'ИЗУМРУД',  cost: 550000, B: '#4eff8b', H: '#c9ffdc', S: '#1a8244', A: '#19f0e8' },
+    { id: 'violet',  name: 'ФИОЛЕТ',   cost: 980000, B: '#b97aff', H: '#ebd4ff', S: '#55298a', A: '#ff2e93' },
+    { id: 'frost', name: 'ЛЕДНИК', cost: 1250000, B: '#75d8ff', H: '#f6ffff', S: '#3150df', A: '#ff65d2' },
+    { id: 'obsidian', name: 'ОБСИДИАН', cost: 2200000, B: '#7042ae', H: '#e5caff', S: '#301f53', A: '#ffb73a' },
   ];
   const PIECE_HATS = [
     { id: 'none',   name: 'НЕТ',    cost: 0 },
-    { id: 'cap',    name: 'КЕПКА',  cost: 100 },
-    { id: 'shades', name: 'ОЧКИ',   cost: 150 },
-    { id: 'crown',  name: 'КОРОНА', cost: 300 },
-    { id: 'halo',   name: 'НИМБ',   cost: 500 },
+    { id: 'cap',    name: 'КЕПКА',  cost: 50000 },
+    { id: 'shades', name: 'ОЧКИ',   cost: 120000 },
+    { id: 'crown',  name: 'КОРОНА', cost: 450000 },
+    { id: 'halo',   name: 'НИМБ',   cost: 800000 },
   ];
   const CUSTOM_KEY = 'chess_1007_custom_v1';
   let customColorIdx = 0;
@@ -443,7 +445,7 @@
     } catch {}
   }
   function addCoins(n) {
-    if (!n || n <= 0) return;
+    if (!n || n <= 0 || coop) return;
     bankCoins += Math.round(n);
     saveCustom();
   }
@@ -2372,12 +2374,12 @@
   };
 
   const UPGRADE_DEFS = [
-    { id: 'weaponDmg', name: 'ОРУЖИЕ: УРОН +', desc: '+25% урон выбранного оружия', max: 5, baseCost: 130, step: 95 },
-    { id: 'weaponMag', name: 'ОРУЖИЕ: МАГАЗИН', desc: '+4 патрона и быстрее перезарядка', max: 5, baseCost: 120, step: 90 },
+    { id: 'weaponDmg', name: 'УСИЛЕНИЕ ОРУЖИЯ', desc: '+25% к урону за уровень', max: 5, baseCost: 130, step: 95 },
+    { id: 'weaponMag', name: 'УВЕЛИЧЕННЫЙ МАГАЗИН', desc: '+4 патрона и −12% времени перезарядки за уровень', max: 5, baseCost: 120, step: 90 },
     { id: 'skillPow', name: 'НАВЫК: МОЩЬ +', desc: '+25% сила и урон навыка', max: 5, baseCost: 160, step: 120 },
     { id: 'skillCd', name: 'НАВЫК: ОТКАТ -', desc: '-16% перезарядка навыка', max: 4, baseCost: 170, step: 130 },
     { id: 'dmg', name: 'КАЛИБР +', desc: '+28% урона, крупнее пули', max: 5, baseCost: 120, step: 90 },
-    { id: 'spd', name: 'ТЕМП ОГНЯ', desc: '+18% скорострельности', max: 5, baseCost: 140, step: 100 },
+    { id: 'spd', name: 'ТЕМП ОГНЯ', desc: '−16% к интервалу между выстрелами за уровень', max: 5, baseCost: 140, step: 100 },
     { id: 'multi', name: 'МУЛЬТИ-СТВОЛ', desc: '+1 доп. пуля в залпе', max: 4, baseCost: 220, step: 180 },
     { id: 'pierce', name: 'ПРОБИТИЕ', desc: 'Пули пробивают насквозь', max: 3, baseCost: 200, step: 160 },
     { id: 'armor', name: 'БРОНЕЖИЛЕТ', desc: '+1 HP и полный ремонт', max: 6, baseCost: 180, step: 140 },
@@ -2412,8 +2414,17 @@
   let isDuelFloor = false;
   let bossRushMode = false;
   let training = null;
+  let coop = null;
   const trainingHud = document.getElementById('trainingHud');
-  const trainingTargets = [[6, 6], [13, 8], [8, 10], [15, 10]];
+  const trainingModes = {
+    static: { title: 'МИШЕНИ', hint: 'ЧЕТЫРЕ ЦЕЛИ · ОДНА СО ЩИТОМ', targets: [[6, 6], [13, 8], [8, 10], [15, 10]] },
+    moving: { title: 'ДВИЖЕНИЕ', hint: 'ПОПАДАЙ ПО ДВИЖУЩИМСЯ ЦЕЛЯМ', targets: [[7, 5], [15, 6], [7, 11], [15, 10]], moving: true },
+    defense: { title: 'УКЛОНЕНИЕ', hint: 'УКЛОНЯЙСЯ ОТ ВЫСТРЕЛОВ', targets: [[6, 6], [13, 8], [8, 10], [15, 10]], shoots: true },
+    timed: { title: '30 СЕКУНД', hint: 'ПОБЕЙ СВОЙ РЕКОРД ПО УРОНУ', targets: [[7, 5], [15, 6], [7, 11], [15, 10]], moving: true, duration: 30 },
+  };
+  const trainingModeSelect = document.getElementById('trainingModeSelect');
+  const trainingWeaponSelect = document.getElementById('trainingWeaponSelect');
+  const trainingBuildBtn = document.getElementById('trainingBuildBtn');
   const trainingMap = Array.from({ length: MAP_ROWS }, (_, y) =>
     Array.from({ length: MAP_COLS }, (_, x) => {
       if (!x || !y || x === MAP_COLS - 1 || y === MAP_ROWS - 1) return '#';
@@ -2487,7 +2498,7 @@
   } catch {}
 
   function saveGame() {
-    if (training) return;
+    if (training || coop) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         floorNum,
@@ -2813,7 +2824,7 @@
     if (buyColBtn) {
       buyColBtn.classList.toggle('hidden', colOwned);
       if (!colOwned) {
-        buyColBtn.textContent = `КУПИТЬ · 🪙 ${curCol.cost}`;
+        buyColBtn.textContent = `КУПИТЬ · 🪙 ${curCol.cost.toLocaleString('ru-RU')}`;
         buyColBtn.classList.toggle('locked', bankCoins < curCol.cost);
       }
     }
@@ -2825,7 +2836,7 @@
     if (buyHatBtn) {
       buyHatBtn.classList.toggle('hidden', hatOwned);
       if (!hatOwned) {
-        buyHatBtn.textContent = `КУПИТЬ · 🪙 ${curHat.cost}`;
+        buyHatBtn.textContent = `КУПИТЬ · 🪙 ${curHat.cost.toLocaleString('ru-RU')}`;
         buyHatBtn.classList.toggle('locked', bankCoins < curHat.cost);
       }
     }
@@ -3752,20 +3763,24 @@
 
     if (training) {
       isDuelFloor = false;
-      training.damage = 0;
-      trainingHud.textContent = 'УРОН 0';
-      trainingTargets.forEach(([x, y], i) => {
+      const mode = trainingModes[training.mode];
+      Object.assign(training, { damage: 0, shots: 0, hits: 0, knockedOut: 0, received: 0, remaining: mode.duration ?? null, finished: false });
+      mode.targets.forEach(([x, y], i) => {
         spawnEnemy('rook', (x + .5) * TILE, (y + .5) * TILE);
         const target = enemies[enemies.length - 1];
         target.trainingTarget = true;
         target.hp = target.maxHp = 180;
         target.hasTrainingShield = i === 2;
         target.trainingShield = i === 2 ? 2 : 0;
+        target.trainingOrigin = target.x;
+        target.trainingPhase = i * Math.PI / 2;
+        target.fireCd = 1.4 + i * .68;
       });
       resize();
       updatePieceBarUI();
       updateHUD(true);
-      showBanner('ТРЕНИРОВКА', 'ВЫБЕРИ ФИГУРУ · МИШЕНИ ВОССТАНАВЛИВАЮТСЯ');
+      refreshTrainingStats();
+      showBanner(mode.title, mode.hint);
       return;
     }
 
@@ -4386,9 +4401,18 @@
     sfx.unlock();
     training = {
       restore: { floorNum, selectedLocation, upgrades, cash, score, kills, combo, comboTimer },
-      pieceId: selectedMask, weaponId: selectedWeapon, damage: 0,
+      pieceId: selectedMask, weaponId: selectedWeapon, mode: 'static', bestDamage: 0, campaignBuild: false,
     };
-    upgrades = Object.fromEntries(Object.keys(upgrades).map(id => [id, 0]));
+    const checkpoint = loadSaveData();
+    const savedLevels = checkpoint && !checkpoint.storyComplete ? checkpoint.upgrades || {} : null;
+    training.campaignLevels = savedLevels ? Object.fromEntries(UPGRADE_DEFS.map(u =>
+      [u.id, clamp(Number(savedLevels[u.id]) || 0, 0, u.max)])) : null;
+    useTrainingBuild(false);
+    trainingModeSelect.value = 'static';
+    trainingBuildBtn.disabled = !training.campaignLevels;
+    trainingBuildBtn.title = training.campaignLevels ? 'Сравнить оружие с улучшениями кампании' : 'Начни кампанию, чтобы сравнить улучшения';
+    trainingWeaponSelect.replaceChildren(...PIECES.map(piece =>
+      new Option(WEAPON_MAP[piece.id]?.name || piece.name, piece.id)));
     cash = score = kills = 0;
     state = 'playing';
     releaseControls();
@@ -4401,16 +4425,33 @@
     syncTouchVisibility();
   }
 
-  function cycleTrainingWeapon() {
+  function useTrainingBuild(useCampaign) {
+    training.campaignBuild = useCampaign;
+    upgrades = useCampaign
+      ? { ...training.campaignLevels }
+      : Object.fromEntries(UPGRADE_DEFS.map(u => [u.id, 0]));
+    trainingBuildBtn.textContent = useCampaign ? 'Сборка кампании' : 'Без улучшений';
+    trainingBuildBtn.setAttribute('aria-pressed', String(useCampaign));
+  }
+
+  function resetTraining() {
     if (!training || state !== 'playing') return;
-    const index = PIECES.findIndex(piece => piece.id === player.weaponId);
-    equipTrainingWeapon(PIECES[(index + 1) % PIECES.length].id);
-    sfx.switch();
+    releaseControls();
+    loadFloor(1, true);
+  }
+
+  function refreshTrainingStats() {
+    const { damage, shots, hits, knockedOut, received, remaining, mode, bestDamage } = training;
+    const parts = ['Урон ' + Math.round(damage), shots ? 'Точность ' + Math.round(hits * 100 / shots) + '%' : 'Точность —', 'Сбито ' + knockedOut];
+    if (mode === 'defense') parts.push('По тебе ' + received);
+    if (remaining !== null) parts.push(Math.ceil(remaining) + ' с', 'Лучший ' + Math.round(bestDamage));
+    const text = parts.join(' · ');
+    if (trainingHud.textContent !== text) trainingHud.textContent = text;
   }
 
   function equipTrainingWeapon(id) {
     training.weaponId = player.weaponId = id;
-    player.ammo = player.maxAmmo = AMMO_CFG[id].mag;
+    player.ammo = player.maxAmmo = magazineSize(id);
     player.reloading = player.fireCd = 0;
     fireLatched = false;
     updateHUD(true);
@@ -4447,32 +4488,43 @@
     loadFloor(1, false);
   }
 
-  let upgradeReturnState = 'playing';
-  function openUpgradeShop(fromMenu = false) {
-    if (training) return;
-    if (!fromMenu && bossRushMode) {
+  const weaponUpgradeIds = new Set(['weaponDmg', 'weaponMag', 'dmg', 'spd', 'multi', 'pierce', 'bounce', 'crit', 'fastBullet', 'splash', 'execute']);
+  let upgradeSource = 'battle';
+  let upgradeOpener = null;
+
+  function openUpgradeShop(source = 'battle') {
+    if (training || (coop && (coop.role !== 'host' || coop.finished))) return;
+    const fromBattle = source === 'battle';
+    if (fromBattle && bossRushMode) {
       if (player) addPopup(player.x, player.y - 16, 'БЕЗ АПГРЕЙДОВ!', '#ff3b4e');
       return;
     }
-    if (!fromMenu && state !== 'playing') return;
-    if (fromMenu && state !== 'menu') return;
-    upgradeReturnState = fromMenu ? 'menu' : 'playing';
-    closeUpgradeBtn.textContent = fromMenu ? '← К БОЙЦУ' : '← ВЕРНУТЬСЯ В БОЙ';
+
+    if (state !== (fromBattle ? 'playing' : 'menu')) return;
+    upgradeSource = source;
+    upgradeOpener = document.activeElement;
+    const weaponsOnly = source === 'weapons';
+    document.getElementById('upgradeTitle').textContent = coop ? 'УЛУЧШЕНИЯ КОМАНДЫ' : weaponsOnly ? 'УЛУЧШЕНИЯ ОРУЖИЯ' : 'УЛУЧШЕНИЯ';
+    closeUpgradeBtn.textContent = fromBattle ? '← ВЕРНУТЬСЯ В БОЙ' : weaponsOnly ? '← В МЕНЮ' : '← К БОЙЦУ';
     state = 'upgrade';
     releaseControls();
     document.body.classList.remove('no-cursor');
     renderUpgradeShop();
+    upgradeGrid.scrollTop = 0;
     upgradeOverlay.classList.remove('hidden');
     syncTouchVisibility();
+    closeUpgradeBtn.focus({ preventScroll: true });
   }
 
   function closeUpgradeShop() {
     if (state !== 'upgrade') return;
-    state = upgradeReturnState || 'playing';
+    state = upgradeSource === 'battle' ? 'playing' : 'menu';
     if (state === 'playing') document.body.classList.add('no-cursor');
     upgradeOverlay.classList.add('hidden');
     if (state === 'menu') renderMenuPreview();
     syncTouchVisibility();
+    upgradeOpener?.focus({ preventScroll: true });
+    upgradeOpener = null;
   }
 
   function getUpgradeCompletionPct(levels = upgrades) {
@@ -4494,18 +4546,30 @@
     return 0;
   }
 
-  function renderUpgradeShop() {
-    const fromMenu = upgradeReturnState === 'menu';
-    const saved = fromMenu ? loadSaveData() : null;
+  function renderUpgradeShop(focusUpgradeId) {
+    const fromMenu = upgradeSource !== 'battle';
+    const weaponsOnly = upgradeSource === 'weapons';
+    const checkpoint = fromMenu ? loadSaveData() : null;
+    const saved = checkpoint?.floorNum >= 1 && !checkpoint.storyComplete ? checkpoint : null;
     const levels = fromMenu ? (saved?.upgrades || {}) : upgrades;
+    const note = document.getElementById('upgradeShopNote');
+    note.classList.toggle('hidden', !fromMenu || (saved && !weaponsOnly));
+    if (fromMenu) {
+      note.textContent = saved
+        ? 'Улучшения действуют на всё оружие в текущем прохождении.'
+        : 'Начни кампанию и заработай кэш, чтобы покупать улучшения.';
+    }
     const funds = fromMenu ? (saved?.cash || 0) : cash;
     const pct = getUpgradeCompletionPct(levels);
     const synBonus = Math.round(getUpgradeSynergyBonus(levels) * 60);
     shopCashText.textContent = synBonus > 0
       ? `$${funds}  ·  АПГР: ${pct}%  (ВРАГИ +${synBonus}%)`
       : `$${funds}  ·  АПГР: ${pct}%`;
-    upgradeGrid.innerHTML = '';
+    const scroll = upgradeGrid.scrollTop;
+    upgradeGrid.replaceChildren();
+    let nextFocus;
     for (const u of UPGRADE_DEFS) {
+      if (weaponsOnly && !weaponUpgradeIds.has(u.id)) continue;
       const lvl = levels[u.id] ?? 0;
       const cost = getUpgradeCost(u, levels);
       const isMax = lvl >= u.max;
@@ -4524,20 +4588,27 @@
       btn.className = 'upg-buy';
       btn.textContent = isMax ? 'МАКС' : `$${cost}`;
       btn.disabled = isMax || funds < cost;
+      btn.setAttribute('aria-label', u.name + ', ' + (isMax ? 'максимальный уровень' : '$' + cost));
+      if (u.id === focusUpgradeId && !btn.disabled) nextFocus = btn;
       btn.addEventListener('click', () => {
         if (isMax || funds < cost) return;
         if (fromMenu) {
           if (!saved) return;
-          saved.cash = funds - cost;
-          saved.upgrades = { ...levels, [u.id]: lvl + 1 };
+          if (JSON.stringify(loadSaveData()) !== JSON.stringify(saved)) {
+            renderUpgradeShop();
+            note.classList.remove('hidden');
+            note.textContent = 'Сохранение обновилось. Проверь баланс и выбери улучшение снова.';
+            return;
+          }
+          const updated = { ...saved, cash: funds - cost, upgrades: { ...levels, [u.id]: lvl + 1 } };
           try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+            localStorage.setItem(SAVE_KEY, JSON.stringify(updated));
           } catch {
             shopCashText.textContent = 'НЕ УДАЛОСЬ СОХРАНИТЬ ПОКУПКУ';
             return;
           }
           sfx.switch();
-          renderUpgradeShop();
+          renderUpgradeShop(u.id);
           return;
         }
         const prevSyn = getUpgradeSynergyBonus();
@@ -4561,17 +4632,22 @@
         if (u.id === 'armor' && player) {
           player.maxHp = PIECE_MAP[player.pieceId].baseHp + upgrades.armor;
           player.hp = player.maxHp;
+          if (coop) coop.peer.hp = coop.peer.maxHp = PIECE_MAP[coop.peer.pieceId].baseHp + upgrades.armor;
         }
+        if (u.id === 'weaponMag' && player) player.maxAmmo = magazineSize(player.weaponId);
         saveGame();
-        renderUpgradeShop();
+        renderUpgradeShop(u.id);
         updateHUD(true);
       });
       row.appendChild(btn);
       upgradeGrid.appendChild(row);
     }
+    upgradeGrid.scrollTop = scroll;
+    if (focusUpgradeId) (nextFocus || closeUpgradeBtn).focus({ preventScroll: true });
   }
 
   function quickRestart() {
+    if (coop) return;
     if (state !== 'playing' && state !== 'dying' && state !== 'gameover' && state !== 'paused') return;
     sfx.unlock();
     sfx.restart();
@@ -4589,6 +4665,7 @@
   }
 
   function togglePause() {
+    if (coop?.finished) return;
     if (state === 'playing') {
       state = 'paused';
       document.body.classList.remove('no-cursor');
@@ -4604,6 +4681,7 @@
   }
 
   function goToMenu() {
+    if (coop) stopCoop();
     if (training) {
       ({ floorNum, selectedLocation, upgrades, cash, score, kills, combo, comboTimer } = training.restore);
       training = null;
@@ -4634,6 +4712,14 @@
   }
 
   function selectPiece(id) {
+    if (coop) {
+      if (getActivePieces().some(p => p.id === id)) {
+        coop.kit = [id, id, id];
+        setTeamKit(player, coop.kit);
+        updatePieceBarUI();
+      }
+      return;
+    }
     if (!player || player.pieceId === id || !PIECE_MAP[id]) return;
     player.pieceId = id;
     player.abilityId = id;
@@ -4847,6 +4933,7 @@
       pierce: opts.pierce || 0,
       splash: opts.splash || 0,
       homing: opts.homing || 0,
+      trainingShot: opts.trainingShot,
       hitSet: opts.pierce ? new Set() : null,
     });
   }
@@ -4906,7 +4993,9 @@
   }
 
   function startReload() {
-    if (!player || player.reloading > 0) return;
+    if (coop?.finished) return;
+    if (coop?.role === 'guest') { coop.actions[2]++; return; }
+    if (!player || player.reloading > 0 || training?.finished) return;
     const wId = player.weaponId || player.pieceId;
     const cfg = AMMO_CFG[wId] || AMMO_CFG.pawn;
     const maxMag = magazineSize(wId);
@@ -4962,11 +5051,14 @@
     const strikeDmgMul = getComboMultiplier(combo) >= 10 ? 2 : 1; // Exact x2 dmg at x10+ strike!
     let cd = spec.fireRate * spdMult * (p.slowMo > 0 ? 0.65 : 1) * (pawnBerserk ? 0.72 : 1);
 
+    const trainingShot = training ? { hit: false } : undefined;
+    if (trainingShot) training.shots++;
     const shootAngle = (opts) => {
       const isCrit = Math.random() < upgrades.crit * 0.12;
       const spdBoost = 1 + upgrades.fastBullet * 0.2;
       addBullet({
         ...opts,
+        trainingShot,
         vx: opts.vx * spdBoost,
         vy: opts.vy * spdBoost,
         dmg: Math.round((opts.dmg || 14) * dmgMult * strikeDmgMul * (isCrit ? 2 : 1)),
@@ -5085,6 +5177,8 @@
   }
 
   function triggerSlowMo() {
+    if (coop?.finished) return;
+    if (coop?.role === 'guest') { coop.actions[1]++; return; }
     if (!player || state !== 'playing' || player.slowMoCd > 0) return;
     player.slowMo = 3.5;
     player.slowMoCd = 7.5 * Math.pow(0.85, upgrades.cooldown);
@@ -5139,7 +5233,9 @@
   }
 
   function triggerAbility() {
-    if (!player || state !== 'playing' || player.jump || player.dash) return;
+    if (coop?.finished) return;
+    if (coop?.role === 'guest') { coop.actions[0]++; return; }
+    if (!player || state !== 'playing' || player.jump || player.dash || training?.finished) return;
     const p = player;
     const abId = p.abilityId || p.pieceId;
     const spec = PIECE_MAP[abId];
@@ -5269,7 +5365,8 @@
       e.hp -= applied;
       e.flash = .12;
       training.damage += applied;
-      trainingHud.textContent = 'УРОН ' + training.damage;
+      if (e.hp <= 0) training.knockedOut++;
+      refreshTrainingStats();
       addPopup(e.x, e.y - 16, String(applied), '#8bfff4');
       sfx.hit();
       return;
@@ -5323,7 +5420,7 @@
       const earnedCash = Math.round((baseCash + upgrades.bonusCash * 8) * (1 + upgrades.greed * 0.25) * mutCashMul * Math.min(2.5, 1 + (mult - 1) * 0.06));
       cash += earnedCash;
       addCoins(earnedCash);
-      if ((e.upgradeLvl || 0) >= 1) spawnLootDrop(e.x, e.y);
+      if (!coop && (e.upgradeLvl || 0) >= 1) spawnLootDrop(e.x, e.y);
       if (e.isBoss || e.type === 'queen' || (e.upgradeLvl || 0) >= 2) {
         addShockwave(e.x, e.y, e.isBoss ? '#ffe24a' : '#ff2e93', e.isBoss ? 72 : 42);
       }
@@ -5337,7 +5434,7 @@
       chromaticFlash = 0.14;
       sfx.kill(mult);
       floorKillCount++;
-      if (!screamAlreadyPlayed && floorNum === screamTargetFloor && floorKillCount >= screamTargetEnemyIdx) {
+      if (!coop && !screamAlreadyPlayed && floorNum === screamTargetFloor && floorKillCount >= screamTargetEnemyIdx) {
         screamAlreadyPlayed = true;
         sfx.playFullScream();
         saveGame();
@@ -5407,8 +5504,16 @@
   }
 
   function damagePlayer(amount = 1) {
-    if (training) return;
     if (!player || player.invuln > 0 || state !== 'playing') return;
+    if (coop) { coopHit(player, amount); return; }
+    if (training) {
+      training.received++;
+      player.invuln = .5;
+      player.flash = .14;
+      sfx.hurt();
+      refreshTrainingStats();
+      return;
+    }
     const mutIn = (floorMutator && floorMutator.id === 'gambit') ? 2 : 1;
     const dmg = Math.max(1, Math.round(amount * mutIn));
     player.hp = Math.max(0, player.hp - dmg);
@@ -5437,6 +5542,7 @@
   function update(dt) {
     time += dt;
     sfx.tickBeat(dt, state === 'playing', floorNum - 1);
+    if (coop && !tickCoop(dt)) return;
 
     if (state === 'menu') {
       if (ambientPieces.length === 0) {
@@ -5451,6 +5557,7 @@
           });
         }
       }
+      if (settings.lite || defeatMotion.matches) return;
       for (const a of ambientPieces) {
         a.x += a.vx * dt;
         a.y += a.vy * dt;
@@ -5488,6 +5595,7 @@
 
     if (state !== 'playing') return;
 
+    if (training?.finished) return;
     if (hitstop > 0) { hitstop -= dt; return; }
     if (shake > 0) shake = Math.max(0, shake - dt * 28);
     if (chromaticFlash > 0) chromaticFlash = Math.max(0, chromaticFlash - dt);
@@ -5543,11 +5651,11 @@
     }
 
     updateMouseWorld();
-    const worldDt = player && player.slowMo > 0 ? dt * 0.38 : dt;
+    const worldDt = (player && player.slowMo > 0) || coop?.peer.slowMo > 0 ? dt * .38 : dt;
     updatePlayer(dt);
     updateEnemies(worldDt);
     updateBullets(worldDt);
-    if (state === 'playing' && !training) updateCommentator(dt, worldDt);
+    if (state === 'playing' && !training && !coop) updateCommentator(dt, worldDt);
     if (state !== 'playing') return;
     if (mission && !stageClearTimer) {
       updateMission(dt);
@@ -5586,7 +5694,21 @@
       camY += (targetCamY - camY) * Math.min(1, dt * 7);
     }
 
-    if (training) { updateHUD(); return; }
+    if (coop) { updateHUD(); return; }
+    if (training) {
+      if (training.remaining !== null) {
+        training.remaining = Math.max(0, training.remaining - dt);
+        if (training.remaining === 0) {
+          training.finished = true;
+          training.bestDamage = Math.max(training.damage, training.bestDamage);
+          releaseControls();
+          showBanner('ВРЕМЯ ВЫШЛО', 'УРОН ' + Math.round(training.damage) + ' · СБРОС ДЛЯ ПОВТОРА');
+        }
+      }
+      refreshTrainingStats();
+      updateHUD();
+      return;
+    }
 
     // Replenish from reinforcement queue (keeps floor 20-100+ silky smooth on phones!)
     const maxActive = settings.lite ? 9 : 14;
@@ -5647,7 +5769,7 @@
     updateHUD();
   }
 
-  function updatePlayer(dt) {
+  function updatePlayer(dt, remote = null) {
     const p = player;
     const spec = PIECE_MAP[p.pieceId];
     p.energy = Math.min(p.maxEnergy, p.energy + 12 * dt);
@@ -5674,7 +5796,9 @@
       if (p.cooldowns[k] > 0) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
     }
 
-    if (training) {
+    if (remote) p.angle = remote[2];
+    else if (inFirstPerson()) p.angle = heading;
+    else if (training) {
       const aimX = touchState.x + Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
       const aimY = touchState.y + Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
       if (training.pointerAim && !isTouchDevice) p.angle = Math.atan2(mouse.wy - p.y, mouse.wx - p.x);
@@ -5734,10 +5858,12 @@
     if (keys.has('KeyS') || keys.has('ArrowDown')) my += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
     if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
+    if (remote) [mx, my] = remote;
+    else if (inFirstPerson()) [mx, my] = relativeMove(mx, my);
     if (Math.hypot(mx, my) > 0.1) {
       p.isMoving = true;
       const m = Math.max(1, Math.hypot(mx, my));
-      const wantSprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || touchState.sprint;
+      const wantSprint = remote ? remote[4] : keys.has('ShiftLeft') || keys.has('ShiftRight') || touchState.sprint;
         if (wantSprint && !p.exhausted && p.stamina > 0) {
           p.isSprinting = true;
           p.stamina = Math.max(0, p.stamina - (38 / (1 + upgrades.stamina * 0.35)) * dt);
@@ -5773,11 +5899,18 @@
       }
     }
 
+    if (remote) {
+      if ((remote[3] || coop.shotPending) && p.fireCd <= 0) {
+        fireWeapon();
+        coop.shotPending = false;
+      }
+      return;
+    }
     const keyFire = keys.has('KeyE') || keys.has('KeyJ') || keys.has('KeyF') || keys.has('KeyZ') || touchState.fire;
     const isFiringNow = mouse.down || keyFire;
     if (isFiringNow) {
       fireHoldTime += dt;
-      if (!fireLatched && p.fireCd <= 0) {
+      if ((!fireLatched || coop || inFirstPerson()) && p.fireCd <= 0) {
         fireWeapon();
         fireLatched = true;
       }
@@ -5803,6 +5936,32 @@
             e.trainingShield = e.hasTrainingShield ? 2 : 0;
             e.respawn = null;
           }
+          continue;
+        }
+        if (e.stun > 0) {
+          e.stun -= dt;
+          continue;
+        }
+        const mode = trainingModes[training.mode];
+        if (mode.moving) {
+          e.trainingPhase += dt * 1.7;
+          e.x = e.trainingOrigin + Math.sin(e.trainingPhase) * 37;
+        }
+        if (mode.shoots) {
+          if (e.telegraph > 0) {
+            e.telegraph -= dt;
+            if (e.telegraph <= 0) {
+              const a = e.telegraphAngle;
+              addBullet({ team: 'enemy', x: e.x, y: e.y, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, color: '#ff875c' });
+              e.fireCd = 2.35;
+            }
+          } else {
+            e.fireCd -= dt;
+            if (e.fireCd <= 0 && hasLineOfSight(e.x, e.y, player.x, player.y)) {
+              e.telegraph = .55;
+              e.telegraphAngle = Math.atan2(player.y - e.y, player.x - e.x);
+            }
+          }
         }
         continue;
       }
@@ -5816,8 +5975,12 @@
       e.y += e.vy * dt;
       resolveCircleWalls(e, e.r);
 
-      const dx = player.x - e.x;
-      const dy = player.y - e.y;
+      const partner = coop?.role === 'host' ? coop.peer : null;
+      const nearer = partner && dist(partner.x, partner.y, e.x, e.y) < dist(player.x, player.y, e.x, e.y) &&
+        hasLineOfSight(e.x, e.y, partner.x, partner.y);
+      const target = nearer ? partner : player;
+      const dx = target.x - e.x;
+      const dy = target.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
       const ang = Math.atan2(dy, dx);
 
@@ -5888,7 +6051,7 @@
       } else {
         const prevX = e.x;
         const prevY = e.y;
-        const hasLos = d < 240 && hasLineOfSight(e.x, e.y, player.x, player.y);
+        const hasLos = d < 240 && hasLineOfSight(e.x, e.y, target.x, target.y);
         let nx = 0;
         let ny = 0;
         if (!hasLos) {
@@ -6058,6 +6221,7 @@
       if (!player.jump && dist(e.x, e.y, player.x, player.y) < e.r + player.r - 1) {
         damagePlayer(e.dmg || 1);
       }
+      if (partner && dist(e.x, e.y, partner.x, partner.y) < e.r + partner.r - 1) coopHit(partner, e.dmg || 1);
     }
   }
 
@@ -6123,8 +6287,12 @@
         let remove = false;
         const ang = Math.atan2(b.vy, b.vx);
         for (const e of enemies) {
-          if (b.hitSet && b.hitSet.has(e)) continue;
+          if (e.hp <= 0 || b.hitSet?.has(e)) continue;
           if (dist(b.x, b.y, e.x, e.y) < e.r + b.r + 1) {
+            if (b.trainingShot && !b.trainingShot.hit) {
+              b.trainingShot.hit = true;
+              training.hits++;
+            }
             damageEnemy(e, b.dmg, ang);
             if (b.splash > 0) {
               spawnPixels(b.x, b.y, b.color, 10, 90);
@@ -6137,6 +6305,9 @@
           }
         }
         if (remove) bullets.splice(i, 1);
+      } else if (coop?.role === 'host' && dist(b.x, b.y, coop.peer.x, coop.peer.y) < coop.peer.r + b.r) {
+        coopHit(coop.peer, b.dmg || 1);
+        bullets.splice(i, 1);
       } else if (!player.jump && dist(b.x, b.y, player.x, player.y) < player.r + b.r) {
         damagePlayer(b.dmg || 1);
         bullets.splice(i, 1);
@@ -6210,6 +6381,7 @@
   let _lastHp = -1, _lastMaxHp = -1, _lastScore = -1, _lastCash = -1, _lastEnemies = -1, _lastCombo = -1, _lastFloor = -1, _hudTick = 0;
   function updateHUD(force = false) {
     if (!player) return;
+    if (viewButton.hidden !== isDuelFloor) viewButton.hidden = isDuelFloor;
     _hudTick++;
     if (!force && settings.lite && (_hudTick % 3 !== 0)) return;
     if (force || player.hp !== _lastHp || player.maxHp !== _lastMaxHp) {
@@ -6267,10 +6439,7 @@
         comboText.classList.add('hidden');
       }
     }
-    if (force && training) {
-      const name = WEAPON_MAP[player.weaponId]?.name || PIECE_MAP[player.weaponId].name;
-      document.getElementById('trainingWeaponBtn').textContent = 'Оружие · ' + name;
-    }
+    if (force && training) trainingWeaponSelect.value = player.weaponId;
     const abId = player.abilityId || player.pieceId;
     const spec = PIECE_MAP[abId];
     if (spec) {
@@ -6284,19 +6453,20 @@
     ctx.drawImage(mapCanvas, 0, 0);
   }
 
-  function drawHotlineMenuBackdrop() {
-    // Fullscreen low-res Hotline Miami sunset sky
+  function drawMenuBackdrop(width) {
+    const motionTime = settings.lite || defeatMotion.matches ? 0 : time;
+    // Fill the title viewport with its own pixel-art backdrop.
     const sky = ctx.createLinearGradient(0, 0, 0, LOW_H * 0.62);
     sky.addColorStop(0, '#120624');
     sky.addColorStop(0.35, '#4c0f4d');
     sky.addColorStop(0.7, '#d92672');
     sky.addColorStop(1, '#ff9838');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, LOW_W, Math.ceil(LOW_H * 0.62));
+    ctx.fillRect(0, 0, width, Math.ceil(LOW_H * 0.62));
 
-    // Giant striped retro Miami sun
-    const sunX = Math.round(LOW_W / 2);
-    const sunY = Math.round(LOW_H * 0.48 + Math.sin(time * 0.9) * 3);
+    // The sun sits to the right of the menu text.
+    const sunX = Math.round(width * (width < 240 ? .64 : .74));
+    const sunY = Math.round(LOW_H * 0.48 + Math.sin(motionTime * .48) * 2);
     const sunR = 54;
     const sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
     sunGrad.addColorStop(0, '#fff27a');
@@ -6307,35 +6477,44 @@
     ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Retro horizontal slices through bottom half of sun
+    ctx.save();
+    ctx.clip();
     ctx.fillStyle = '#4c0f4d';
     for (let i = 0; i < 6; i++) {
       const sy = sunY + 4 + i * 9;
       ctx.fillRect(sunX - sunR, sy, sunR * 2, 2 + Math.floor(i * 0.7));
     }
+    ctx.restore();
 
     // Neon horizon line & ocean perspective grid
     const horizonY = Math.round(LOW_H * 0.62);
     ctx.fillStyle = '#0e0720';
-    ctx.fillRect(0, horizonY, LOW_W, LOW_H - horizonY);
+    ctx.fillRect(0, horizonY, width, LOW_H - horizonY);
 
-    // Subtle ocean sun reflection bars
+    ctx.fillStyle = '#1c0928';
+    for (let x = 0; x < width; x += 10) {
+      const h = 4 + ((x * 37 + 7) % 19);
+      ctx.fillRect(x, horizonY - h, 8, h);
+      if (h > 12) ctx.fillRect(x + 3, horizonY - h - 5, 1, 5);
+    }
+
+    // Reflections on the water.
     for (let i = 0; i < 16; i++) {
       const t = i / 16;
       const y = horizonY + 4 + Math.pow(t, 1.55) * (LOW_H - horizonY);
-      const w = (1 - t * 0.65) * 90 + Math.sin(time * 4 + i) * 6;
+      const w = (1 - t * 0.65) * 90 + Math.sin(motionTime * 1.5 + i) * 4;
       ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 226, 74, 0.35)' : 'rgba(255, 46, 147, 0.45)';
       ctx.fillRect(Math.round(sunX - w / 2), Math.round(y), Math.round(w), 2);
     }
 
     // Scrolling synthwave horizontal grid lines
     ctx.fillStyle = '#19f0e8';
-    const scroll = (time * 0.9) % 1;
+    const scroll = (motionTime * .34) % 1;
     for (let i = 0; i < 10; i++) {
       const t = (i + scroll) / 10;
       const y = Math.round(horizonY + t * t * (LOW_H - horizonY));
-      ctx.globalAlpha = 0.25 + t * 0.5;
-      ctx.fillRect(0, y, LOW_W, 1);
+      ctx.globalAlpha = (.23 + t * .44) * Math.sin(Math.PI * t);
+      ctx.fillRect(0, y, width, 1);
     }
     ctx.globalAlpha = 0.32;
     ctx.strokeStyle = '#ff2e93';
@@ -6350,7 +6529,7 @@
 
     // Silhouetted swaying pixel palm trees on left & right edges
     const drawPalm = (px, dir) => {
-      const sway = Math.sin(time * 1.4 + px) * 3;
+      const sway = Math.sin(motionTime * .72 + px) * 2;
       ctx.fillStyle = '#090314';
       for (let i = 0; i < 20; i++) {
         const t = i / 20;
@@ -6370,11 +6549,11 @@
       }
     };
     drawPalm(22, 1);
-    drawPalm(LOW_W - 22, -1);
+    drawPalm(width - 22, -1);
 
     // Subtle floating pixel chess silhouettes in the Miami sky
     for (const a of ambientPieces) {
-      const ax = Math.round((a.x / MAP_W) * LOW_W);
+      const ax = Math.round((a.x / MAP_W) * width);
       const ay = Math.round((a.y / MAP_H) * (LOW_H * 0.55));
       const spr = a.team === 'white' ? WHITE_SPRITES[a.type] : BLACK_SPRITES[a.type];
       ctx.globalAlpha = 0.25;
@@ -6383,28 +6562,164 @@
     ctx.globalAlpha = 1;
   }
 
+  // The camera shares the collision grid, including destructible cover.
+  let firstPerson = false, heading = 0, drag = null, cameraPlayer = null;
+  try { firstPerson = localStorage.getItem('chess1007.camera') === 'first'; } catch {}
+  const inFirstPerson = () => firstPerson && player && !isDuelFloor;
+  const viewButton = document.getElementById('viewBtn');
+  const viewMenu = document.getElementById('viewMenuBtn');
+  function cameraLabels() {
+    viewMenu.textContent = firstPerson ? 'ВИД · ОТ ПЕРВОГО ЛИЦА' : 'ВИД · СВЕРХУ';
+    viewButton.textContent = firstPerson ? '2D' : '3D';
+    viewButton.hidden = isDuelFloor;
+  }
+  function switchCamera() {
+    if (isDuelFloor && state !== 'menu') return;
+    firstPerson = !firstPerson;
+    cameraPlayer = null;
+    cameraLabels();
+    try { localStorage.setItem('chess1007.camera', firstPerson ? 'first' : 'top'); } catch {}
+    if (firstPerson && state === 'playing') showBanner('ОБЗОР', 'СВАЙП ПО ЭКРАНУ · МЫШЬ · ← →');
+  }
+  viewButton.onclick = viewMenu.onclick = switchCamera;
+  cameraLabels();
+  screenCanvas.addEventListener('pointerdown', e => {
+    if (!inFirstPerson() || state !== 'playing' || e.pointerType === 'mouse') return;
+    screenCanvas.setPointerCapture(e.pointerId);
+    drag = {id:e.pointerId, x:e.clientX};
+  });
+  screenCanvas.addEventListener('pointermove', e => {
+    if (!inFirstPerson() || state !== 'playing') return;
+    if (e.pointerType === 'mouse') heading += e.movementX * .005;
+    else if (drag?.id === e.pointerId) {
+      heading += (e.clientX - drag.x) * 4.8 / viewW;
+      drag.x = e.clientX;
+    }
+  });
+  screenCanvas.addEventListener('lostpointercapture', () => { drag = null; });
+  function relativeMove(x,y) {
+    x -= Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
+    const c = Math.cos(heading), s = Math.sin(heading);
+    return [-y*c-x*s, -y*s+x*c];
+  }
+
+  const depth = new Float32Array(LOW_W);
+  function renderFirstPerson() {
+    const w = Math.min(LOW_W, Math.round(LOW_H*viewW/viewH)), h = Math.round(w*viewH/viewW);
+    const mid = w/2, horizon = Math.floor(h*.48);
+    const focal = Math.max(w*.56,h*.42);
+    const c = Math.cos(heading), s = Math.sin(heading), px=player.x, py=player.y;
+    function rect(x,y,width,height,color) {
+      ctx.fillStyle=color;
+      ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(width),Math.ceil(height));
+    }
+    rect(0,0,w,h,palette.bg);
+    rect(0,horizon,w,h,palette.t2);
+    for(let i=1;i<15;i++){
+      const y = focal/(2*i);
+      rect(0,horizon+y,w,1,palette.t1);
+      rect(0,horizon-y,w,1,palette.wall);
+    }
+    const step = settings.lite ? 3 : 2;
+    for(let x=0;x<w;x+=step){
+      const k=(x-mid)/focal, dx=c-k*s, dy=s+k*c;
+      const sx=dx>0?1:-1, sy=dy>0?1:-1;
+      let tx=Math.floor(px/TILE), ty=Math.floor(py/TILE);
+      const ax=TILE/Math.abs(dx), ay=TILE/Math.abs(dy);
+      let nx=dx ? ((tx+(sx>0))*TILE-px)/dx : Infinity;
+      let ny=dy ? ((ty+(sy>0))*TILE-py)/dy : Infinity;
+      let d,side;
+      do {
+        side=nx<ny;
+        if(side){d=nx;nx+=ax;tx+=sx;}
+        else {d=ny;ny+=ay;ty+=sy;}
+      } while(!isWallTile(tx,ty));
+      d=Math.max(d,1);
+      depth.fill(d,x,x+step);
+      const u=Math.floor((side?py+d*dy:px+d*dx))%TILE;
+      const size=focal*TILE/d, top=horizon-size/2;
+      const cover=currentMap[ty]?.[tx]!=='#';
+      rect(x,top,step,size,side?palette.t1:palette.t2);
+      if(u<2 || u>21) rect(x,top,step,size,palette.wall);
+      rect(x,top+size*.18,step,size*.62,palette.wall);
+      if(u>2 && u<21) rect(x,top+size*.22,step,size*.54,side?palette.t2:palette.bg);
+      const trim=cover?'#69e8e6':palette.wallTop;
+      rect(x,top+size*.08,step,size*.034,trim);
+      rect(x,top+size*.90,step,size*.018,trim);
+      if(cover && u>6 && u<17) rect(x,top+size*.46,step,size*.04,trim);
+      ctx.globalAlpha=Math.min(.8,d/460);
+      rect(x,top,step,size,'#080518');
+      ctx.globalAlpha=1;
+    }
+    const objects=[];
+    function project(o,sprite,size,color){
+      const a=o.x-px,b=o.y-py,z=a*c+b*s;
+      if(z<=2) return;
+      const x=mid+(b*c-a*s)*focal/z, width=size*focal/z;
+      if(x+width/2>0 && x-width/2<w) objects.push({o,sprite,z,x,width,color});
+    }
+    for(const e of enemies) if(e.hp>0) project(e,BLACK_SPRITES[e.type] || BLACK_SPRITES.king,20,'#ff416e');
+    if(coop) project(coop.peer,WHITE_SPRITES[coop.peer.pieceId],20,'#33ffe5');
+    for(const b of bullets) project(b,null,Math.max(1,b.r),'#ffe475');
+    for(const item of lootDrops) project(item,null,5,'#54fdb2');
+    if(secretChest && !secretChest.opened) project(secretChest,null,8,'#ffad22');
+    for(const {o,sprite,z,x,width,color} of objects.sort((a,b)=>b.z-a.z)){
+      const left=Math.round(x-width/2), top=Math.round(horizon-width/2+(sprite?2*focal/z:0));
+      let start=-1;
+      const end=Math.min(w,Math.ceil(left+width));
+      for(let i=Math.max(0,left);i<=end;i++){
+        if(i<end && depth[i]>z){ if(start<0) start=i; continue; }
+        if(start<0) continue;
+        if(sprite){
+          if(o===coop?.peer && z<35) ctx.globalAlpha=.32;
+          ctx.drawImage(sprite,(start-left)*14/width,0,(i-start)*14/width,14,start,top,i-start,width);
+          ctx.globalAlpha=1;
+          rect(start,top-4,i-start,2,'#130919');
+          rect(start,top-4,Math.max(0,Math.min(i,left+width*o.hp/o.maxHp)-start),2,o.telegraph>0?'#ffe84b':color);
+        } else rect(start,top,i-start,width,color);
+        start=-1;
+      }
+    }
+    // Pixel weapon, sight, muzzle flash and reload animation.
+    const bob=player.isMoving?Math.sin(player.walkCycle)*3:0;
+    const base=h-Math.min(h*.34,90)+(player.reloading>0?28:0)+Math.abs(bob)+(player.recoil||0)*6;
+    ctx.save();ctx.translate(Math.round(mid+bob),Math.round(base));ctx.scale(Math.min(1,w/260),1);
+    if(player.muzzleFlash>0){rect(-4,-17,8,21,'#ff9020');rect(-9,-9,18,7,'#fff2a8');}
+    const accent=PIECE_MAP[player.weaponId].accent;
+    const barrel=player.weaponId==='rook'?17:player.weaponId==='knight'?14:10;
+    for(let y=0;y<94;y+=3){
+      const r=barrel+Math.floor(y/5);
+      rect(-r,y,r*2,3,'#080617');rect(3-r,y,r*2-6,3,'#443659');
+      rect(3-r,y,4,3,accent);rect(r-8,y,5,3,'#251831');
+    }
+    rect(-7,8,14,16,'#130d22');rect(-2,-3,4,10,accent);
+    rect(-16,37,32,18,'#10091a');rect(-12,41,24,4,accent);
+    ctx.restore();
+    for(const offset of [-8,4]){rect(mid+offset,horizon,5,1,'#fff');rect(mid,horizon+offset,1,5,'#fff');}
+    const scale=Math.min(w*.27,86)/MAP_W, ox=5, oy=Math.round(h*.21);
+    ctx.globalAlpha=.85;ctx.drawImage(mapCanvas,ox,oy,MAP_W*scale,MAP_H*scale);ctx.globalAlpha=1;
+    const dot=(o,col)=>rect(ox+o.x*scale-1,oy+o.y*scale-1,3,3,col);
+    enemies.forEach(e=>dot(e,'#ff416e'));
+    if(coop) dot(coop.peer,'#4affcc');
+    if(mission && Number.isFinite(mission.x)) dot(mission,'#ffe24a');
+    dot(player,'white');
+    dot({x:px+5*c/scale,y:py+5*s/scale},'#ffed65');
+    if(player.flash>0){ctx.strokeStyle='#ff335a';ctx.lineWidth=6;ctx.strokeRect(0,0,w,h);ctx.lineWidth=1;}
+    sctx.drawImage(lowCanvas,0,0,w,h,0,0,viewW,viewH);
+  }
+
   function render() {
     if (state === 'dying' || state === 'gameover') {
       drawDefeat();
       return;
     }
     if (state === 'cutscene') return;
+    if (inFirstPerson() && ['playing','paused','upgrade'].includes(state)) return renderFirstPerson();
     if (state === 'menu' || state === 'archive') {
-      drawHotlineMenuBackdrop();
-      sctx.fillStyle = '#0b0412';
-      sctx.fillRect(0, 0, viewW, viewH);
-      sctx.save();
+      const width = Math.min(LOW_W, Math.max(1, Math.round(LOW_H * viewW / Math.max(1, viewH))));
+      drawMenuBackdrop(width);
       sctx.imageSmoothingEnabled = false;
-      sctx.translate(viewW / 2, viewH / 2);
-      sctx.rotate(Math.sin(time * 0.55) * 0.008);
-      sctx.drawImage(
-        lowCanvas,
-        -LOW_W * renderScale / 2,
-        -LOW_H * renderScale / 2,
-        LOW_W * renderScale,
-        LOW_H * renderScale
-      );
-      sctx.restore();
+      sctx.drawImage(lowCanvas, 0, 0, width, LOW_H, 0, 0, viewW, viewH);
       return;
     }
 
@@ -6717,6 +7032,21 @@
         ctx.restore();
       }
 
+      if (coop) {
+        const peer = coop.peer;
+        ctx.fillStyle = '#142839';
+        ctx.beginPath();
+        ctx.arc(peer.x, peer.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(WHITE_SPRITES[peer.pieceId], Math.round(peer.x - 8), Math.round(peer.y - 9), 16, 16);
+        ctx.fillStyle = '#7dfff0';
+        ctx.fillRect(peer.x - 7, peer.y - 13, 14 * peer.hp / peer.maxHp, 2);
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('СОЮЗНИК', peer.x, peer.y - 17);
+        ctx.textAlign = 'start';
+      }
+
       // Player (hidden once shattered during death animation)
       if (player) {
         const walkHop = player.isMoving && !player.jump ? Math.abs(Math.sin(player.walkCycle)) * (player.isSprinting ? 4.2 : 2.6) : 0;
@@ -6975,6 +7305,13 @@
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (inFirstPerson() && state === 'playing') {
+      if (cameraPlayer !== player) {
+        cameraPlayer = player;
+        heading = getAutoAimAngle(player);
+      }
+      heading += (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2.65;
+    }
     update(dt);
     render();
     requestAnimationFrame(loop);
@@ -6984,6 +7321,13 @@
   window.addEventListener('resize', resize);
 
   window.addEventListener('keydown', (e) => {
+    if (coop?.finished) { if (e.code === 'Escape') goToMenu(); return; }
+    if (e.code === 'KeyV' && !e.repeat && state === 'playing') switchCamera();
+    if (e.code === 'Escape' && !lanOverlay.classList.contains('hidden')) { closeLanLobby(); return; }
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement ||
+        e.target === trainingModeSelect || e.target === trainingWeaponSelect) return;
+    if (coop?.role === 'guest' && state === 'playing' && !e.repeat &&
+        ['KeyE', 'KeyJ', 'KeyF', 'KeyZ'].includes(e.code)) coop.fireSeq++;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
 
@@ -7058,7 +7402,10 @@
   });
   screenCanvas.addEventListener('mousedown', (e) => {
     sfx.unlock();
-    if (e.button === 0 && state === 'playing') mouse.down = true;
+    if (e.button === 0 && state === 'playing') {
+      mouse.down = true;
+      if (coop?.role === 'guest') coop.fireSeq++;
+    }
     else if (e.button === 2 && state === 'playing') triggerAbility();
   });
   window.addEventListener('mouseup', (e) => {
@@ -7070,8 +7417,24 @@
   }, { passive: true });
 
   document.getElementById('startBtn').addEventListener('click', startGame);
-  document.getElementById('trainingBtn').addEventListener('click', startTraining);
-  document.getElementById('trainingWeaponBtn').addEventListener('click', cycleTrainingWeapon);
+  document.getElementById('trainingBtn').addEventListener('click', () => startTraining());
+  trainingWeaponSelect.addEventListener('change', () => {
+    if (!training || state !== 'playing' || !PIECES.some(p => p.id === trainingWeaponSelect.value)) return;
+    equipTrainingWeapon(trainingWeaponSelect.value);
+    trainingWeaponSelect.blur();
+  });
+  trainingModeSelect.addEventListener('change', () => {
+    if (!training || state !== 'playing' || !Object.prototype.hasOwnProperty.call(trainingModes, trainingModeSelect.value)) return;
+    training.mode = trainingModeSelect.value;
+    trainingModeSelect.blur();
+    resetTraining();
+  });
+  trainingBuildBtn.addEventListener('click', () => {
+    if (!training?.campaignLevels || state !== 'playing') return;
+    useTrainingBuild(!training.campaignBuild);
+    resetTraining();
+  });
+  document.getElementById('trainingResetBtn').addEventListener('click', resetTraining);
   if (storyBtn) storyBtn.addEventListener('click', () => { sfx.unlock(); openArchive(); });
   document.getElementById('closeArchive').addEventListener('click', closeArchive);
   if (nextDialogBtn) nextDialogBtn.addEventListener('click', advanceCutscene);
@@ -7254,10 +7617,29 @@
   document.getElementById('closeArmoryX')?.addEventListener('click', closeArmory);
   document.getElementById('menuUpgradeBtn')?.addEventListener('click', () => {
     sfx.unlock();
-    openUpgradeShop(true);
+    openUpgradeShop('armory');
   });
-  document.getElementById('prevMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); startLocation = cycleSel(LOCATIONS, startLocation, -1); saveCustom(); renderMenuPreview(); });
-  document.getElementById('nextMapBtn').addEventListener('click', () => { sfx.unlock(); sfx.switch(); startLocation = cycleSel(LOCATIONS, startLocation, 1); saveCustom(); renderMenuPreview(); });
+  document.getElementById('weaponShopBtn').addEventListener('click', () => {
+    sfx.unlock();
+    openUpgradeShop('weapons');
+  });
+  let mapLabelAnimation;
+  function changeStartLocation(direction) {
+    sfx.unlock();
+    sfx.switch();
+    startLocation = cycleSel(LOCATIONS, startLocation, direction);
+    saveCustom();
+    renderMenuPreview();
+    mapLabelAnimation?.cancel();
+    if (!settings.lite && !defeatMotion.matches && selMapVal?.animate) {
+      mapLabelAnimation = selMapVal.animate(
+        [{ opacity: .45, transform: `translateX(${direction * 5}px)` }, { opacity: 1, transform: 'translateX(0)' }],
+        { duration: 180, easing: 'ease-out' }
+      );
+    }
+  }
+  document.getElementById('prevMapBtn').addEventListener('click', () => changeStartLocation(-1));
+  document.getElementById('nextMapBtn').addEventListener('click', () => changeStartLocation(1));
   muteBtn.addEventListener('click', () => {
     const m = sfx.toggleMute();
     muteBtn.textContent = m ? '🔇' : '🔊';
@@ -7294,6 +7676,7 @@
   window.addEventListener('gameforeground', foregroundGame);
   document.addEventListener('visibilitychange', () => document.hidden ? backgroundGame() : foregroundGame());
   window.addEventListener('androidback', event => {
+    if (!lanOverlay.classList.contains('hidden')) { event.preventDefault(); closeLanLobby(); return; }
     if (state === 'menu' && armoryOverlay.classList.contains('hidden') && settingsOverlay.classList.contains('hidden') && puzzlesOverlay.classList.contains('hidden')) return;
     event.preventDefault();
     if (!settingsOverlay.classList.contains('hidden')) closeSettings();
@@ -7385,7 +7768,10 @@
     el.addEventListener('touchend', (e) => { e.preventDefault(); el.classList.remove('pressed'); onChange(false); }, { passive: false });
     el.addEventListener('touchcancel', () => { el.classList.remove('pressed'); onChange(false); });
   };
-  bindHold(btnFire, (v) => { touchState.fire = v; });
+  bindHold(btnFire, (v) => {
+    if (v && !touchState.fire && coop?.role === 'guest') coop.fireSeq++;
+    touchState.fire = v;
+  });
   bindHold(btnSprint, (v) => { touchState.sprint = v; });
   if (btnAbility) {
     btnAbility.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.unlock(); triggerAbility(); }, { passive: false });
@@ -7711,6 +8097,386 @@
     const next = CHESS_PUZZLES[(idx + 1) % CHESS_PUZZLES.length];
     startPuzzle(next);
   });
+  const lanOverlay = document.getElementById('lanOverlay');
+  const lanStatus = document.getElementById('lanStatus');
+  const lanBridge = window.ChessLan;
+  let lanLobby = null;
+  function closeLanLobby() {
+    lanLobby = null;
+    lanBridge?.stop();
+    lanOverlay.classList.add('hidden');
+  }
+
+  function pollLanLobby() {
+    if (!lanLobby) return;
+    const status = lanBridge.state();
+    if (status === 'waiting') return;
+    const { role } = lanLobby;
+    lanLobby = null;
+    if (status === 'connected') {
+      lanOverlay.classList.add('hidden');
+      startCoop(role);
+      return;
+    }
+    const failures = {
+      'host-error': 'Не удалось открыть комнату. Попробуй ещё раз.',
+      'connection-error': 'Телефон ведущего не отвечает. Проверь адрес и подключение к Wi-Fi.',
+      'address-error': 'Нужен локальный IP-адрес ведущего.',
+      'code-error': 'Комната отклонила код.',
+      'pairing-error': 'Слишком много неудачных подключений. Создай комнату снова.',
+    };
+    lanStatus.textContent = failures[status] || 'Связь прервалась. Подключись снова.';
+    lanBridge.stop();
+  }
+
+  const winPanel = document.getElementById('teamWin');
+  document.getElementById('teamExit').onclick = goToMenu;
+  document.getElementById('teamReplay').onclick = () => {
+    if (coop?.role === 'host' && coop.finished) resetMatch();
+  };
+  document.getElementById('teamEdit').onclick = () => {
+    closeLanLobby();
+    document.getElementById('openArmoryBtn').click();
+  };
+
+  function setTeamKit(p, kit) {
+    if (!Array.isArray(kit) || kit.length !== 3 || !kit.every(id => PIECES.some(v => v.id === id))) return;
+    const [piece, weapon, ability] = kit;
+    if (p.pieceId !== piece) {
+      const max = PIECE_MAP[piece].baseHp + upgrades.armor;
+      p.hp = Math.max(1, max - (p.maxHp - p.hp));
+      p.maxHp = max;
+      p.pieceId = piece;
+    }
+    p.abilityId = ability;
+    if (weapon !== p.weaponId) equipCampaignWeapon(weapon);
+  }
+
+  function teamMap(id) {
+    selectedLocation = id;
+    const def = LOCATION_MAP[id].floors[0];
+    palette = def.palette;
+    currentMap = def.map;
+    rebuildMapCache();
+    dctx.clearRect(0, 0, MAP_W, MAP_H);
+    // Only spawn on floor tiles reachable from the entrance.
+    const row = currentMap.findIndex(line => line.includes('P'));
+    const tiles = [[currentMap[row].indexOf('P'), row]];
+    const seen = new Set();
+    for (const [x,y] of tiles) {
+      for (const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]) {
+        const key = b * MAP_COLS + a;
+        if (!seen.has(key) && currentMap[b]?.[a] === '.') {
+          seen.add(key);
+          tiles.push([a,b]);
+        }
+      }
+    }
+    coop.tiles = tiles.map(([x,y]) => ({x:(x+.5)*TILE,y:(y+.5)*TILE}));
+  }
+
+  function resetMatch() {
+    winPanel.classList.add('hidden');
+    coop.round = 0;
+    coop.finished = false;
+    coop.nextWave = 0;
+    floorNum = 1;
+    cash = 0;
+    floorKillCount = 0;
+    resetEvents();
+    enemies = []; bullets = []; particles = []; beams = []; shells = []; popups = [];
+    score = combo = comboTimer = kills = hitstop = shake = 0;
+    teamMap(startLocation);
+    for (const p of [player, coop.peer]) {
+      Object.assign(p, coop.tiles[p === player ? 0 : 1], {
+        hp:p.maxHp, ammo:p.maxAmmo, energy:100, stamina:100, invuln:1,
+        jump:null, dash:null, reloading:0, slowMo:0, slowMoCd:0, cooldowns:{}, spareAmmo:{}, fireCd:0
+      });
+    }
+    camX = player.x; camY = player.y;
+    releaseControls();
+  }
+
+  function startCoop(role) {
+    const pawn = (x, y) => ({
+      x, y, r: 7, angle: 0, hp: 5, maxHp: 5, invuln: 1, pieceId: 'pawn', weaponId: 'pawn', abilityId: 'pawn',
+      ammo: 26, maxAmmo: 26, fireCd: 0, shotCount: 0, reloading: 0, recoil: 0, muzzleFlash: 0,
+      energy: 100, maxEnergy: 100, stamina: 100, maxStamina: 100, slowMo: 0, slowMoCd: 0,
+      walkCycle: 0, cooldowns: { pawn: 0 },
+    });
+    const host = pawn(204, 156);
+    const guest = pawn(204, 252);
+    coop = {
+      role, kit:[selectedMask, selectedWeapon, selectedAbility], actions:[0,0,0], pending:new Set(), round: 0, nextWave: 0, pulse: 0, inputAge: 1, fireSeq: 0,
+      move: [0, 0, 0, false, false, 0], lastShot: 0, shotPending: false,
+      peer: role === 'host' ? guest : host,
+      restore: { upgrades, cash, score, kills, combo, comboTimer, selectedLocation, floorNum },
+    };
+    resetEvents();
+    player = role === 'host' ? host : guest;
+    const levels = loadSaveData()?.upgrades || {};
+    upgrades = Object.fromEntries(UPGRADE_DEFS.map(u => [u.id, clamp(Math.floor(+levels[u.id]) || 0, 0, u.max)]));
+    bossRushMode = isDuelFloor = false;
+    stageClearTimer = 0;
+    pendingSpawns = []; screenBlood = [];
+    for (const p of [player, coop.peer]) {
+      p.maxHp = PIECE_MAP.pawn.baseHp + upgrades.armor;
+      p.maxAmmo = magazineSize('pawn');
+    }
+    setTeamKit(player, coop.kit);
+    resetMatch();
+    state = 'playing';
+    releaseControls();
+    updatePieceBarUI();
+    document.body.classList.toggle('team-host', role === 'host');
+    document.body.classList.add('coop-mode', 'no-cursor');
+    menuOverlay.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    hudBottom.classList.remove('hidden');
+    resize();
+    syncTouchVisibility();
+    updateHUD(true);
+    refreshCoopHud();
+  }
+
+  function stopCoop(message) {
+    winPanel.classList.add('hidden');
+    floorNum = coop.restore.floorNum;
+    const { upgrades: levels, cash: funds, score: points, kills: previousKills, combo: comboCount, comboTimer: timer, selectedLocation: location } = coop.restore;
+    upgrades = levels;
+    cash = funds;
+    score = points;
+    kills = previousKills;
+    combo = comboCount;
+    comboTimer = timer;
+    selectedLocation = location;
+    coop = null;
+    player = null;
+    document.body.classList.remove('coop-mode','team-host');
+    upgradeOverlay.classList.add('hidden');
+    lanBridge.stop();
+    if (message) {
+      lanOverlay.classList.remove('hidden');
+      lanStatus.textContent = message;
+    }
+  }
+
+  function refreshCoopHud() {
+    if (Boolean(coop.finished) === winPanel.classList.contains('hidden')) {
+      winPanel.classList.toggle('hidden', !coop.finished);
+      if (coop.finished) {
+        releaseControls();
+        document.getElementById('teamReplay').classList.toggle('hidden', coop.role !== 'host');
+        document.getElementById('teamResult').textContent = coop.role === 'host'
+          ? 'Все пять волн отбиты. Начать заново вместе?' : 'Все пять волн отбиты. Ведущий может начать новый матч.';
+      }
+    }
+    const display = document.getElementById('coopHud');
+    const message = coop.finished ? 'КОМАНДА ПОБЕДИЛА' : coop.hostPaused ? 'ВЕДУЩИЙ НА ПАУЗЕ' :
+      'ВОЛНА ' + coop.round + '/5 · СОЮЗНИК ' + coop.peer.hp + ' HP';
+    if (display.textContent !== message) display.textContent = message;
+  }
+
+  function nextCoopWave() {
+    if (++coop.round > 5) {
+      coop.round = 5;
+      coop.finished = true;
+      showBanner('ПОБЕДА', 'КОМАНДА ОТБИЛА 5 ВОЛН');
+      return;
+    }
+    floorNum = coop.round;
+    const types = ['pawn', 'bishop', 'knight', 'rook', 'queen'];
+    const far = coop.tiles.slice().sort((a,b) => distance(b) - distance(a));
+    function distance(t) {
+      return Math.min(dist(t.x,t.y,player.x,player.y),dist(t.x,t.y,coop.peer.x,coop.peer.y));
+    }
+    for (let i = 0; i < coop.round + 3; i++) {
+      const {x,y} = far[i*3 % far.length];
+      spawnEnemy(types[(i + coop.round - 1) % types.length], x, y);
+    }
+    showBanner('ВОЛНА ' + coop.round, 'УНИЧТОЖЬТЕ ЧЁРНЫЕ ФИГУРЫ ВМЕСТЕ');
+  }
+
+  function coopHit(target, damage) {
+    if (target.invuln > 0) return;
+    target.hp = Math.max(0, target.hp - Math.max(1, damage));
+    target.invuln = .6;
+    if (target.hp === 0) {
+      Object.assign(target, coop.tiles[target === (coop.simulatingPeer ? coop.peer : player) ? 0 : 1]);
+      target.hp = target.maxHp;
+      target.invuln = 2;
+      addPopup(target.x, target.y, 'ВОЗВРАЩЕНИЕ', '#80fff2');
+    }
+  }
+
+  function updateCoopPeer(dt) {
+    // Route both players through the same movement, weapon and skill simulation.
+    const local = player;
+    player = coop.peer;
+    coop.simulatingPeer = true;
+    try {
+      const active = coop.inputAge < .4;
+      const input = active ? coop.move : [0,0,player.angle,false,false];
+      if (!active) coop.shotPending = false;
+      setTeamKit(player, coop.remoteKit);
+      player.angle = input[2];
+      if (active) for (const i of coop.pending) [triggerAbility, triggerSlowMo, startReload][i]();
+      coop.pending.clear();
+      updatePlayer(dt, input);
+    } finally {
+      player = local;
+      coop.simulatingPeer = false;
+    }
+  }
+
+  function coopGuestInput() {
+    if (state !== 'playing') return [0, 0, 0, false, false, coop.fireSeq];
+    const x = touchState.x + Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
+    const y = touchState.y + Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
+    const firing = touchState.fire || mouse.down || ['KeyE', 'KeyJ', 'KeyF', 'KeyZ'].some(key => keys.has(key));
+    const move = inFirstPerson() ? relativeMove(x,y) : [x,y];
+    return [...move, inFirstPerson() ? heading : getAutoAimAngle(player), firing,
+      touchState.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight'), coop.fireSeq];
+  }
+
+  const teamStats = ['maxHp','ammo','maxAmmo','energy','stamina','slowMo','slowMoCd','reloading','reloadDur','muzzleFlash'];
+  function packCoop() {
+    const point = p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
+    const pawn = p => [...point(p), p.hp, p.angle, p.pieceId, p.weaponId, p.abilityId,
+      ...teamStats.map(key => p[key] || 0), p.cooldowns[p.abilityId] || 0];
+    const foes = enemies.filter(e => e.hp > 0).map(e => [...point(e), e.type, e.hp, e.maxHp, e.telegraphAngle || 0, e.telegraph]);
+    const shots = bullets.slice(-300).map(b => [...point(b), b.team === 'player' ? 1 : 0, b.r]);
+    return { snapshot: [coop.round, state !== 'playing', !!coop.finished, pawn(player), pawn(coop.peer), foes, shots, selectedLocation, Array.from(destroyedWalls).flatMap((v,i)=>v?[i]:[])] };
+  }
+
+  function applyCoopSnapshot(data) {
+    if (!Array.isArray(data) || data.length !== 9) return;
+    const [round, paused, finished, host, guest, foes, shots, location, walls] = data;
+    const point = p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])
+      && p[0] >= 0 && p[0] <= MAP_W && p[1] >= 0 && p[1] <= MAP_H;
+    const pawn = p => point(p) && p.length === 8 + teamStats.length &&
+      Number.isFinite(p[2]) && Number.isFinite(p[3]) && p.slice(4,7).every(id => PIECES.some(v => v.id === id));
+    if (!pawn(host) || !pawn(guest) || !Array.isArray(foes) || !Array.isArray(shots)) return;
+    if (!Number.isInteger(round) || round < 0 || round > 5) return;
+    if (!LOCATIONS.some(l => l.id === location) || !Array.isArray(walls)) return;
+    if (selectedLocation !== location || (coop.finished && !finished)) teamMap(location);
+    for (const i of walls) if (Number.isInteger(i) && i>=0 && i<destroyedWalls.length && !destroyedWalls[i]) {
+      destroyedWalls[i]=1;
+      drawFloorTile(i % MAP_COLS, Math.floor(i/MAP_COLS));
+    }
+    if (finished && !coop.finished) {
+      showBanner('ПОБЕДА', 'КОМАНДА ОТБИЛА 5 ВОЛН');
+    }
+    coop.round = round;
+    coop.finished = finished === true;
+    coop.hostPaused = paused === true;
+    for (const [p, values] of [[player, guest], [coop.peer, host]]) {
+      p.networkX = values[0];
+      p.networkY = values[1];
+      [p.pieceId,p.weaponId,p.abilityId] = values.slice(4,7);
+      teamStats.forEach((key,i) => { p[key] = clamp(Number(values[i+7]) || 0,0,500); });
+      p.cooldowns[p.abilityId] = clamp(+values[7+teamStats.length] || 0,0,100);
+      p.hp = clamp(values[2], 0, p.maxHp);
+      p.angle = values[3];
+    }
+    enemies = foes.slice(0, 12).filter(e => point(e) && Object.prototype.hasOwnProperty.call(BLACK_SPRITES, e[2]) &&
+      Number.isFinite(e[3]) && Number.isFinite(e[4]) && e[4] > 0).map(e => ({
+      x: e[0], y: e[1], type: e[2], hp: e[3], maxHp: e[4], r: 7, phase: 0,
+      telegraphAngle: Number.isFinite(e[5]) ? e[5] : 0, telegraph: Number.isFinite(e[6]) ? e[6] : 0,
+    }));
+    bullets = shots.slice(0, 300).filter(b => point(b) && Number.isFinite(b[3])).map(b => ({
+      x: b[0], y: b[1], team: b[2] ? 'player' : 'enemy', r: clamp(b[3], 1, 6),
+      vx: 0, vy: 0, color: b[2] ? '#ffeab0' : '#ff575e',
+    }));
+  }
+
+  function tickCoop(dt) {
+    coop.silent = (coop.silent || 0) + dt;
+    if (coop.silent > 10 || lanBridge.state() !== 'connected') {
+      stopCoop('Связь с напарником прервалась. Создайте комнату снова.');
+      goToMenu();
+      return false;
+    }
+    coop.inputAge += dt;
+    const wire = lanBridge.poll();
+    if (wire) {
+      coop.silent = 0;
+      try {
+        const data = JSON.parse(wire);
+        if (coop.role === 'guest') applyCoopSnapshot(data?.snapshot);
+        else if (Array.isArray(data?.move) && data.move.length === 6 &&
+                 data.move.slice(0, 3).every(Number.isFinite) && Number.isSafeInteger(data.move[5])) {
+          const [x, y, angle, fire, sprint, seq] = data.move;
+          coop.move = [clamp(x, -1, 1), clamp(y, -1, 1), angle % (2 * Math.PI), fire === true, sprint === true, seq];
+          if (seq > coop.lastShot) coop.shotPending = true;
+          coop.lastShot = seq;
+          coop.remoteKit = data.kit;
+          for (let i=0;i<3;i++) {
+            const n = data.actions?.[i];
+            if (Number.isSafeInteger(n) && n > coop.actions[i]) {
+              coop.actions[i] = n;
+              coop.pending.add(i);
+            }
+          }
+          coop.inputAge = 0;
+        }
+      } catch {
+        // Ignore incomplete or unrecognized packets.
+      }
+    }
+    coop.pulse += dt;
+    if (coop.pulse >= .055) {
+      coop.pulse %= .055;
+      lanBridge.send(JSON.stringify(coop.role === 'host' ? packCoop() : { move: coopGuestInput(), kit:coop.kit, actions:coop.actions }));
+    }
+    if (coop.role === 'guest') {
+      for (const pawn of [player, coop.peer]) {
+        if (Number.isFinite(pawn.networkX)) {
+          pawn.x += (pawn.networkX - pawn.x) * Math.min(1, dt * 22);
+          pawn.y += (pawn.networkY - pawn.y) * Math.min(1, dt * 22);
+        }
+      }
+      camX = player.x;
+      camY = player.y;
+      updateHUD();
+      refreshCoopHud();
+      return false;
+    }
+    refreshCoopHud();
+    if (state !== 'playing' || coop.finished) return false;
+    if (!enemies.length) {
+      coop.nextWave -= dt;
+      if (coop.nextWave <= 0) { nextCoopWave(); coop.nextWave = 1.5; }
+    }
+    if (!coop.finished) updateCoopPeer(dt);
+    return !coop.finished;
+  }
+
+  document.getElementById('lanMenuBtn').onclick = () => {
+    document.getElementById('teamKit').textContent = [PIECE_MAP[selectedMask].name, (WEAPON_MAP[selectedWeapon] || PIECE_MAP[selectedWeapon]).name, ABILITY_MAP[selectedAbility].name].join(' · ') +
+      '. Карта и улучшения команды — у ведущего. Карта: ' + LOCATION_MAP[startLocation].name;
+    lanOverlay.classList.remove('hidden');
+    lanStatus.textContent = lanBridge ? 'Создай комнату или введи адрес и код ведущего.' : 'Wi-Fi-кооператив доступен в Android APK.';
+    document.getElementById('hostLanBtn').disabled = !lanBridge;
+    for (const el of document.getElementById('lanJoinForm').elements) el.disabled = !lanBridge;
+  };
+  document.getElementById('closeLanBtn').onclick = closeLanLobby;
+  document.getElementById('hostLanBtn').onclick = () => {
+    if (!lanBridge) return;
+    const code = lanBridge.host();
+    lanLobby = { role: 'host' };
+    const addresses = lanBridge.addresses();
+    lanStatus.textContent = 'Код ' + code + (addresses ? ' · IP ' + addresses : ' · Подключи Wi-Fi или включи точку доступа');
+  };
+  document.getElementById('lanJoinForm').onsubmit = event => {
+    event.preventDefault();
+    if (!lanBridge) return;
+    lanBridge.join(document.getElementById('lanAddress').value.trim(), document.getElementById('lanCode').value.trim());
+    lanLobby = { role: 'guest' };
+    lanStatus.textContent = 'Подключаюсь к ведущему…';
+  };
+  if (lanBridge) setInterval(pollLanLobby, 200);
+
   const savedLoadout = loadSaveData(CUSTOM_KEY);
   if (savedLoadout) {
     restoreLoadout(savedLoadout.mask, savedLoadout.weapon, savedLoadout.ability);

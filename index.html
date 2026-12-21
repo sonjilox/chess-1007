@@ -43,6 +43,7 @@
         <div class="score-line">
           <span id="floorText" class="floor-tag">ЭТ.1</span>
           <span id="scoreText" class="score-num">00000</span>
+          <span id="coopHud" class="coop-only"></span>
           <span id="trainingHud" class="training-only">УРОН 0</span>
         </div>
         <div id="comboText" class="combo-badge hidden">x2</div>
@@ -52,14 +53,26 @@
         <button id="ammoBtn" class="ammo-tag" title="Перезарядка (C)">26/26</button>
         <div class="cash-tag" id="cashText">$0</div>
         <button id="upgradeBtn" class="px-btn-upgrade" title="Улучшения (U)">АПГРЕЙД [U]</button>
-        <button id="trainingWeaponBtn" class="px-btn-upgrade training-only" type="button">ОРУЖИЕ</button>
         <div class="enemy-tag">
           <span class="px-dot"></span>
           <span id="enemiesLeftText">0</span>
         </div>
+        <button id="viewBtn" class="px-btn-icon" title="Вид от первого лица / сверху (V)">3D</button>
         <button id="muteBtn" class="px-btn-icon" title="Звук (M)">🔊</button>
         <button id="pauseBtn" class="px-btn-icon" title="Пауза (P)">II</button>
       </div>
+    </div>
+
+    <div id="trainingControls" class="training-only" role="group" aria-label="Настройки полигона">
+      <select id="trainingModeSelect" aria-label="Режим полигона">
+        <option value="static">Мишени</option>
+        <option value="moving">Движение</option>
+        <option value="defense">Уклонение</option>
+        <option value="timed">30 секунд</option>
+      </select>
+      <select id="trainingWeaponSelect" aria-label="Оружие на полигоне"></select>
+      <button id="trainingBuildBtn" type="button" aria-pressed="false">Без улучшений</button>
+      <button id="trainingResetBtn" type="button">Сброс</button>
     </div>
 
     <!-- Pixel HUD Bottom: Masks / Pieces -->
@@ -83,26 +96,29 @@
       </div>
     </div>
 
-    <!-- Authentic Hotline Miami–Style Fullscreen Title Menu -->
+    <!-- Fullscreen title menu -->
     <div id="menuOverlay" class="overlay hm-menu">
       <div class="hm-center">
+        <div class="hm-topline">
+          <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
+          <button id="menuFullscreenBtn" class="hm-fullscreen hidden" type="button" aria-pressed="false">На весь экран</button>
+        </div>
         <header class="hm-profile">
-          <div class="hm-topline">
-            <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
-            <button id="menuFullscreenBtn" class="hm-fullscreen hidden" type="button" aria-pressed="false">На весь экран</button>
-          </div>
           <h1 class="hm-logo">CHESS<span>1007</span></h1>
-          <button id="openArmoryBtn" class="hm-preview-row">
-            <canvas id="menuMiniPieceCanvas" width="14" height="14"></canvas>
-            <span><strong>НАСТРОЙКА БОЙЦА</strong>
-            <span id="menuMiniSummary" class="hm-preview-label">ПЕШКА · УЗИ · ПРОРЫВ</span></span>
-            <span aria-hidden="true">›</span>
-          </button>
         </header>
 
         <nav class="hm-list">
           <button id="continueBtn" class="hm-item hm-continue hidden">↻ ПРОДОЛЖИТЬ</button>
           <button id="startBtn" class="hm-item hm-play">НОВАЯ ИГРА</button>
+          <button id="openArmoryBtn" class="hm-item hm-preview-row">
+            <span>НАСТРОЙКА БОЙЦА</span>
+            <span class="hm-preview-label">
+              <canvas id="menuMiniPieceCanvas" width="14" height="14"></canvas>
+              <span id="menuMiniSummary">ПЕШКА · УЗИ · ПРОРЫВ</span>
+            </span>
+          </button>
+
+          <button id="weaponShopBtn" class="hm-item">УЛУЧШЕНИЯ ОРУЖИЯ</button>
 
           <div class="hm-item hm-cycle">
             <button class="hm-arr" id="prevMapBtn" aria-label="Предыдущая карта">◀</button>
@@ -112,6 +128,8 @@
 
           <button id="worldBtn" class="hm-item hm-world hidden">МИР 2: БОЛЬШИЕ</button>
           <button id="trainingBtn" class="hm-item">ТРЕНИРОВКА</button>
+          <button id="lanMenuBtn" class="hm-item">КО-ОП ПО WI-FI</button>
+          <button id="viewMenuBtn" class="hm-item">ВИД · СВЕРХУ</button>
           <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
           <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
           <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
@@ -189,6 +207,32 @@
       </div>
     </div>
 
+    <div id="lanOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lanTitle">
+      <section class="modal-panel network-panel">
+        <button id="closeLanBtn" class="modal-close-x" type="button" aria-label="Закрыть">✕</button>
+        <h2 id="lanTitle">Кооператив по Wi-Fi</h2>
+        <p>Подключите два Android-телефона к одной сети Wi‑Fi или к точке доступа одного из них.</p>
+        <p id="teamKit"></p><button class="px-btn-sec" id="teamEdit">Выбрать бойца и оружие</button>
+        <button id="hostLanBtn" class="px-btn-sec" type="button">Создать комнату</button>
+        <p id="lanStatus" role="status"></p>
+        <form id="lanJoinForm">
+          <label>IP ведущего <input id="lanAddress" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="192.168.1.8" required></label>
+          <label>Код комнаты <input id="lanCode" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required></label>
+          <button class="px-btn-primary" type="submit">Подключиться</button>
+        </form>
+      </section>
+    </div>
+
+    <div id="teamWin" class="overlay hidden" style="z-index:50">
+      <section class="modal-panel network-panel">
+        <div class="modal-kicker">05 / 05 · КООПЕРАТИВ</div>
+        <h2>Команда победила</h2>
+        <p id="teamResult"></p>
+        <button id="teamReplay" class="px-btn-primary">Ещё матч</button>
+        <button id="teamExit" class="px-btn-sec">В меню</button>
+      </section>
+    </div>
+
     <!-- Pixel Pause -->
     <div id="pauseOverlay" class="overlay hidden">
       <div class="modal-panel">
@@ -220,12 +264,13 @@
     </div>
 
     <!-- Pixel Upgrade Shop Overlay -->
-    <div id="upgradeOverlay" class="overlay hidden">
+    <div id="upgradeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
       <div class="modal-panel upgrade-panel">
         <button id="closeUpgradeX" class="modal-close-x" title="Закрыть (U / Esc)">✕</button>
         <div class="modal-kicker">// АРСЕНАЛ МАЙАМИ</div>
-        <h2>УЛУЧШЕНИЯ</h2>
+        <h2 id="upgradeTitle">УЛУЧШЕНИЯ</h2>
         <div class="shop-cash">КЭШ: <span id="shopCashText">$0</span></div>
+        <p id="upgradeShopNote" class="shop-note hidden"></p>
         <div class="upgrade-grid" id="upgradeGrid"></div>
         <div class="modal-btns">
           <button id="closeUpgradeBtn" class="px-btn-primary">← ВЕРНУТЬСЯ В БОЙ</button>
