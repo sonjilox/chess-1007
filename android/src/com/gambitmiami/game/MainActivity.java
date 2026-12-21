@@ -6,12 +6,47 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private volatile LanSession lan;
+    private final LanBridge lanBridge = new LanBridge();
+
+    public final class LanBridge {
+        @JavascriptInterface public synchronized String host() {
+            stop();
+            lan = LanSession.host(LanSession.PORT);
+            return lan.code();
+        }
+
+        @JavascriptInterface public synchronized void join(String ip, String code) {
+            stop();
+            lan = LanSession.join(ip, code, LanSession.PORT);
+        }
+
+        @JavascriptInterface public synchronized void stop() {
+            if (lan != null) lan.close();
+            lan = null;
+        }
+
+        @JavascriptInterface public String addresses() { return LanSession.addresses(); }
+        @JavascriptInterface public String state() {
+            LanSession session = lan;
+            return session == null ? "closed" : session.state();
+        }
+        @JavascriptInterface public void send(String data) {
+            LanSession session = lan;
+            if (session != null) session.send(data);
+        }
+        @JavascriptInterface public String poll() {
+            LanSession session = lan;
+            return session == null ? null : session.receive();
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +86,7 @@ public class MainActivity extends Activity {
             }
         });
         // Keep the original file origin and path for 1.0 WebView localStorage.
+        webView.addJavascriptInterface(lanBridge, "ChessLan");
         webView.loadUrl("file:///android_asset/www/index.html");
         setContentView(webView);
     }
@@ -103,6 +139,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        lanBridge.stop();
         if (webView != null) webView.destroy();
         super.onDestroy();
     }
