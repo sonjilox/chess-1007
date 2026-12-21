@@ -2245,41 +2245,30 @@
     const fade = phase(0.045, 0.39);
     const impact = t - 0.78;
     g.save();
-    g.fillStyle = '#0a0316';
+    // Pitch-black Buckshot Roulette / dark tactical chess void
+    g.fillStyle = '#050406';
     g.fillRect(0, 0, viewW, viewH);
     if (fade < 1) {
       const scale = renderScale * (1 + 0.22 * fade);
       g.drawImage(lowCanvas, cx - LOW_W * scale / 2, viewH / 2 - LOW_H * scale / 2, LOW_W * scale, LOW_H * scale);
     }
-    const sky = g.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, '#080419');
-    sky.addColorStop(0.68, '#351044');
-    sky.addColorStop(1, '#9e174e');
+    const bgGlow = g.createRadialGradient(cx, horizon * 0.88, 12, cx, horizon, Math.max(viewW, viewH) * 0.72);
+    bgGlow.addColorStop(0, 'rgba(130, 18, 32, 0.34)');
+    bgGlow.addColorStop(0.45, 'rgba(35, 10, 16, 0.16)');
+    bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0.96)');
     g.globalAlpha = fade;
-    g.fillStyle = sky;
-    g.fillRect(0, 0, viewW, horizon);
-    g.fillStyle = '#0d041d';
-    g.fillRect(0, horizon, viewW, viewH);
+    g.fillStyle = bgGlow;
+    g.fillRect(0, 0, viewW, viewH);
     g.translate(cx, horizon);
     g.scale(unit, unit);
     const half = cx / unit + 1;
-    // Striped sun and distant lights, drawn behind the title.
-    for (let i = 1; i <= 54; i++) {
+    // Gritty drifting ash / brass dust instead of retro synthwave sun
+    for (let i = 1; i <= 42; i++) {
       const x = (((i * 73) % 109) / 109 * 2 - 1) * half;
-      g.fillStyle = i % 3 ? '#885493' : '#ffa9bb';
-      g.fillRect(x, -8 - (i * 47 % 139), 1.3, 1.3);
+      g.fillStyle = i % 3 ? 'rgba(180, 160, 145, 0.28)' : 'rgba(205, 42, 58, 0.48)';
+      g.fillRect(x, -8 - (i * 47 % 145), 1.4, 1.4);
     }
-    const sun = g.createLinearGradient(0, -112, 0, 0);
-    sun.addColorStop(0, '#ff9b52');
-    sun.addColorStop(0.6, '#f02076');
-    sun.addColorStop(1, '#90104b');
-    g.fillStyle = sun;
-    for (let y = -112; y < 0; y += 2) {
-      if (y > -74 && (y + 112) % 10 < (y > -30 ? 5 : 3)) continue;
-      const width = Math.sqrt(Math.max(0, 68 ** 2 - (y + 44) ** 2));
-      g.fillRect(-width, y, width * 2, 2.15);
-    }
-    // The checkered floor recedes towards the vanishing point.
+    // Stark monochrome obsidian chessboard floor receding into darkness
     const depth = (viewH - horizon) / unit;
     for (let row = 0, y = 0; y < depth; row++) {
       const next = (y + 7) * 1.55;
@@ -2292,19 +2281,19 @@
         g.lineTo((x + 1) * b, next);
         g.lineTo(x * b, next);
         g.closePath();
-        g.fillStyle = (row + x) % 2 ? '#251130' : '#100820';
+        g.fillStyle = (row + x) % 2 ? '#151318' : '#09080b';
         g.fill();
-        g.lineWidth = 0.65;
-        g.strokeStyle = '#612356';
+        g.lineWidth = 0.6;
+        g.strokeStyle = 'rgba(190, 165, 130, 0.14)';
         g.stroke();
       }
       y = next;
     }
-    g.fillStyle = '#ff4882';
-    g.fillRect(-half, 0, half * 2, 1.5);
+    g.fillStyle = 'rgba(205, 42, 58, 0.52)';
+    g.fillRect(-half, 0, half * 2, 1.2);
     const shade = g.createLinearGradient(0, 0, 0, depth);
-    shade.addColorStop(0, '#09021600');
-    shade.addColorStop(1, '#090216ef');
+    shade.addColorStop(0, 'rgba(5, 4, 6, 0)');
+    shade.addColorStop(1, 'rgba(5, 4, 6, 0.96)');
     g.fillStyle = shade;
     g.fillRect(-half, 0, half * 2, depth);
 
@@ -2356,14 +2345,14 @@
           }
         });
       };
-      paint('#08031a', -2, 5, 3);
-      paint('#f22670', -2, 5, 0.4);
-      paint('#271235', 0, 1.5, 0.4);
+      paint('#040305', -2, 5, 3);
+      paint('#8c1522', -2, 5, 0.4);
+      paint('#1d191a', 0, 1.5, 0.4);
       const metal = g.createLinearGradient(0, -35, 0, 35);
-      metal.addColorStop(0, '#ffffff');
-      metal.addColorStop(0.49, '#fff2ca');
-      metal.addColorStop(0.5, '#ffbd63');
-      metal.addColorStop(1, '#ff7957');
+      metal.addColorStop(0, '#f7f3eb');
+      metal.addColorStop(0.52, '#d8d0c4');
+      metal.addColorStop(0.53, '#9e9589');
+      metal.addColorStop(1, '#5e564e');
       paint(metal, 0, 0, 0.18);
       g.restore();
     });
@@ -6730,79 +6719,114 @@
     ctx.drawImage(mapCanvas, 0, 0);
   }
 
+  // Buckshot Roulette-inspired menu backdrop: pitch-black void with
+  // infinitely spinning chess pieces & gritty shotgun shells framing the title.
+  const MENU_PROPS = Array.from({ length: 24 }, (_, i) => {
+    const seed = (i + 1) * 1.6180339;
+    const isShell = i % 2 === 0;
+    const pieceTypes = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'];
+    // Bias placement toward outer edges so the centered title & menu stay crisp
+    const side = i % 4;
+    const bx = side === 0 ? 0.04 + (seed % 0.24)
+      : side === 1 ? 0.72 + ((seed * 3.1) % 0.24)
+      : 0.08 + ((seed * 2.3) % 0.84);
+    const by = side === 2 ? 0.05 + ((seed * 1.9) % 0.2)
+      : side === 3 ? 0.76 + ((seed * 1.7) % 0.2)
+      : 0.08 + ((seed * 2.7) % 0.84);
+    return {
+      isShell,
+      live: i % 3 !== 0, // red live shell vs dark blank shell
+      type: pieceTypes[i % pieceTypes.length],
+      white: i % 4 === 1,
+      x: bx, y: by,
+      scale: 0.75 + ((seed * 1.3) % 1.35),
+      angle: seed * Math.PI * 2,
+      spin: (i % 2 ? 1 : -1) * (0.28 + ((seed * 0.7) % 0.62)),
+      dx: (i % 3 - 1) * (3 + (i % 4) * 1.5),
+      dy: (4 + (i % 5) * 2.1),
+      alpha: 0.32 + ((seed * 0.5) % 0.56),
+    };
+  });
+
+  function drawShotgunShell(x, y, scale, angle, live, alpha) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    // Gritty hull body (blood-crimson live shell or slate blank shell)
+    const hull = live ? '#7d1b24' : '#252b34';
+    const hullLight = live ? '#a82936' : '#3a4452';
+    const hullDark = live ? '#3b0a10' : '#111419';
+    ctx.fillStyle = hullDark;
+    ctx.fillRect(-5, -13, 10, 26);
+    ctx.fillStyle = hull;
+    ctx.fillRect(-4, -12, 8, 17);
+    ctx.fillStyle = hullLight;
+    ctx.fillRect(-3, -12, 2, 16);
+    // Brass base & rim
+    ctx.fillStyle = '#5e4926';
+    ctx.fillRect(-4, 5, 8, 7);
+    ctx.fillStyle = '#b59252';
+    ctx.fillRect(-3, 5, 5, 7);
+    ctx.fillStyle = '#e0c07a';
+    ctx.fillRect(-2, 6, 2, 5);
+    // Bottom rim lip
+    ctx.fillStyle = '#d4af65';
+    ctx.fillRect(-5, 11, 10, 2);
+    ctx.fillStyle = '#403118';
+    ctx.fillRect(-5, 13, 10, 1);
+    ctx.restore();
+  }
+
   function drawMenuBackdrop(width) {
     const motionTime = settings.lite || defeatMotion.matches ? 0 : time;
-    // Sleek Obsidian & Gold tactical chessboard backdrop
-    const bg = ctx.createLinearGradient(0, 0, width, LOW_H);
-    bg.addColorStop(0, '#090c12');
-    bg.addColorStop(0.55, '#111622');
-    bg.addColorStop(1, '#0b0e15');
-    ctx.fillStyle = bg;
+    // Deep pitch-black void (Buckshot Roulette atmosphere)
+    ctx.fillStyle = '#040405';
     ctx.fillRect(0, 0, width, LOW_H);
 
-    // Subtle warm champagne-gold radial glow behind the right side
-    const glowX = Math.round(width * 0.72);
-    const glowY = Math.round(LOW_H * 0.36);
-    const glow = ctx.createRadialGradient(glowX, glowY, 8, glowX, glowY, Math.max(width, LOW_H) * 0.6);
-    glow.addColorStop(0, 'rgba(232, 185, 91, 0.22)');
-    glow.addColorStop(0.45, 'rgba(232, 185, 91, 0.06)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
+    // Subtle dark crimson/brass vignette around the frame
+    const vig = ctx.createRadialGradient(width / 2, LOW_H * 0.46, width * 0.14, width / 2, LOW_H * 0.5, width * 0.72);
+    vig.addColorStop(0, 'rgba(18, 14, 14, 0.12)');
+    vig.addColorStop(0.6, 'rgba(28, 8, 10, 0.22)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.92)');
+    ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, LOW_H);
 
-    // Perspective chessboard floor fading into the dark horizon
-    const horizonY = Math.round(LOW_H * 0.56);
-    const scroll = (motionTime * 0.16) % 1;
-    const rows = 9;
-    const cols = 14;
-    for (let r = 0; r < rows; r++) {
-      const t0 = (r + scroll) / rows;
-      const t1 = Math.min(1, (r + 1 + scroll) / rows);
-      const y0 = horizonY + t0 * t0 * (LOW_H - horizonY);
-      const y1 = horizonY + t1 * t1 * (LOW_H - horizonY);
-      const rowAlpha = Math.sin(Math.PI * Math.min(1, (t0 + t1) * 0.5)) * 0.26;
-      for (let c = -cols / 2; c < cols / 2; c++) {
-        if (((r + c) & 1) === 0) continue;
-        const spread0 = 0.22 + t0 * 1.15;
-        const spread1 = 0.22 + t1 * 1.15;
-        const x0L = glowX + (c / (cols / 2)) * width * spread0;
-        const x0R = glowX + ((c + 1) / (cols / 2)) * width * spread0;
-        const x1L = glowX + (c / (cols / 2)) * width * spread1;
-        const x1R = glowX + ((c + 1) / (cols / 2)) * width * spread1;
-        ctx.fillStyle = `rgba(232, 185, 91, ${rowAlpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.moveTo(x0L, y0);
-        ctx.lineTo(x0R, y0);
-        ctx.lineTo(x1R, y1);
-        ctx.lineTo(x1L, y1);
-        ctx.closePath();
-        ctx.fill();
+    // Infinitely spinning drifting shotgun shells & chess pieces
+    for (const p of MENU_PROPS) {
+      const x = ((p.x * width + motionTime * p.dx) % (width + 40) + (width + 40)) % (width + 40) - 20;
+      const y = ((p.y * LOW_H + motionTime * p.dy) % (LOW_H + 40) + (LOW_H + 40)) % (LOW_H + 40) - 20;
+      const rot = p.angle + motionTime * p.spin;
+      if (p.isShell) {
+        drawShotgunShell(x, y, p.scale, rot, p.live, p.alpha);
+      } else {
+        const spr = p.white ? WHITE_SPRITES[p.type] : BLACK_SPRITES[p.type];
+        if (!spr) continue;
+        const sz = Math.round(16 * p.scale);
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        ctx.rotate(rot);
+        ctx.globalAlpha = p.alpha * 0.88;
+        ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
       }
     }
 
-    // Crisp subtle golden horizon hairline
-    const hGrad = ctx.createLinearGradient(0, horizonY, width, horizonY);
-    hGrad.addColorStop(0, 'rgba(232, 185, 91, 0)');
-    hGrad.addColorStop(0.65, 'rgba(232, 185, 91, 0.42)');
-    hGrad.addColorStop(1, 'rgba(232, 185, 91, 0)');
-    ctx.fillStyle = hGrad;
-    ctx.fillRect(0, horizonY, width, 1);
+    // Soft center dark scrim so the white Buckshot-style typography always pops
+    const scrim = ctx.createRadialGradient(width / 2, LOW_H * 0.48, 18, width / 2, LOW_H * 0.48, Math.min(width, LOW_H) * 0.56);
+    scrim.addColorStop(0, 'rgba(3, 3, 4, 0.88)');
+    scrim.addColorStop(0.62, 'rgba(3, 3, 4, 0.45)');
+    scrim.addColorStop(1, 'rgba(3, 3, 4, 0)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, width, LOW_H);
 
-    // Subtle floating gold dust particles
-    for (let i = 0; i < 18; i++) {
-      const px = ((i * 53 + motionTime * (5 + (i % 4) * 2)) % width);
-      const py = ((i * 37 + Math.sin(motionTime * 0.7 + i) * 14) % (LOW_H * 0.72));
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(245, 211, 128, 0.48)' : 'rgba(255, 255, 255, 0.16)';
-      ctx.fillRect(Math.round(px), Math.round(py), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
-    }
-
-    // Minimalist floating chess silhouettes
-    for (const a of ambientPieces) {
-      const ax = Math.round((a.x / MAP_W) * width);
-      const ay = Math.round((a.y / MAP_H) * (LOW_H * 0.52));
-      const spr = a.team === 'white' ? WHITE_SPRITES[a.type] : BLACK_SPRITES[a.type];
-      ctx.globalAlpha = 0.22;
-      ctx.drawImage(spr, ax, ay, 14, 14);
+    // Subtle floating ash / gunpowder specks
+    for (let i = 0; i < 16; i++) {
+      const sx = ((i * 61 + motionTime * (4 + (i % 3) * 2)) % width);
+      const sy = ((i * 43 + motionTime * (7 + (i % 4) * 2)) % LOW_H);
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(205, 42, 58, 0.35)' : 'rgba(220, 210, 195, 0.22)';
+      ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
     }
     ctx.globalAlpha = 1;
   }

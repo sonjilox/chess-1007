@@ -3566,3 +3566,151 @@ html, body {
     padding: 8px 10px !important;
   }
 }
+
+/* =====================================================================
+   BUCKSHOT ROULETTE × TACTICAL CHESS MAIN MENU (2.5.0)
+   ===================================================================== */
+#menuOverlay.hm-menu {
+  background: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 16px !important;
+}
+#menuOverlay .hm-center {
+  width: min(92vw, 420px) !important;
+  max-width: 420px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 8px !important;
+}
+#menuOverlay .hm-topline {
+  position: fixed !important;
+  top: 12px !important;
+  left: 16px !important;
+  right: 16px !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  pointer-events: auto;
+}
+#menuOverlay .hm-best {
+  font-family: 'Courier New', monospace !important;
+  font-size: 11px !important;
+  letter-spacing: 0.14em !important;
+  color: rgba(226, 218, 205, 0.55) !important;
+  text-shadow: none !important;
+}
+#menuOverlay .hm-profile {
+  margin: 0 0 8px !important;
+  text-align: center !important;
+}
+#menuOverlay .hm-logo {
+  font-family: Georgia, 'Times New Roman', serif !important;
+  font-size: clamp(38px, 9vw, 68px) !important;
+  font-weight: 700 !important;
+  line-height: 0.9 !important;
+  letter-spacing: 0.06em !important;
+  color: #f4eee4 !important;
+  text-transform: uppercase !important;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.95) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  transform: scaleY(1.16) !important;
+}
+#menuOverlay .hm-logo span {
+  display: block !important;
+  font-size: 0.52em !important;
+  letter-spacing: 0.28em !important;
+  color: #d6c9b6 !important;
+  margin-top: 4px !important;
+}
+#menuOverlay .hm-list {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  margin-top: 10px !important;
+}
+#menuOverlay .hm-item {
+  width: auto !important;
+  min-width: 180px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 5px 14px !important;
+  color: #ede6da !important;
+  font-family: 'Courier New', monospace !important;
+  font-size: clamp(13px, 2.2vw, 17px) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  justify-content: center !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95) !important;
+  transform: none !important;
+  transition: color 0.12s ease, transform 0.12s ease, letter-spacing 0.12s ease !important;
+}
+#menuOverlay .hm-item:hover,
+#menuOverlay .hm-item:focus-visible {
+  background: transparent !important;
+  border: none !important;
+  color: #e11d48 !important;
+  letter-spacing: 0.22em !important;
+  transform: scale(1.06) !important;
+}
+#menuOverlay .hm-play,
+#menuOverlay .hm-continue {
+  color: #ffffff !important;
+  font-size: clamp(15px, 2.5vw, 19px) !important;
+}
+#menuOverlay .hm-preview-row {
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+#menuOverlay .hm-preview-label {
+  font-size: 10px !important;
+  color: rgba(214, 201, 182, 0.62) !important;
+  letter-spacing: 0.1em !important;
+}
+#menuOverlay .hm-cycle {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 3px 8px !important;
+}
+#menuOverlay .hm-cycle-text {
+  font-family: 'Courier New', monospace !important;
+  font-size: 11px !important;
+  letter-spacing: 0.12em !important;
+  color: rgba(214, 201, 182, 0.72) !important;
+}
+#menuOverlay .hm-cycle-text strong {
+  color: #f4eee4 !important;
+}
+#menuOverlay .hm-arr {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #f4eee4 !important;
+  border-radius: 4px !important;
+  padding: 2px 7px !important;
+}
+#menuOverlay .hm-arr:hover {
+  border-color: #e11d48 !important;
+  color: #e11d48 !important;
+}
+@media (max-height: 460px) {
+  #menuOverlay .hm-logo { font-size: clamp(28px, 7vw, 44px) !important; }
+  #menuOverlay .hm-list { gap: 1px !important; margin-top: 4px !important; }
+  #menuOverlay .hm-item { padding: 3px 10px !important; font-size: 13px !important; }
+}
