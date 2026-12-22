@@ -1,4 +1,4 @@
-# chess-1007 · 2.1.0 Stable
+# chess-1007 · 3.1.1 Reborn
 
 ## Кооператив по Wi-Fi на Android
 
