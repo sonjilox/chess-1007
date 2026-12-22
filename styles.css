@@ -854,3 +854,37 @@ body.aim-cursor #gameCanvas {
   .t-btn { min-width: 58px; height: 40px; }
   .t-fire, .t-dash { height: 52px; }
 }
+
+/* Achievement Toast & Codex Grid (3.1.0) */
+.ach-toast {
+  position: fixed;
+  top: 64px;
+  right: 14px;
+  z-index: 40;
+  background: var(--panel);
+  border: 2px solid var(--brass);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 8px 12px;
+  max-width: 260px;
+}
+.ach-kicker { font-size: 9px; letter-spacing: 2px; color: var(--brass); }
+.ach-name { font-size: 13px; color: var(--amber); margin-top: 2px; }
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+@media (max-width: 520px) { .ach-grid { grid-template-columns: 1fr; } }
+.ach-item {
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border: 2px solid #2e282a;
+  opacity: 0.55;
+}
+.ach-item.done {
+  border-color: var(--brass);
+  opacity: 1;
+  background: #211a14;
+}
+.ach-item-title { font-size: 12px; color: var(--amber); }
+.ach-item-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }

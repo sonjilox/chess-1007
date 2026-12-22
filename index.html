@@ -59,6 +59,12 @@
       <div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div>
     </div>
 
+    <!-- Achievement Toast -->
+    <div id="achToast" class="ach-toast hidden" role="status">
+      <div class="ach-kicker">ДОСТИЖЕНИЕ ОТКРЫТО</div>
+      <div id="achToastName" class="ach-name"></div>
+    </div>
+
     <!-- Center Banner -->
     <div id="banner" class="banner hidden" aria-live="polite">
       <div id="bannerTitle" class="banner-title"></div>
@@ -94,15 +100,17 @@
     <main id="menuOverlay" class="overlay menu-overlay">
       <div class="menu-topbar">
         <span id="bestTag" class="menu-best">РЕКОРД 00000</span>
-        <span class="menu-ver">V3.0.0</span>
+        <span class="menu-ver">V3.1.0</span>
       </div>
       <div class="menu-center">
         <h1 class="menu-logo">CHESS<span>1007</span></h1>
         <p class="menu-sub">РОГАЛИК · ШАХМАТНЫЙ ШУТЕР</p>
         <nav class="menu-nav" aria-label="Главное меню">
           <button id="playBtn" class="menu-item menu-primary" type="button">ИГРАТЬ</button>
+          <button id="dailyBtn" class="menu-item" type="button">ЕЖЕДНЕВНЫЙ ЗАБЕГ</button>
           <button id="survivalBtn" class="menu-item" type="button">ВЫЖИВАНИЕ</button>
           <button id="fighterBtn" class="menu-item" type="button">БОЕЦ · <span id="menuFighterName">ПЕШКА</span></button>
+          <button id="codexBtn" class="menu-item" type="button">КОДЕКС И МЕДАЛИ</button>
           <button id="coopBtn" class="menu-item" type="button">КО-ОП</button>
           <button id="settingsBtn" class="menu-item" type="button">НАСТРОЙКИ</button>
         </nav>
@@ -193,6 +201,18 @@
         <div class="panel-kicker">// НАГРАДА КОМНАТЫ</div>
         <h2 id="chestTitle">ВЫБЕРИ РЕЛИКВИЮ</h2>
         <div id="chestGrid" class="chest-grid"></div>
+      </section>
+    </div>
+
+    <!-- Codex, Stats & Achievements Modal -->
+    <div id="codexOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="codexTitle">
+      <section class="panel panel-wide">
+        <button id="closeCodexBtn" class="close-x" type="button" aria-label="Закрыть">✕</button>
+        <div class="panel-kicker">// АРХИВ БОЙЦА</div>
+        <h2 id="codexTitle">КОДЕКС И МЕДАЛИ</h2>
+        <div id="codexStats" class="defeat-stats"></div>
+        <div class="panel-kicker">ДОСТИЖЕНИЯ</div>
+        <div id="achGrid" class="ach-grid"></div>
       </section>
     </div>
 

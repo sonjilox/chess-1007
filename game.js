@@ -66,6 +66,49 @@
   const BEST_KEY = 'chess1007.v3.best';
   const SURV_KEY = 'chess1007.v3.survBest';
   const SET_KEY = 'chess1007.v3.settings';
+  const META_KEY = 'chess1007.v3.meta';
+
+  const ACHIEVEMENTS = [
+    { id: 'first_blood', name: 'ПЕРВАЯ КРОВЬ', desc: 'Убей первую чёрную фигуру' },
+    { id: 'butcher', name: 'МЯСНИК', desc: 'Убей 50 фигур за всё время' },
+    { id: 'combo10', name: 'КРОВАВАЯ СЕРИЯ', desc: 'Набери комбо x10' },
+    { id: 'pyro', name: 'ПИРОМАН', desc: 'Взорви 10 красных бочек' },
+    { id: 'boss_slayer', name: 'МАТ ГРОССМЕЙСТЕРУ', desc: 'Победи босса на 5-й комнате' },
+    { id: 'untouched', name: 'НЕПРИКАСАЕМЫЙ', desc: 'Зачисти комнату без урона' },
+    { id: 'survivor5', name: 'ВЫЖИВШИЙ', desc: 'Дойди до 5-й волны в Выживании' },
+    { id: 'collector', name: 'КОЛЛЕКЦИОНЕР', desc: 'Собери 4 реликвии за один забег' },
+  ];
+  const meta = { totalKills: 0, barrels: 0, bosses: 0, maxCombo: 0, unlocked: {} };
+  try {
+    const m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+    if (m) Object.assign(meta, m, { unlocked: m.unlocked || {} });
+  } catch {}
+  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch {} }
+  let achTimer = 0;
+  function unlockAch(id) {
+    if (meta.unlocked[id]) return;
+    const def = ACHIEVEMENTS.find(a => a.id === id);
+    if (!def) return;
+    meta.unlocked[id] = true;
+    saveMeta();
+    $('achToastName').textContent = def.name;
+    $('achToast').classList.remove('hidden');
+    achTimer = 3.0;
+    sfx.chest();
+  }
+
+  const DAILY_MUTATORS = [
+    { id: 'glass', name: 'СТЕКЛЯННАЯ ПУШКА', desc: 'x1.6 урон, но меньше HP' },
+    { id: 'turbo', name: 'ТУРБО-БОЙ', desc: '+25% скорость всем' },
+    { id: 'barrels', name: 'ПОРОХОВОЙ СКЛАД', desc: 'Больше взрывных бочек' },
+    { id: 'crit', name: 'ЛАТУННЫЙ ШТОРМ', desc: '+35% шанс крита' },
+  ];
+  function getDailyMutator() {
+    const day = Math.floor(Date.now() / 86400000);
+    return DAILY_MUTATORS[day % DAILY_MUTATORS.length];
+  }
+  let dailyMutator = null;
+  let roomDamaged = false;
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -154,6 +197,9 @@
     { id: 'crit', name: 'ЛАТУННЫЙ КРИТ', rarity: 'rare', desc: '+25% шанс крита (x2 урон и взрыв плоти)', apply: (r) => { r.critChance += 0.25; } },
     { id: 'double', name: 'ДУПЛЕТ', rarity: 'legendary', desc: '+1 дополнительная пуля в каждом выстреле', apply: (r) => { r.extraPellets += 1; } },
     { id: 'explosive', name: 'РАЗРЫВНЫЕ ПУЛИ', rarity: 'legendary', desc: 'Все пули взрываются при попадании', apply: (r) => { r.explosive = true; } },
+    { id: 'berserk', name: 'БЕРСЕРК', rarity: 'rare', desc: '+40% скорострельность при HP <= 2', apply: (r) => { r.berserk = true; } },
+    { id: 'medkit', name: 'ПОЛЕВАЯ АПТЕЧКА', rarity: 'common', desc: '+1 макс. HP и +2 HP при входе в комнату', apply: (r) => { r.hpBonus += 1; r.regenRoom = true; if (player) { player.maxHp += 1; player.hp = player.maxHp; } } },
+    { id: 'pierce', name: 'ТЯЖЁЛЫЙ КАЛИБР', rarity: 'legendary', desc: '+45% урона и +1 отскок пуль', apply: (r) => { r.dmgMul *= 1.45; r.extraBounces += 1; } },
   ];
 
   // ==================== PROCEDURAL PIXEL SPRITES ====================
@@ -766,6 +812,9 @@
     const idx = barrels.indexOf(b);
     if (idx < 0) return;
     barrels.splice(idx, 1);
+    meta.barrels++;
+    if (meta.barrels >= 10) unlockAch('pyro');
+    saveMeta();
     const radius = 74;
     sfx.explode();
     shake = Math.max(shake, 12);
@@ -1075,7 +1124,14 @@
       const idx = enemies.indexOf(e);
       if (idx >= 0) enemies.splice(idx, 1);
       kills++;
+      meta.totalKills++;
+      unlockAch('first_blood');
+      if (meta.totalKills >= 50) unlockAch('butcher');
+      if (e.isBoss) { meta.bosses++; unlockAch('boss_slayer'); }
       combo++;
+      if (combo > meta.maxCombo) meta.maxCombo = combo;
+      if (combo >= 10) unlockAch('combo10');
+      saveMeta();
       comboTimer = 3.0;
       const mult = Math.min(20, combo);
       const pts = e.score * mult;
@@ -1108,6 +1164,7 @@
   function damagePlayer(amount = 1) {
     if (!player || player.invuln > 0 || state !== 'playing') return;
     player.hp = Math.max(0, player.hp - amount);
+    roomDamaged = true;
     player.invuln = 0.9;
     player.flash = 0.2;
     flashRed = 0.38;
@@ -1122,6 +1179,7 @@
   function startRun(runMode = 'roguelike', squad = 1) {
     sfx.unlock();
     mode = runMode;
+    dailyMutator = runMode === 'daily' ? getDailyMutator() : null;
     survivalSquadSize = squad;
     roomNum = 1;
     score = 0;
@@ -1129,6 +1187,11 @@
     combo = 0;
     comboTimer = 0;
     resetRunStats();
+    if (dailyMutator) {
+      if (dailyMutator.id === 'glass') { runStats.dmgMul *= 1.6; runStats.hpBonus -= 2; }
+      if (dailyMutator.id === 'turbo') { runStats.speedMul *= 1.25; }
+      if (dailyMutator.id === 'crit') { runStats.critChance += 0.35; }
+    }
     closeAllModals();
     hudTop.classList.remove('hidden');
     hudBottom.classList.remove('hidden');
@@ -1142,6 +1205,7 @@
 
   function loadRoom(num, fresh = false) {
     roomNum = num;
+    roomDamaged = false;
     roomClearDelay = 0;
     chestOpenPending = false;
     chestObj = null;
@@ -1212,9 +1276,10 @@
       survBest = num;
       try { localStorage.setItem(SURV_KEY, String(survBest)); } catch {}
     }
+    if (mode === 'survival' && num >= 5) unlockAch('survivor5');
 
-    const label = mode === 'survival' ? `ВОЛНА ${num}` : isBossRoom ? `БОСС · КОМН. ${num}` : `${currentTheme.name} · ${name}`;
-    showBanner(label, isBossRoom ? 'УНИЧТОЖЬ ГРОССМЕЙСТЕРА' : `${total + (isBossRoom ? 1 : 0)} ВРАГОВ`);
+    const label = mode === 'daily' ? `ДЕНЬ · КОМН. ${num}` : mode === 'survival' ? `ВОЛНА ${num}` : isBossRoom ? `БОСС · КОМН. ${num}` : `${currentTheme.name} · ${name}`;
+    showBanner(label, dailyMutator && num === 1 ? `${dailyMutator.name}: ${dailyMutator.desc}` : isBossRoom ? 'УНИЧТОЖЬ ГРОССМЕЙСТЕРА' : `${total + (isBossRoom ? 1 : 0)} ВРАГОВ`);
   }
 
   // ==================== REWARD CHEST ====================
@@ -1245,6 +1310,7 @@
       btn.onclick = () => {
         rel.apply(runStats);
         ownedRelics.push(rel.name);
+        if (ownedRelics.length >= 4) unlockAch('collector');
         renderRelicBar();
         sfx.chest();
         chestOpenPending = false;
@@ -1373,6 +1439,10 @@
     if (bannerTimer > 0) {
       bannerTimer -= dt;
       if (bannerTimer <= 0) banner.classList.add('hidden');
+    }
+    if (achTimer > 0) {
+      achTimer -= dt;
+      if (achTimer <= 0) $('achToast').classList.add('hidden');
     }
     if (state === 'defeat') { defeatAnim += dt; return; }
     if (state !== 'playing' || !player) return;
@@ -1707,6 +1777,7 @@
 
     // Room Clear & Chest check
     if (enemies.length === 0 && pendingSpawns.length === 0 && !chestOpenPending) {
+      if (roomClearDelay === 0 && !roomDamaged) unlockAch('untouched');
       roomClearDelay += dt;
       if (roomClearDelay > 1.1) {
         const giveChest = (roomNum % 2 === 0) || (roomNum % 5 === 0);
@@ -2140,10 +2211,27 @@
   }
 
   function closeAllModals() {
-    for (const el of [menuOverlay, fighterOverlay, survivalOverlay, coopOverlay, chestOverlay, settingsOverlay, pauseOverlay, defeatOverlay]) {
+    for (const el of [menuOverlay, fighterOverlay, survivalOverlay, coopOverlay, chestOverlay, settingsOverlay, pauseOverlay, defeatOverlay, $('codexOverlay')]) {
       el.classList.add('hidden');
     }
     chestPrompt.classList.add('hidden');
+  }
+
+  function renderCodex() {
+    $('codexStats').innerHTML =
+      `<div><span>УБИТО</span><strong>${meta.totalKills}</strong></div>` +
+      `<div><span>БОССОВ</span><strong>${meta.bosses}</strong></div>` +
+      `<div><span>БОЧЕК</span><strong>${meta.barrels}</strong></div>` +
+      `<div><span>МАКС.КОМБО</span><strong>x${meta.maxCombo}</strong></div>`;
+    const g = $('achGrid');
+    g.innerHTML = '';
+    for (const a of ACHIEVEMENTS) {
+      const done = !!meta.unlocked[a.id];
+      const div = document.createElement('div');
+      div.className = 'ach-item' + (done ? ' done' : '');
+      div.innerHTML = `<div class="ach-item-title">${done ? '✓ ' : '· '}${a.name}</div><div class="ach-item-desc">${a.desc}</div>`;
+      g.appendChild(div);
+    }
   }
 
   function goToMenu() {
@@ -2239,6 +2327,9 @@
 
   // ==================== BUTTON WIRING ====================
   $('playBtn').onclick = () => startRun('roguelike', 1);
+  $('dailyBtn').onclick = () => startRun('daily', 1);
+  $('codexBtn').onclick = () => { renderCodex(); $('codexOverlay').classList.remove('hidden'); };
+  $('closeCodexBtn').onclick = () => $('codexOverlay').classList.add('hidden');
   $('survivalBtn').onclick = () => { $('survivalBestTag').textContent = `РЕКОРД: ВОЛНА ${survBest}`; survivalOverlay.classList.remove('hidden'); };
   $('closeSurvivalBtn').onclick = () => survivalOverlay.classList.add('hidden');
   for (const card of document.querySelectorAll('.squad-card')) {
