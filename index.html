@@ -3,265 +3,432 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#050405" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="chess-1007" />
+  <meta name="theme-color" content="#0f0718" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icon-192.png" />
-  <title>CHESS 1007</title>
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <title>chess-1007 — Пиксельный Шахматный Шутер</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
     <canvas id="gameCanvas"></canvas>
-    <div class="crt-scanlines" aria-hidden="true"></div>
+    <div class="crt-overlay" aria-hidden="true"></div>
     <div class="crt-vignette" aria-hidden="true"></div>
 
-    <!-- In-game HUD -->
-    <header id="hudTop" class="hud hidden">
+    <!-- Pixel HUD Top -->
+    <div id="hudTop" class="hud hidden">
       <div class="hud-box hud-left">
-        <div id="hpPips" class="hp-pips" aria-label="Здоровье"></div>
-        <div class="bars-col">
-          <div class="bar-row">
-            <span class="bar-label">РЫВ</span>
-            <div class="bar-track"><div id="dashFill" class="bar-fill fill-brass"></div></div>
+        <div class="hp-pips" id="hpPips"></div>
+        <div class="pixel-bar-wrap">
+          <span class="bar-tag">КРН</span>
+          <div class="pixel-bar-track">
+            <div id="energyFill" class="pixel-bar-fill energy"></div>
           </div>
-          <div class="bar-row">
-            <span class="bar-label">СЛМ</span>
-            <div class="bar-track"><div id="slowFill" class="bar-fill fill-bone"></div></div>
+        </div>
+        <div class="pixel-bar-wrap">
+          <span class="bar-tag tag-stam">ВЫН</span>
+          <div class="pixel-bar-track">
+            <div id="staminaFill" class="pixel-bar-fill stamina"></div>
           </div>
         </div>
       </div>
 
       <div class="hud-box hud-center">
-        <div class="hud-meta">
-          <span id="roomTag" class="tag-brass">КОМН. 1</span>
-          <span id="scoreTag" class="tag-bone">00000</span>
-          <span id="squadTag" class="tag-red hidden"></span>
+        <div id="missionHud" hidden></div>
+        <div class="score-line">
+          <span id="floorText" class="floor-tag">ЭТ.1</span>
+          <span id="scoreText" class="score-num">00000</span>
+          <span id="coopHud" class="coop-only"></span>
+          <span id="trainingHud" class="training-only">УРОН 0</span>
         </div>
-        <div id="comboBadge" class="combo-badge hidden">x2</div>
+        <div id="comboText" class="combo-badge hidden">x2</div>
       </div>
 
       <div class="hud-box hud-right">
-        <button id="ammoBtn" class="ammo-btn" type="button" title="Перезарядка [R/C]">24/24</button>
-        <div class="enemy-count" title="Врагов осталось">
-          <span class="enemy-dot"></span>
-          <span id="enemiesTag">0</span>
+        <button id="ammoBtn" class="ammo-tag" title="Перезарядка (C)">26/26</button>
+        <div class="cash-tag" id="cashText">$0</div>
+        <button id="upgradeBtn" class="px-btn-upgrade" title="Улучшения (U)">АПГРЕЙД [U]</button>
+        <div class="enemy-tag">
+          <span class="px-dot"></span>
+          <span id="enemiesLeftText">0</span>
         </div>
-        <button id="muteBtn" class="icon-btn" type="button" title="Звук [M]">🔊</button>
-        <button id="pauseBtn" class="icon-btn" type="button" title="Пауза [Esc]">II</button>
-      </div>
-    </header>
-
-    <!-- Boss HP Bar -->
-    <div id="bossBarWrap" class="boss-bar-wrap hidden">
-      <div id="bossNameTag" class="boss-name">БОСС</div>
-      <div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div>
-    </div>
-
-    <!-- Achievement Toast -->
-    <div id="achToast" class="ach-toast hidden" role="status">
-      <div class="ach-kicker">ДОСТИЖЕНИЕ ОТКРЫТО</div>
-      <div id="achToastName" class="ach-name"></div>
-    </div>
-
-    <!-- Center Banner -->
-    <div id="banner" class="banner hidden" aria-live="polite">
-      <div id="bannerTitle" class="banner-title"></div>
-      <div id="bannerSub" class="banner-sub"></div>
-    </div>
-
-    <!-- Bottom Fighter Bar (Desktop & Mobile) -->
-    <footer id="hudBottom" class="hud-bottom hidden">
-      <div id="relicBar" class="relic-bar"></div>
-      <div id="pieceBar" class="piece-bar"></div>
-    </footer>
-
-    <!-- Touch Controls (shown on touch devices) -->
-    <div id="touchLayer" class="touch-layer hidden">
-      <div id="joyZone" class="joy-zone">
-        <div id="joyBase" class="joy-base">
-          <div id="joyKnob" class="joy-knob"></div>
-        </div>
-      </div>
-      <div class="touch-actions">
-        <div class="touch-row">
-          <button id="tSlowBtn" class="t-btn t-slow" type="button">СЛОУ</button>
-          <button id="tReloadBtn" class="t-btn t-reload" type="button">ПЕРЕЗ</button>
-        </div>
-        <div class="touch-row">
-          <button id="tDashBtn" class="t-btn t-dash" type="button">РЫВОК</button>
-          <button id="tFireBtn" class="t-btn t-fire" type="button">ОГОНЬ</button>
-        </div>
+        <button id="viewBtn" class="px-btn-icon" title="Вид от первого лица / сверху (V)">3D</button>
+        <button id="muteBtn" class="px-btn-icon" title="Звук (M)">🔊</button>
+        <button id="pauseBtn" class="px-btn-icon" title="Пауза (P)">II</button>
       </div>
     </div>
 
-    <!-- Buckshot Roulette Main Menu -->
-    <main id="menuOverlay" class="overlay menu-overlay">
-      <div class="menu-topbar">
-        <span id="bestTag" class="menu-best">РЕКОРД 00000</span>
-        <span class="menu-ver">V3.1.0</span>
+    <div id="trainingControls" class="training-only" role="group" aria-label="Настройки полигона">
+      <select id="trainingModeSelect" aria-label="Режим полигона">
+        <option value="static">Мишени</option>
+        <option value="moving">Движение</option>
+        <option value="defense">Уклонение</option>
+        <option value="timed">30 секунд</option>
+      </select>
+      <select id="trainingWeaponSelect" aria-label="Оружие на полигоне"></select>
+      <button id="trainingBuildBtn" type="button" aria-pressed="false">Без улучшений</button>
+      <button id="trainingResetBtn" type="button">Сброс</button>
+    </div>
+
+    <!-- Pixel HUD Bottom: Masks / Pieces -->
+    <div id="hudBottom" class="hud-bottom hidden">
+      <div class="ability-px">
+        <div class="ab-gauge">
+          <div id="abilityFill" class="ab-fill"></div>
+          <span class="ab-key">ПКМ</span>
+        </div>
+        <div class="ab-text">
+          <div id="abilityName" class="ab-name">ПРОРЫВ</div>
+          <div id="abilityHint" class="ab-hint">РЫВОК</div>
+        </div>
       </div>
-      <div class="menu-center">
-        <h1 class="menu-logo">CHESS<span>1007</span></h1>
-        <p class="menu-sub">РОГАЛИК · ШАХМАТНЫЙ ШУТЕР</p>
-        <nav class="menu-nav" aria-label="Главное меню">
-          <button id="playBtn" class="menu-item menu-primary" type="button">ИГРАТЬ</button>
-          <button id="dailyBtn" class="menu-item" type="button">ЕЖЕДНЕВНЫЙ ЗАБЕГ</button>
-          <button id="survivalBtn" class="menu-item" type="button">ВЫЖИВАНИЕ</button>
-          <button id="fighterBtn" class="menu-item" type="button">БОЕЦ · <span id="menuFighterName">ПЕШКА</span></button>
-          <button id="codexBtn" class="menu-item" type="button">КОДЕКС И МЕДАЛИ</button>
-          <button id="coopBtn" class="menu-item" type="button">КО-ОП</button>
-          <button id="settingsBtn" class="menu-item" type="button">НАСТРОЙКИ</button>
+      <div class="training-only" id="trainingAbility"></div>
+      <div class="piece-bar" id="pieceBar"></div>
+      <div class="hud-hint">
+        <span>[SHIFT] БЕГ</span>
+        <span>[Q] СЛОУ-МО</span>
+        <span>[R] РЕСТАРТ</span>
+      </div>
+    </div>
+
+    <!-- Fullscreen title menu -->
+    <div id="menuOverlay" class="overlay hm-menu">
+      <div class="hm-center">
+        <div class="hm-topline">
+          <div class="hm-best">РЕКОРД <span id="bestScoreMenu">00000</span></div>
+          <button id="menuFullscreenBtn" class="hm-fullscreen hidden" type="button" aria-pressed="false">На весь экран</button>
+        </div>
+        <header class="hm-profile">
+          <h1 class="hm-logo">CHESS<span>1007</span></h1>
+        </header>
+
+        <nav class="hm-list">
+          <button id="continueBtn" class="hm-item hm-continue hidden">↻ ПРОДОЛЖИТЬ</button>
+          <button id="startBtn" class="hm-item hm-play">НОВАЯ ИГРА</button>
+          <button id="openArmoryBtn" class="hm-item hm-preview-row">
+            <span>НАСТРОЙКА БОЙЦА</span>
+            <span class="hm-preview-label">
+              <canvas id="menuMiniPieceCanvas" width="14" height="14"></canvas>
+              <span id="menuMiniSummary">ПЕШКА · УЗИ · ПРОРЫВ</span>
+            </span>
+          </button>
+
+          <button id="weaponShopBtn" class="hm-item">УЛУЧШЕНИЯ ОРУЖИЯ</button>
+
+          <div class="hm-item hm-cycle">
+            <button class="hm-arr" id="prevMapBtn" aria-label="Предыдущая карта">◀</button>
+            <span class="hm-cycle-text">СТАРТОВАЯ КАРТА <strong id="selMapVal">ДОМ</strong></span>
+            <button class="hm-arr" id="nextMapBtn" aria-label="Следующая карта">▶</button>
+          </div>
+
+          <button id="worldBtn" class="hm-item hm-world hidden">МИР 2: БОЛЬШИЕ</button>
+          <button id="trainingBtn" class="hm-item">ТРЕНИРОВКА</button>
+          <button id="lanMenuBtn" class="hm-item">КО-ОП ПО WI-FI</button>
+          <button id="viewMenuBtn" class="hm-item">ВИД · СВЕРХУ</button>
+          <button id="puzzlesBtn" class="hm-item">БОССЫ</button>
+          <button id="storyBtn" class="hm-item">СЮЖЕТ</button>
+          <button id="settingsMenuBtn" class="hm-item">НАСТРОЙКИ</button>
         </nav>
       </div>
-    </main>
-
-    <!-- Fighter Selector Modal -->
-    <div id="fighterOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fighterTitle">
-      <section class="panel panel-wide">
-        <button id="closeFighterBtn" class="close-x" type="button" aria-label="Закрыть">✕</button>
-        <div class="panel-kicker">// ВЫБОР ФИГУРЫ</div>
-        <h2 id="fighterTitle">БОЕЦ</h2>
-        <div id="fighterGrid" class="fighter-grid"></div>
-      </section>
     </div>
 
-    <!-- Survival Squad Modal -->
-    <div id="survivalOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="survivalTitle">
-      <section class="panel panel-wide">
-        <button id="closeSurvivalBtn" class="close-x" type="button" aria-label="Закрыть">✕</button>
-        <div class="panel-kicker">// БЕСКОНЕЧНЫЕ ВОЛНЫ</div>
-        <h2 id="survivalTitle">ВЫЖИВАНИЕ</h2>
-        <div id="survivalBestTag" class="panel-sub">РЕКОРД: ВОЛНА 0</div>
-        <div class="squad-grid">
-          <button class="squad-card" data-squad="1" type="button">
-            <span class="squad-num">1</span>
-            <span class="squad-name">ОДИН</span>
-            <span class="squad-desc">Соло против орды</span>
-          </button>
-          <button class="squad-card" data-squad="2" type="button">
-            <span class="squad-num">2</span>
-            <span class="squad-name">ДУО</span>
-            <span class="squad-desc">Ты + 1 союзник</span>
-          </button>
-          <button class="squad-card" data-squad="3" type="button">
-            <span class="squad-num">3</span>
-            <span class="squad-name">ТРИО</span>
-            <span class="squad-desc">Ты + 2 союзника</span>
-          </button>
-          <button class="squad-card" data-squad="4" type="button">
-            <span class="squad-num">4</span>
-            <span class="squad-name">TEAM</span>
-            <span class="squad-desc">Отряд из 4 бойцов</span>
-          </button>
-        </div>
-        <button id="survivalLocal2pBtn" class="btn-sec btn-full" type="button">2 ИГРОКА НА ОДНОМ ПК (WASD + СТРЕЛКИ)</button>
-      </section>
-    </div>
-
-    <!-- Co-op Modal (Local 2P + WebRTC + Android Wi-Fi LAN) -->
-    <div id="coopOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="coopTitle">
-      <section class="panel">
-        <button id="closeCoopBtn" class="close-x" type="button" aria-label="Закрыть">✕</button>
-        <div class="panel-kicker">// СОВМЕСТНАЯ ИГРА</div>
-        <h2 id="coopTitle">КООПЕРАТИВ</h2>
-        <p id="coopStatus" class="panel-sub">Играй вдвоём на одном ПК, через WebRTC-код в браузере или по Wi-Fi (APK).</p>
-        <button id="local2pBtn" class="btn-primary btn-full" type="button">ЛОКАЛЬНО · 2 ИГРОКА (WASD + СТРЕЛКИ)</button>
-        <div class="coop-box">
-          <div class="panel-kicker">ОНЛАЙН В БРАУЗЕРЕ (WebRTC)</div>
-          <div class="btn-row">
-            <button id="rtcHostBtn" class="btn-sec" type="button">СОЗДАТЬ КОД</button>
-            <button id="rtcJoinBtn" class="btn-sec" type="button">ВВЕСТИ КОД</button>
+    <!-- Dedicated Fullscreen Character / Weapon / Skill / Customization Screen (exact sketch layout) -->
+    <div id="armoryOverlay" class="overlay armory-overlay hidden">
+      <div class="armory-full">
+        <div class="armory-topbar">
+          <div class="armory-title-wrap">
+            <h2>НАСТРОЙКА БОЙЦА</h2>
           </div>
-          <textarea id="rtcCodeBox" class="code-box hidden" rows="3" placeholder="Код приглашения..."></textarea>
-          <button id="rtcApplyBtn" class="btn-primary btn-full hidden" type="button">ПРИМЕНИТЬ КОД</button>
+          <div class="armory-coins" id="armoryCoinsVal">🪙 0</div>
+          <button id="closeArmoryX" class="modal-close-x" title="Закрыть (Esc)">✕</button>
         </div>
-        <div id="lanBox" class="coop-box">
-          <div class="panel-kicker">WI-FI LAN (ANDROID APK)</div>
-          <button id="lanHostBtn" class="btn-sec btn-full" type="button">СОЗДАТЬ КОМНАТУ</button>
-          <form id="lanJoinForm" class="lan-form">
-            <input id="lanIpInput" type="text" placeholder="IP ведущего (192.168.1.5)" autocomplete="off" />
-            <input id="lanCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="Код (6 цифр)" autocomplete="off" />
-            <button class="btn-sec" type="submit">ВОЙТИ</button>
-          </form>
+
+        <div class="armory-stage">
+          <div class="armory-col armory-col-piece">
+            <span class="armory-category">ФИГУРА</span>
+            <div class="armory-label-row">
+              <button class="armory-arr" id="prevPieceBtn" aria-label="Предыдущая фигура">◀</button>
+              <strong id="selPieceVal" class="armory-big-label">ПЕШКА</strong>
+              <button class="armory-arr" id="nextPieceBtn" aria-label="Следующая фигура">▶</button>
+            </div>
+            <div class="armory-sprite-big">
+              <canvas id="previewPieceCanvas" width="14" height="14"></canvas>
+            </div>
+            <span id="previewPieceName" class="armory-sub-badge">3 HP</span>
+          </div>
+
+          <div class="armory-col armory-col-weapon">
+            <span class="armory-category">ОРУЖИЕ</span>
+            <div class="armory-label-row">
+              <button class="armory-arr" id="prevWeaponBtn" aria-label="Предыдущее оружие">◀</button>
+              <strong id="selWeaponVal" class="armory-big-label">УЗИ</strong>
+              <button class="armory-arr" id="nextWeaponBtn" aria-label="Следующее оружие">▶</button>
+            </div>
+            <div class="armory-sprite-weapon">
+              <canvas id="previewWeaponCanvas" width="24" height="14"></canvas>
+            </div>
+            <span id="previewWeaponLvl" class="armory-sub-badge">УР. 0</span>
+          </div>
         </div>
+
+        <div class="armory-options">
+          <div class="armory-opt">
+            <button class="armory-arr sm" id="prevAbilityBtn" aria-label="Предыдущий навык">◀</button>
+            <div class="armory-opt-text"><span>НАВЫК</span><strong id="selAbilityVal">ПРОРЫВ</strong></div>
+            <button class="armory-arr sm" id="nextAbilityBtn" aria-label="Следующий навык">▶</button>
+          </div>
+          <div class="armory-opt-col">
+            <div class="armory-opt">
+              <button class="armory-arr sm" id="prevColorBtn" aria-label="Предыдущий цвет">◀</button>
+              <div class="armory-opt-text"><span>СТИЛЬ</span><strong id="selColorVal">КЛАССИКА</strong></div>
+              <button class="armory-arr sm" id="nextColorBtn" aria-label="Следующий цвет">▶</button>
+            </div>
+            <button id="buyColorBtn" type="button" class="armory-buy hidden">КУПИТЬ</button>
+          </div>
+          <div class="armory-opt-col">
+            <div class="armory-opt">
+              <button class="armory-arr sm" id="prevHatBtn" aria-label="Предыдущий аксессуар">◀</button>
+              <div class="armory-opt-text"><span>ДЕТАЛЬ</span><strong id="selHatVal">НЕТ</strong></div>
+              <button class="armory-arr sm" id="nextHatBtn" aria-label="Следующий аксессуар">▶</button>
+            </div>
+            <button id="buyHatBtn" type="button" class="armory-buy hidden">КУПИТЬ</button>
+          </div>
+        </div>
+
+        <div class="armory-actions">
+          <button id="menuUpgradeBtn" class="px-btn-sec">УЛУЧШЕНИЯ</button>
+          <button id="closeArmoryBtn" class="px-btn-primary">ГОТОВО</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="lanOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lanTitle">
+      <section class="modal-panel network-panel">
+        <button id="closeLanBtn" class="modal-close-x" type="button" aria-label="Закрыть">✕</button>
+        <h2 id="lanTitle">Кооператив по Wi-Fi</h2>
+        <p>Подключите два Android-телефона к одной сети Wi‑Fi или к точке доступа одного из них.</p>
+        <p id="teamKit"></p><button class="px-btn-sec" id="teamEdit">Выбрать бойца и оружие</button>
+        <button id="hostLanBtn" class="px-btn-sec" type="button">Создать комнату</button>
+        <p id="lanStatus" role="status"></p>
+        <form id="lanJoinForm">
+          <label>IP ведущего <input id="lanAddress" type="text" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="192.168.1.8" required></label>
+          <label>Код комнаты <input id="lanCode" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required></label>
+          <button class="px-btn-primary" type="submit">Подключиться</button>
+        </form>
       </section>
     </div>
 
-    <!-- Reward Chest Prompt & 1-of-3 Relic Choice -->
-    <div id="chestPrompt" class="chest-prompt hidden">
-      <button id="openChestBtn" class="chest-btn" type="button">
-        <span class="chest-art" aria-hidden="true"></span>
-        <span>СУНДУК · ОТКРЫТЬ [E]</span>
-      </button>
-    </div>
-    <div id="chestOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chestTitle">
-      <section class="panel panel-wide">
-        <div class="panel-kicker">// НАГРАДА КОМНАТЫ</div>
-        <h2 id="chestTitle">ВЫБЕРИ РЕЛИКВИЮ</h2>
-        <div id="chestGrid" class="chest-grid"></div>
+    <div id="teamWin" class="overlay hidden" style="z-index:50">
+      <section class="modal-panel network-panel">
+        <div class="modal-kicker">05 / 05 · КООПЕРАТИВ</div>
+        <h2>Команда победила</h2>
+        <p id="teamResult"></p>
+        <button id="teamReplay" class="px-btn-primary">Ещё матч</button>
+        <button id="teamExit" class="px-btn-sec">В меню</button>
       </section>
     </div>
 
-    <!-- Codex, Stats & Achievements Modal -->
-    <div id="codexOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="codexTitle">
-      <section class="panel panel-wide">
-        <button id="closeCodexBtn" class="close-x" type="button" aria-label="Закрыть">✕</button>
-        <div class="panel-kicker">// АРХИВ БОЙЦА</div>
-        <h2 id="codexTitle">КОДЕКС И МЕДАЛИ</h2>
-        <div id="codexStats" class="defeat-stats"></div>
-        <div class="panel-kicker">ДОСТИЖЕНИЯ</div>
-        <div id="achGrid" class="ach-grid"></div>
-      </section>
+    <!-- Pixel Pause -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="modal-panel">
+        <div class="modal-kicker">// ПАУЗА</div>
+        <h2>СТОП-КАДР</h2>
+        <div class="modal-btns">
+          <button id="resumeBtn" class="px-btn-primary">ДАЛЕЕ</button>
+          <button id="settingsPauseBtn" class="px-btn-sec">НАСТРОЙКИ</button>
+          <button id="restartPauseBtn" class="px-btn-sec"><span class="campaign-only">РЕСТАРТ [R]</span><span class="training-only">СБРОСИТЬ МИШЕНИ</span></button>
+          <button id="menuPauseBtn" class="px-btn-ghost">МЕНЮ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results appear below the canvas title. -->
+    <div id="gameOverOverlay" class="overlay hidden" role="dialog" aria-label="Мат. Результаты боя">
+      <div class="dead-panel">
+        <div class="dead-stats">
+          <div><span>СЧЁТ</span><strong id="finalScore">0</strong></div>
+          <div><span>РЕКОРД</span><strong id="finalBest">0</strong></div>
+          <div><span>ЭТАЖ</span><strong id="finalWave">1</strong></div>
+          <div><span>СБИТО</span><strong id="finalKills">0</strong></div>
+        </div>
+        <div class="modal-btns">
+          <button id="retryBtn" class="px-btn-primary">ЕЩЁ РАЗ <span class="retry-key">[R]</span></button>
+          <button id="menuOverBtn" class="px-btn-ghost">МЕНЮ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pixel Upgrade Shop Overlay -->
+    <div id="upgradeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
+      <div class="modal-panel upgrade-panel">
+        <button id="closeUpgradeX" class="modal-close-x" title="Закрыть (U / Esc)">✕</button>
+        <div class="modal-kicker">// АРСЕНАЛ МАЙАМИ</div>
+        <h2 id="upgradeTitle">УЛУЧШЕНИЯ</h2>
+        <div class="shop-cash">КЭШ: <span id="shopCashText">$0</span></div>
+        <p id="upgradeShopNote" class="shop-note hidden"></p>
+        <div class="upgrade-grid" id="upgradeGrid"></div>
+        <div class="modal-btns">
+          <button id="closeUpgradeBtn" class="px-btn-primary">← ВЕРНУТЬСЯ В БОЙ</button>
+        </div>
+      </div>
     </div>
 
     <!-- Settings Modal -->
-    <div id="settingsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <section class="panel">
-        <button id="closeSettingsBtn" class="close-x" type="button" aria-label="Закрыть">✕</button>
-        <div class="panel-kicker">// СИСТЕМА</div>
-        <h2 id="settingsTitle">НАСТРОЙКИ</h2>
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="modal-panel settings-panel">
+        <button id="closeSettingsX" class="modal-close-x" title="Закрыть">✕</button>
+        <div class="modal-kicker">// СИСТЕМА</div>
+        <h2>НАСТРОЙКИ</h2>
         <div class="settings-list">
-          <button id="setMusicBtn" class="set-btn" type="button">МУЗЫКА: ВКЛ</button>
-          <button id="setSfxBtn" class="set-btn" type="button">ЗВУКИ: ВКЛ</button>
-          <button id="setGoreBtn" class="set-btn" type="button">КРОВЬ И ПЛОТЬ: МАКС</button>
-          <button id="setAutoAimBtn" class="set-btn" type="button">АВТОПРИЦЕЛ: АВТО</button>
-          <button id="setLiteBtn" class="set-btn" type="button">СЛАБЫЙ ТЕЛЕФОН: ВЫКЛ</button>
+          <div class="set-row">
+            <span>МУЗЫКА</span>
+            <button id="setMusicBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>ТРЕК</span>
+            <button id="setTrackBtn" class="set-toggle diff">ТРЕК 1</button>
+          </div>
+          <div class="set-row">
+            <span>ЗВУКИ (SFX)</span>
+            <button id="setSfxBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>ТРЯСКА И КРОВЬ</span>
+            <button id="setFxBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>CRT-СКАНЛАЙНЫ</span>
+            <button id="setCrtBtn" class="set-toggle on">ВКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>СЛАБЫЙ ТЕЛЕФОН</span>
+            <button id="setLiteBtn" class="set-toggle">ВЫКЛ</button>
+          </div>
+          <div class="set-row">
+            <span>СЛОЖНОСТЬ</span>
+            <button id="setDiffBtn" class="set-toggle diff">НОРМА</button>
+          </div>
+          <div class="set-row hidden">
+            <span>КОПИЯ 1.0</span>
+            <button id="restoreSaveBtn" class="px-btn-ghost px-btn-xs">ВЕРНУТЬ</button>
+          </div>
+          <div class="set-row">
+            <span>РЕКОРД</span>
+            <button id="resetBestBtn" class="px-btn-ghost px-btn-xs">СБРОСИТЬ</button>
+          </div>
         </div>
-      </section>
+        <div class="modal-btns">
+          <button id="closeSettingsBtn" class="px-btn-primary">ГОТОВО</button>
+        </div>
+      </div>
     </div>
 
-    <!-- Pause Modal -->
-    <div id="pauseOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-      <section class="panel">
-        <div class="panel-kicker">// ПАУЗА</div>
-        <h2 id="pauseTitle">СТОП-КАДР</h2>
-        <div class="btn-col">
-          <button id="resumeBtn" class="btn-primary" type="button">ПРОДОЛЖИТЬ</button>
-          <button id="pauseRestartBtn" class="btn-sec" type="button">ЗАНОВО [R]</button>
-          <button id="pauseSettingsBtn" class="btn-sec" type="button">НАСТРОЙКИ</button>
-          <button id="pauseMenuBtn" class="btn-ghost" type="button">В МЕНЮ</button>
+    <div id="tapeArchive" class="overlay cutscene-overlay hidden">
+      <div class="tape-box">
+        <h2>ПОСЛЕДНЯЯ ПЕШКА</h2>
+        <button id="fullFilm" class="px-btn-sec">▶ СМОТРЕТЬ ВСЮ ИСТОРИЮ</button>
+        <p>Фильм включает финал. Отдельные главы открываются по мере прохождения.</p>
+        <div id="tapeList"></div>
+        <button class="px-btn-sec" id="closeArchive">В МЕНЮ</button>
+      </div>
+    </div>
+    <div id="cutsceneOverlay" class="overlay cutscene-overlay hidden">
+      <div class="cinema">
+        <div id="dreamTag"></div>
+        <canvas id="storyCanvas" width="384" height="176"></canvas>
+        <div id="filmBar"></div>
+        <div class="filmCaption"><strong id="dialogSpeaker"></strong> <span id="dialogText"></span></div>
+        <div class="filmControls">
+          <button id="skipCutsceneBtn">ПРОПУСТИТЬ</button>
+          <button id="pauseFilm">ПАУЗА</button>
+          <button id="nextDialogBtn">ДАЛЕЕ</button>
         </div>
-      </section>
+      </div>
     </div>
 
-    <!-- Defeat Screen (МАТ) -->
-    <div id="defeatOverlay" class="overlay defeat-overlay hidden" role="dialog" aria-modal="true">
-      <section class="defeat-box">
-        <div class="defeat-stats">
-          <div><span>СЧЁТ</span><strong id="defScore">0</strong></div>
-          <div><span>РЕКОРД</span><strong id="defBest">0</strong></div>
-          <div><span>КОМНАТА</span><strong id="defRoom">1</strong></div>
-          <div><span>УБИТО</span><strong id="defKills">0</strong></div>
+    <!-- Mobile Touch Controls (auto-shown on phones/touchscreens during play) -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div id="touchJoystick" class="touch-joystick">
+        <div class="joy-base">
+          <div id="joyKnob" class="joy-knob"></div>
         </div>
-        <div class="btn-row">
-          <button id="retryBtn" class="btn-primary" type="button">ЕЩЁ РАЗ [R]</button>
-          <button id="defMenuBtn" class="btn-sec" type="button">МЕНЮ</button>
+      </div>
+      <div class="touch-buttons">
+        <div class="touch-row-top">
+          <button id="btnSlowMo" class="t-btn t-slow">СЛОУ</button>
+          <button id="btnSprint" class="t-btn t-sprint">БЕГ</button>
         </div>
-      </section>
+        <div class="touch-row-bot">
+          <button id="btnAbility" class="t-btn t-ability">НАВЫК</button>
+          <button id="btnFire" class="t-btn t-fire">ОГОНЬ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Magnus Anti-Hold Warning Toast -->
+    <div id="magnusToast" class="magnus-toast hidden">
+      <div class="magnus-toast-body">
+        <div class="magnus-toast-title">МАГНУС · В ЭФИРЕ</div>
+        <div id="magnusToastText" class="magnus-toast-text"></div>
+        <div id="magnusHint"></div>
+      </div>
+    </div>
+
+    <!-- Real Chess Endgame Duel vs Grandmaster (every 10th floor!) -->
+    <div id="chessDuelOverlay" class="overlay chess-duel-overlay hidden">
+      <div class="chess-duel-box">
+        <div class="cd-header">
+          <div class="cd-title" id="cdTitle">ЭТ.10 · МИХАИЛ ТАЛЬ</div>
+          <div class="cd-status" id="cdStatus">ТВОЙ ХОД (БЕЛЫЕ)</div>
+        </div>
+        <div id="cdBadge" class="cd-badge hidden">!! БРИЛЛИАНТОВЫЙ ХОД</div>
+        <div id="chessBoardEl" class="chess-board"></div>
+        <div id="cdNote" class="cd-note hidden"></div>
+        <div class="cd-footer">
+          <button id="cdRestartBtn" class="px-btn-sec px-btn-sm">ЗАНОВО</button>
+          <button id="cdNextBtn" class="px-btn-primary px-btn-sm hidden">ДАЛЕЕ</button>
+          <button id="cdCloseBtn" class="px-btn-ghost px-btn-sm hidden">ЗАКРЫТЬ</button>
+          <span class="cd-hint" id="cdHintText">МАТ = ПОБЕДА (+$650)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bosses Menu (Speed Chess 1v1 Box Battles) -->
+    <div id="puzzlesOverlay" class="overlay hidden">
+      <div class="modal-panel puzzles-panel">
+        <button id="closePuzzlesX" class="modal-close-x" title="Закрыть">✕</button>
+        <div class="modal-kicker">// SPEED CHESS · 1v1 БЕЗ АПГРЕЙДОВ</div>
+        <h2>БОССЫ</h2>
+        <div id="puzzlesGrid" class="puzzles-grid"></div>
+        <div class="modal-btns">
+          <button id="closePuzzlesBtn" class="px-btn-primary">← НАЗАД</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floor 100 Magnus Carlsen ELO Selector -->
+    <div id="eloOverlay" class="overlay hidden">
+      <div class="modal-panel elo-panel">
+        <div class="modal-kicker" id="eloFloor">ЭТАЖ 100</div>
+        <button id="eloBackBtn" class="modal-close-x" type="button" aria-label="Вернуться в меню">✕</button>
+        <h2 id="eloTitle">ВЫБЕРИ ELO МАГНУСА</h2>
+        <p class="elo-sub">Чем выше ELO — тем сильнее твои фигуры (прыжок коня, урон, рикошет и HP).</p>
+        <div id="eloGrid" class="elo-grid"></div>
+      </div>
+    </div>
+
+    <!-- Floor Clear Banner -->
+    <div id="stageBanner" class="stage-banner hidden">
+      <div id="stageBannerTitle" class="stage-title">ЭТАЖ 1</div>
+      <div id="stageBannerSub" class="stage-sub">ЗАЧИСТИ ВСЕХ</div>
     </div>
   </div>
+
   <script src="game.js"></script>
 </body>
 </html>
