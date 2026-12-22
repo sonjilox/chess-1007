@@ -1,6 +1,6 @@
 // Keep caches scoped to this game on shared GitHub Pages origins.
 const prefix = 'chess-1007-' + self.registration.scope;
-const cacheName = prefix + '2.5.4-archive-1';
+const cacheName = prefix + '3.0.0-reborn';
 const shell = ['index.html', 'game.js', 'styles.css', 'icon-192.png', 'manifest.json'];
 // Refresh these digests when replacing a bundled media file.
 const mediaDigests = new Map([
